@@ -127,8 +127,8 @@ require the VM to be running.
 | `S` | Shell | Attach a shell to the guest's persistent tmux session. Work keeps running after you detach (`C-a d`) or close the terminal. Inside a host tmux session this opens a new window and leaves the board live; otherwise it suspends the board until you detach. See [Open a shell](../using-sandbar/shells.md). |
 | `v` | Paste Image | Stage the host clipboard's image on the guest clipboard, ready for Ctrl-V inside any supported coding agent. |
 | `d` | Delete | Delete the VM and its disk, after a confirmation. Its host-stored secrets go with it. **Irreversible.** |
-| `u` | Upload | Copy a file or directory from this machine into the guest. You pick the source, then the destination directory. See [Files and Shells](../using-sandbar/shells.md). |
-| `g` | Download | Copy a file or directory out of the guest onto this machine. See [Files and Shells](../using-sandbar/shells.md). |
+| `u` | Upload | Copy a file or directory from this machine into the guest. You pick the source, then the destination directory. See [Copy files and paste images](../using-sandbar/files.md). |
+| `g` | Download | Copy a file or directory out of the guest onto this machine. See [Copy files and paste images](../using-sandbar/files.md). |
 | `e` | Secrets | Edit this VM's secrets. Saving writes them into a running guest immediately; a stopped one gets them on its next start. See [Secrets](../using-sandbar/secrets.md). |
 | `l` | Land | Open the Landing pane: list this VM's git checkouts and their branch/push/PR state, and open a one-shot draft PR, the branch's page in a browser, or — for a checkout on a drupal.org remote (`git.drupalcode.org` or `git.drupal.org`) — publish its local commits to drupal.org. See [Landing](../using-sandbar/shells.md#landing) and [Publishing to drupal.org](../advanced/drupalorg-publishing.md). |
 | `L` | Log | Reopen the log of this VM's last build or file transfer — including one still running, or one that failed. |

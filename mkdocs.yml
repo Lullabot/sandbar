@@ -91,6 +91,7 @@ nav:
     - Create and manage VMs: using-sandbar/manage-vms.md
     - Open a shell: using-sandbar/shells.md
     - Get your code and data in and out: using-sandbar/code-and-data.md
+    - Copy files and paste images: using-sandbar/files.md
     - Open a web server in your browser: using-sandbar/web-servers.md
     - Give a VM tokens and secrets: using-sandbar/secrets.md
     - Reviewing changes in a browser: using-sandbar/review.md

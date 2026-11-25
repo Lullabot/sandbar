@@ -791,19 +791,7 @@ before or after `NAME`. The command requires a running VM. If the host
 clipboard contains only text or is empty, it reports "no image on clipboard"
 and exits with a non-zero status.
 
-### How it works
-
-When you run `sandbar paste-image`, sandbar reads the clipboard **image only** on
-the machine running `sandbar` (your workstation), verifying an image type is
-advertised before fetching any bytes. The image is then written into the guest
-at a single-slot path in one step. Read-only `xclip` and `wl-paste` shims serve
-agents that invoke clipboard commands; a private headless X display serves
-agents such as Codex that use the X11 clipboard API directly.
-
-**Security:** The feature is structured to prevent clipboard **text** from
-leaking into the guest. It never reads clipboard text; it gates the clipboard
-read on an advertised `image/*` type, and the guest shims have no text-serving
-path at all.
+It sends images only, never clipboard text. See [Paste an image into a coding agent](../using-sandbar/files.md#paste-an-image-into-a-coding-agent).
 
 ### Cross-profile resolution for `sandbar paste-image`
 
