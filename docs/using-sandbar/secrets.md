@@ -1,244 +1,124 @@
-# Secrets
+# Give a VM tokens and secrets
 
-`sandbar` keeps a per-VM store of `KEY=VALUE` secrets on your host and applies
-them into each VM's guest environment as it starts.
+Limiting which tokens an agent can use is one of the main reasons to run it in a sandbar VM. An agent on your workstation can use every credential you can, such as your SSH keys, your `gh` sign-in and your cloud accounts, and act as you with them. That's why you'd review each command an agent runs there. In a VM, the agent has only the tokens you give that VM, so you decide which accounts it can act as, and with what access.
 
-## Where secrets live on the host
+sandbar keeps secrets for each VM on your workstation and copies them into the VM as environment variables. To read more about why, see the [Security model](../background/security-model.md). This page covers giving a VM (and an agent running inside it) the tokens and keys it needs in a secure way. It covers:
 
-Secrets are stored in a single JSON file at:
+- Creating a GitHub or GitLab token that gives an agent only the access it needs.
+- Giving the token to a VM.
+- Adding other secrets.
+- Rotating or removing a secret.
 
-```
-${XDG_DATA_HOME:-~/.local/share}/sandbar/secrets.json
-```
-
-The file is written mode `0600`, and its parent directory `0700`, so it is
-not readable by other users on the host. That is the only protection it
-gets — **the file is unencrypted, plaintext JSON**. Anything you put in it
-is stored on disk exactly as you typed it. Decide what you're willing to
-keep there accordingly.
-
-For the exact schema and how it's kept there, see
-[Files and State](../reference/files-and-state.md).
-
-## Scopes: global vs. per-directory
-
-Secrets are organized into **scopes**. The **global** scope applies to the
-whole VM. Any other scope is a directory path relative to the guest home,
-such as `foo/bar`. This directory scope is entirely within one VM — it's
-unrelated to which [Connection Profile](../advanced/connection-profiles.md) that VM
-runs on. Since the same VM name can exist under two different profiles at
-once (see [Connection Profiles](../advanced/connection-profiles.md#all-enabled-profiles-are-active-at-once)),
-the secrets store also keys everything by which profile's connection a VM
-belongs to first, so editing `claude`'s secrets on your `work` profile never
-touches a same-named `claude` on `local`. You never see or manage that
-connection-scope key directly — `e` on a tile always opens the right VM's
-secrets, on whichever profile that tile's VM actually lives on. See
-[Files and State](../reference/files-and-state.md#two-different-scope-dimensions)
-for how the two scope dimensions are kept distinct on disk.
-
-Where each scope lands in the guest:
-
-| Scope | Guest location |
-| --- | --- |
-| Global (default) | `~/.config/sandbar/secrets.env`, sourced from both `~/.profile` and `~/.bashrc` |
-| `foo/bar` | `~/foo/bar/.env` |
-
-A scoped `.env` is written in [direnv](https://direnv.net/)'s dotenv format
-and approved with `direnv allow`, so a repo-scoped secret shows up as an
-`.env` file direnv picks up automatically the moment your shell `cd`s into
-that repo's working directory — you don't have to source anything by hand.
-
-Claude Code sessions get the same treatment even though direnv's shell hook
-only fires at interactive prompts: the provisioned `~/.claude/settings.json`
-carries `SessionStart` and `CwdChanged` hooks that run `direnv export` for
-the session's working directory. So a session working in a repo sees that
-repo's scoped secrets, wherever it was launched from — including sessions
-dispatched via `claude agents`, which would otherwise inherit only the
-environment of the directory the supervisor was started in.
-
-## Editing secrets
-
-Press `e` on a tile to open the secrets editor. It's a plain text buffer:
-one `KEY=VALUE` pair per line for the global scope, and a `[scope]` header
-line to start a new section for anything else, for example:
-
-```
-GLOBAL_TOKEN=abc123
-
-[github.com/my-organization]
-API_KEY=def456
-```
-
-Saving applies immediately to a running VM, or on the VM's next start if
-it's stopped — editing does not require the VM to be up.
-
-## How secrets reach the guest
-
-Every secret value is streamed into the guest over the command's stdin as
-it's written — **never passed as a command-line argument** — so a secret
-never appears in a host `ps` listing. Each guest-side file is created at
-mode `0600` before any bytes are written to it, so there is no instant at
-which a world-readable file could hold a secret.
-
-Deleting a VM (`d` on a tile) removes its host-stored secrets along with
-its disk.
+!!! warning "Coding agents can use every token in the VM"
+    Coding agents in a VM can do anything its tokens allow. We recommend giving each VM the smallest token that does the job: only the repositories and permissions it needs.
 
 ## GitHub and GitLab tokens
 
-A key named `GH_TOKEN` gets special handling on top of the generic scope
-mechanism above: for any **non-empty** (directory) scope, `sandbar` also wires
-`git`/`gh` credentials for that subtree, via a git `includeIf
-"gitdir:~/<scope>/"` stanza that points at a generated credential helper.
-Put a token under `[github.com/acme]` and `git`/`gh` authenticate
-automatically for anything under `~/github.com/acme/` — no manual `gh auth
-login`, no per-repo credential setup. `GITLAB_TOKEN` receives the same
-scoped Git credential-helper treatment for GitLab. Its helper username is
-`oauth2`; on GitLab.com it targets `gitlab.com`, and for a self-hosted
-instance it targets the host in the scope. Git and `glab` receive the scoped
-`GITLAB_TOKEN` when run from that directory. A fresh shell can fetch and push from an existing checkout over HTTPS
-without an interactive login. This is a convention read
-by a small, fixed table of recognized token names (`internal/provision/gitcred.go`),
-not a feature of the secrets store itself — the store only ever holds
-`(scope, KEY, VALUE)` triples.
+A VM needs a token for your Git host to clone a private repository, pull new changes and push the agent's work on a branch. An agent also works better when it can read the repository's issues, pull requests and CI results, with the `gh` and `glab` commands installed in the VM. Without a token, a VM can only clone public repositories, and can't push to any.
 
-Scopes remain **directories relative to the guest home**, for every project.
-Sandbar clones into `~/<host>/<group>/<repo>` (including nested groups), so the
-top-level directory is `github.com`, `gitlab.com`, a self-hosted instance
-such as `git.example.internal`, or `git.drupalcode.org` for a Drupal.org
-HTTPS clone.
+Below is our recommended setup. Your exact needs may vary depending on your project's security requirements.
 
-For GitLab, place `GITLAB_TOKEN` in that directory tree. A scope of
-`[gitlab.com]` covers checkouts beneath `~/gitlab.com/`;
-`[git.example.internal/platform]` covers checkouts beneath
-`~/git.example.internal/platform/`. Use a deeper directory scope to limit
-where the token is available. The GitLab helper uses the first directory
-component as its HTTPS endpoint. It only activates for repositories in the
-scoped subtree; matching a remote hostname elsewhere does not activate it.
-There are no aliases or fallbacks from other directories to GitLab.com.
+### Create a GitHub token
 
-Self-hosted GitLab still requires choosing GitLab in the create form or
-passing `--clone-forge gitlab`, since a hostname does not identify which
-service runs there. Clone tokens support standard HTTPS endpoints without
-explicit port numbers. Use a DNS name rather than an IPv6 literal.
+Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new). We recommend them because they can be limited to specific repositories, grant only the permissions you pick, and expire.
 
-Drupal.org projects follow the same directory-scope convention for secrets.
-Their [publishing authentication](../advanced/drupalorg-publishing.md) remains separate
-from GitHub and GitLab token handling.
+When you create it, choose:
 
-**The global scope is the one exception.** `GH_TOKEN` or `GITLAB_TOKEN` with
-no scope is delivered to the guest as a plain environment variable, but does
-**not** get automatic git-credential wiring — that only fires for a named,
-non-empty scope. The create-time GitHub token uses global `GH_TOKEN` and is
-also written to the cloned repository's `.env`; GitLab create tokens use the
-repository-parent scope described below.
+- *Repository access*: only the repositories the VM needs.
+- *Expiration*: as short as suits your work. We recommend one month, then [rotating it](#rotate-or-remove-a-secret).
+- These permissions:
 
-**Known limitation: a linked worktree inherits its main clone's token.**
-`includeIf "gitdir:…"` is matched against git's `$GIT_DIR`, and for a linked
-worktree (`git worktree add`) that is
-`<main-clone>/.git/worktrees/<name>` — not the worktree's own working
-directory. So a scope's `includeIf "gitdir:~/<scope>/"` stanza never
-actually matches from inside a worktree of that scope; what authenticates
-there instead is whatever `includeIf` matched the *main clone's* path. In
-practice this means every worktree of a repo silently uses the main clone's
-`GH_TOKEN`, and there is currently no way to give one worktree its own,
-narrower token. This is a pre-existing property of how this wiring resolves
-paths, not something specific to any one feature — it surfaced while
-investigating
-[publishing to drupal.org](../advanced/drupalorg-publishing.md#why-publication-is-host-side),
-whose manual per-issue-fork escape hatch would need a genuinely
-per-worktree credential, which `includeIf "gitdir:…"` cannot express. It is
-left unchanged here and recorded instead, since fixing it is a larger
-change to this GitHub-token wiring than any one feature has needed so far.
+| Permission | Access | Why |
+| --- | --- | --- |
+| Contents | Read and write | Clone, pull and push |
+| Pull requests | Read | Read pull requests, but not open or merge them |
+| Issues | Read | Read issues, but not change or close them |
+| Actions | Read and write | Check and start CI runs |
+| Workflows | Read and write | Change workflow files |
+| Metadata | Read-only | Required; GitHub adds it for you |
 
-### Creating a fine-grained token
+We recommend leaving *Pull requests* and *Issues* read-only, so an agent can't merge its own pull request or close an issue without you. You can open pull requests yourself with [Landing](landing.md), using your workstation's own `gh`.
 
-Use a GitHub **fine-grained personal access token**, scoped to the
-repositories the VM should touch and set to expire. It's important to give
-the agent a token with minimal access, so if it goes off track it's limited
-in the damage it can do. See further details in the
-[Security Model](../background/security-model.md#a-least-privilege-token-reasonable-agent-access).
+!!! warning "Protect your main branch"
+    A token with *Contents: Read and write* can push to any branch, including `main`. Read-only *Pull requests* stops an agent merging its own pull request, but not pushing straight to `main`. Add a branch protection rule or ruleset to `main`, and every other branch you protect, that requires a pull request before merging.
 
-### Supplying it and where it lands
+### Create a GitLab token
 
-Provide the token at VM-create time — the TUI's `Clone token` field or
-`sandbar create --clone-token-file` — alongside a repository URL. GitHub URLs select
-GitHub automatically; `gitlab.com` selects GitLab automatically. For a
-self-hosted GitLab URL, choose GitLab in the form or pass
-`--clone-forge gitlab`. `--clone-forge` also accepts `auto` (the default) and
-`github`.
+Create a fine-grained personal access token in GitLab, under your profile's *Access* > *Personal access tokens*. Grant *Code Download* to clone and pull, and *Code Push* to push. Choose the smallest project or group that holds the repositories the VM needs; a group also covers its projects. See GitLab's [fine-grained token permissions](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens_other/).
 
-For GitHub, `sandbar` saves the token as `GH_TOKEN` in the host secrets store's
-**global** scope, and writes it to the cloned repository's per-org `.env` for
-Git and `gh`. Global scope does not configure the credential helper for
-other directories; add `GH_TOKEN` to a `[host/org]` section to do that.
+A legacy personal access token works too, with the `read_repository` and `write_repository` scopes.
 
-For GitLab, `sandbar` saves the token as `GITLAB_TOKEN` in the non-empty
-repository-parent scope. For example,
-`https://gitlab.example.internal/platform/tools/app.git` stores it in
-`[gitlab.example.internal/platform/tools]`. This gives the initial clone
-and future Git commands in that directory the right credential.
+### Give the token to a VM
 
-After creating or resetting the VM, and on every start, `sandbar` applies saved
-secrets to the guest. Git credentials are supplied by the generated
-host-specific helper. Treat scoped `.env` files as secrets. Edit or remove the
-GitLab token in its scope (or the GitHub global token) in the secrets editor
-(`e`); saving applies the change immediately to a running VM, or on its next
-start if stopped.
+**A new VM:** paste the token into *Clone token* on the *New VM* form, or pass it with `--clone-token-file` from the command line. See [Create and manage VMs](manage-vms.md#create-a-vm-on-the-board).
 
-### Precedence and multiple orgs
+**An existing VM:** press `e` on the VM's tile, add the token under a scope for the folder its repositories are in, and press `ctrl+s` to save:
 
-For GitHub, `GH_TOKEN` takes precedence over a token stored by `gh auth login`;
-it is the configured Git credential helper's environment token. GitLab
-credentials are scoped by instance host, so GitLab.com and a self-hosted
-instance can use different tokens. For unrelated organizations or clients,
-prefer a **separate VM per org** to keep each context's credentials and code
-isolated.
+```ini
+[github.com/acme]
+GH_TOKEN=github_pat_...
 
-### Rotating, expiring, and revoking
+[gitlab.example.com/platform]
+GITLAB_TOKEN=glpat-...
+```
 
-When a token expires or you rotate it, update `GH_TOKEN` in global scope or
-`GITLAB_TOKEN` in its repository-parent scope in the secrets editor (`e` on
-the VM's tile); saving applies it to a running guest immediately. Revoke the
-old token in the forge's settings.
+Either way, sandbar saves the token for the VM and sets up Git to use it, so a shell can clone, pull and push over HTTPS without signing in. The token survives a reset, because it's saved on your workstation.
 
-### Reset and the token
+- **GitHub:** a token you enter when you create the VM is saved as `GH_TOKEN` for the whole VM. Git signs in to GitHub through `gh`, which reads `GH_TOKEN`. A `GH_TOKEN` under a scope, such as `[github.com/acme]`, is used only for repositories in that folder, here `~/github.com/acme/`.
+- **GitLab:** `GITLAB_TOKEN` needs a scope. Its first part names the GitLab server, and Git uses the token only for that server and folder, here `~/gitlab.example.com/platform/`. A token you enter when you create the VM gets the repository's parent folder as its scope, such as `gitlab.com/acme/tools` for `https://gitlab.com/acme/tools/app`.
 
-The token survives a reset because it is saved in the host secrets store.
-Both the TUI and [`sandbar reset`](../reference/cli.md#sandbar-reset-name) apply it
-to the rebuilt guest, and the Git credential helper is restored for fresh
-shells.
+To give different repositories different tokens, put each one in a narrower scope, such as `[github.com/acme/mysite]`. For unrelated clients or organizations, we recommend a separate VM for each instead.
 
-When reset re-clones the project, leaving the clone token blank reuses the
-saved global `GH_TOKEN` for GitHub or the most specific matching scoped
-`GITLAB_TOKEN` for GitLab, including self-hosted GitLab. An explicitly entered
-token takes precedence and replaces the saved token after a successful reset.
-Preserving the project checkout or whole home skips cloning when the checkout
-is restored. See [Resetting a VM](../reference/board.md#resetting-a-vm).
+### Known limitation: linked worktrees
 
-### GitLab token permissions
+A linked worktree, made with `git worktree add`, uses the token of its main checkout's folder, not the folder the worktree is in. You can't give one worktree its own, narrower token.
 
-For fine-grained GitLab personal access tokens, grant **Code Download** for
-clone and pull, and **Code Push** for push. Choose the narrowest project or
-group boundary that contains the repositories the VM needs; a group boundary
-also authorizes its projects. See GitLab's
-[fine-grained token permissions](https://docs.gitlab.com/auth/tokens/fine_grained_access_tokens_other/).
-Legacy personal access tokens use the separate `read_repository` and
-`write_repository` scopes for those operations.
+## Add other secrets
 
-## drupal.org: a notable exception
+The secrets editor holds any `KEY=VALUE` pair, such as an API key:
 
-[Publishing a checkout's commits to drupal.org](../advanced/drupalorg-publishing.md) is
-the one write-capable integration `sandbar` offers that needs **no secret in
-this store at all**, and no `.env` entry in the guest either. Everything
-above this section exists to get a `KEY=VALUE` pair from your host into a
-VM; drupal.org publication deliberately does the opposite — the credential
-never leaves your workstation in the first place. A guest checkout clones
-and reads drupal.org anonymously, over an unauthenticated HTTPS remote; only
-the host, holding a personal access token from a file it reads directly (not
-through this store), performs the one call that actually writes. See
-[Files and State](../reference/files-and-state.md#host-paths) for where that
-token file lives, and
-[Security Model](../background/security-model.md#publishing-to-drupalorg-agent-decides-what-host-decides-where)
-for why: a drupal.org account PAT is account-wide rather than scoped to one
-repository, so the only credential safe to place in an agent-controlled VM
-for that kind of account is none.
+1. Press `e` on the VM's tile. The VM doesn't need to be running.
+2. Add one `KEY=VALUE` per line. Lines before the first `[scope]` line apply to the whole VM. A `[scope]` line starts a section for one folder, relative to the home folder in the VM.
+3. Press `ctrl+s` to save, or `esc` to leave without saving.
+
+```ini
+OPENAI_API_KEY=sk-...
+
+[github.com/acme/mysite]
+STRIPE_TEST_KEY=sk_test_...
+```
+
+![The secrets editor for the drupal VM, showing OPENAI_API_KEY for the whole VM and STRIPE_TEST_KEY under [github.com/acme/mysite], with a warning that values are stored unencrypted and the keys ctrl+s save and esc back.](../images/using-sandbar/secrets-editor.png)
+
+Where each secret ends up in the VM:
+
+| Scope | In the VM |
+| --- | --- |
+| None (the whole VM) | `~/.config/sandbar/secrets.env`, loaded by every shell |
+| `github.com/acme/mysite` | `~/github.com/acme/mysite/.env` |
+
+A scope's `.env` file is loaded by [direnv](https://direnv.net/) when your shell enters that folder. Claude Code sessions load it too, in whichever folder they work.
+
+Keys use letters, digits and underscores, and don't start with a digit. A scope is a folder path of letters, digits, `.`, `_` and `-`.
+
+## Rotate or remove a secret
+
+1. Press `e` on the VM's tile.
+2. Change or delete the line.
+3. Press `ctrl+s`.
+
+If the VM is running, sandbar updates it right away. Otherwise the change applies the next time it starts. When you replace a token, also revoke the old one in GitHub or GitLab.
+
+## Where secrets are stored
+
+sandbar stores secrets in `~/.local/share/sandbar/secrets.json` on your workstation, or under `$XDG_DATA_HOME` if you set it. Only your user can read the file, but it isn't encrypted: anything you put in it is on disk as you typed it.
+
+sandbar copies secrets into the VM without putting them on a command line, so they don't show up in a process list. Deleting a VM deletes its secrets.
+
+Publishing to drupal.org doesn't use this store, and no drupal.org credential goes into a VM. See [Publish to a drupal.org issue fork](../advanced/drupalorg-publishing.md#setup).
+
+## Related
+
+- [Security model](../background/security-model.md): why the VM's token is a security boundary.
+- [Files and state](../reference/files-and-state.md#host-paths): the secrets file and its format.
+- [Get your code and data in and out](code-and-data.md): how tokens fit with cloning and pushing.

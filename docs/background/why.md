@@ -127,8 +127,7 @@ to make it easier (and faster!) to use.
   [secret values](../using-sandbar/secrets.md) stream into the guest over
   stdin into tmpfs and are removed on exit, so they never appear in a
   process listing on either side.
-- **Least-privilege access is documented, not assumed.** The
-  [Security Model](security-model.md#a-least-privilege-token-reasonable-agent-access)
+- **Least-privilege access is documented, not assumed.** [Give a VM tokens and secrets](../using-sandbar/secrets.md#create-a-github-token)
   walks through a fine-grained GitHub token that can push code and read
   pull requests and issues but cannot merge or close them, paired with
   branch protection, so an unattended agent can push branches for

@@ -92,7 +92,7 @@ nav:
     - Open a shell: using-sandbar/shells.md
     - Get your code and data in and out: using-sandbar/code-and-data.md
     - Open a web server in your browser: using-sandbar/web-servers.md
-    - Secrets: using-sandbar/secrets.md
+    - Give a VM tokens and secrets: using-sandbar/secrets.md
     - Reviewing changes in a browser: using-sandbar/review.md
   - Advanced setups:
     - Where VMs run: advanced/connection-profiles.md

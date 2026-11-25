@@ -45,7 +45,7 @@ easy to conflate them:
 - The secrets store's pre-existing **directory scope** (`global`, or a
   path like `foo/bar`) is unrelated and unchanged by this — it's *within
   one VM*, picking which guest directory a secret's `.env` lands in. See
-  [Secrets](../using-sandbar/secrets.md#scopes-global-vs-per-directory).
+  [Secrets](../using-sandbar/secrets.md#add-other-secrets).
 
 A single secret is addressed by the combination of both: connection scope →
 VM name → directory scope → key.
