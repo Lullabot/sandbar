@@ -96,6 +96,7 @@ nav:
     - Give a VM tokens and secrets: using-sandbar/secrets.md
     - Review changes in a browser: using-sandbar/review.md
     - Push your work and open a pull request: using-sandbar/landing.md
+    - Reset or update a VM: using-sandbar/reset.md
   - Advanced setups:
     - Where VMs run: advanced/connection-profiles.md
     - Proxmox VE setup: advanced/proxmox.md

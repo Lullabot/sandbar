@@ -47,7 +47,7 @@ repository. OS upgrades happen during base maintenance; the VM restarts
 only when the guest reports a reboot is required.
 
 Reset repeats the per-VM installs using that VM's recorded selections.
-The optional [agent preservation checkbox](../reference/board.md#resetting-a-vm)
+The optional [agent preservation checkbox](../using-sandbar/reset.md#choose-what-to-keep)
 keeps settings and files across reset; executable releases are installed fresh.
 When upgrading from an older sandbar, base maintenance removes legacy agent
 installs before cloning. Changing agent choices alone does not invalidate

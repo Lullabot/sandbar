@@ -347,7 +347,7 @@ above.)
 Rebuild a VM managed by `sandbar` from its base image. The name, project URL,
 and recorded settings are kept; **guest files are deleted unless you choose
 a preserve option**. This is the CLI equivalent of `R` in the TUI
-([Resetting a VM](board.md#resetting-a-vm)).
+([Reset or update a VM](../using-sandbar/reset.md)).
 
 ```sh
 sandbar reset web                                    # clean rebuild, same settings
@@ -359,83 +359,11 @@ sandbar reset web --cpus 8 --memory 16GiB            # change CPU and memory
 sandbar reset web --with-pi --with-codex=false       # change installed agents
 ```
 
-`sandbar` refuses to reset a VM it does not manage. It checks the VM's ownership
-marker first, then the managed index. You can reset a VM created by another
-`sandbar` controller on the same host.
-
-| Flag | What survives |
-|---|---|
-| `--preserve-agents` | Settings and files for Claude Code, Codex, OpenCode, and Pi. |
-| `--preserve-project` | The project's organisation directory, including the checkout, uncommitted work, and `.env`. Skips cloning again if the checkout is present, so a private repository needs no clone token. |
-| `--preserve PATH` | A directory inside the guest home, including a Git checkout or linked worktree. Repeat for more directories. |
-| `--preserve-home` | The guest home, including everything above, except `~/.ssh/authorized_keys`. |
-
-`--preserve` accepts an absolute guest path (`/home/you/src/app`), a quoted
-tilde path (`'~/src/app'`), or a home-relative path (`src/app`). Quote `~`
-so your workstation's shell does not expand it to your host home directory.
-Run [`sandbar land NAME`](#sandbar-land-name) to list cached checkout paths. Paths
-outside the guest home are rejected before the VM is deleted.
-
-Restored checkouts that already have sandbar-installed
-[self-review skills](../using-sandbar/review.md#use-the-review-skills) get them refreshed to
-match the rebuilt VM's review server. Checkouts without them, and copies your
-repository tracks in Git, are left alone; a failed refresh is a warning, not
-a failed reset.
-
-Use `--preserve-home` to keep your files while updating a working VM. The
-home is copied back before the provisioning playbook runs. Sandbar replaces a
-provisioned home file only when it still matches the recorded baseline.
-Edited, untracked, deleted, or symlinked destination files stay as the user left them;
-new defaults are [saved separately](files-and-state.md#guest-paths).
-A symlink in a parent directory prevents a safe write, so the reset fails
-and retains its recovery archives.
-A reset without a preserve option
-deliberately deletes guest files. The rebuilt VM keeps its new
-`~/.ssh/authorized_keys` so `sandbar` can still connect. Preserving the whole
-home copies more data than preserving individual directories.
-
-Before it backs up or deletes anything, a reset makes sure the base image is
-ready: it downloads a replacement when the local one is stale or missing. If
-that fails, for example because you are offline, `sandbar` stops with the VM and
-its data untouched, and a stale base is kept rather than deleted. Only then
-does it back up and delete the VM.
-
-Preserved data passes through a private (`0700`) directory on your
-workstation. After a successful reset, `sandbar` removes that copy. If the
-reset fails before attempting to delete the VM, it also removes the copy:
-the original VM still has the data. If deletion has been attempted, `sandbar`
-keeps the archives and prints their path for recovery. See
-[If a reset fails after the VM was deleted](#if-a-reset-fails-after-the-vm-was-deleted).
-
-**Do not preserve data from a VM you suspect is compromised.** The copy can
-include credentials and anything an agent wrote in the selected directories.
-See [Security Model](../background/security-model.md).
-
-Files outside the directories you preserve are deleted. Nothing outside the
-guest home, such as `/srv` or `/opt`, can be preserved by these options.
+`sandbar` refuses to reset a VM it does not manage. For what each preserve option keeps and what happens during a reset, see [Reset or update a VM](../using-sandbar/reset.md).
 
 ### If the connection drops during a reset
 
-A reset runs over SSH for several minutes, so a dropped connection is the
-most likely way for one to fail. A common cause is locking your workstation:
-SSH agents such as 1Password's lock with the screen, and any new SSH
-connection then fails to authenticate.
-
-`sandbar` waits instead of failing. When SSH itself fails (exit status 255,
-never a failure inside the VM), the reset prints a message and checks the
-connection every 30 seconds for up to two hours. When the connection works
-again, the reset continues automatically:
-
-- If the VM was already deleted and a backup staged, it resumes from the
-  backup, as `--from-backup` does.
-- Otherwise it runs the same reset again.
-
-Press Ctrl-C to stop waiting. The usual error and recovery command follow.
-
-While a create or reset runs, `sandbar` also asks your workstation not to
-sleep when idle. This keeps the connection open while you are away. The
-screen still locks, and closing the lid still sleeps. macOS and Linux desktop
-sessions support this. Elsewhere, the request quietly does nothing.
+See [The connection drops](../using-sandbar/reset.md#the-connection-drops).
 
 ### If a reset fails after the VM was deleted
 
@@ -478,30 +406,6 @@ directory is kept and you can retry.
 
 The TUI reports the same error and path. Finish the reset from a terminal with
 the command above.
-
-### Watching a copy run
-
-Large directories can take several minutes to back up and restore. `sandbar`
-reports progress in the CLI output, the TUI progress log, and the VM tile:
-
-```
-==> Backing up home…
-==> Backing up home: 910 MB, 76 MB/s
-==> Backed up home: 1.6 GB in 24s, 68 MB/s
-…
-==> Restoring home: 59% of 1.6 GB, 82 MB/s
-==> Restored home: 1.6 GB in 21s, 78 MB/s
-```
-
-Backup progress shows bytes copied and transfer rate. Restore progress also
-shows a percentage, because the completed archive's size is known. Copies
-that finish before the first reporting interval have no progress updates.
-
-Archives are compressed inside the source VM using `zstd` when available,
-or the slower `gzip` otherwise. `sandbar` reports when it falls back to gzip.
-An older source VM may lack zstd; refreshing the base image affects future
-clones, not the VM being backed up. `sandbar create --rebuild` rebuilds the base
-before creating a VM.
 
 ### Flags
 
@@ -666,16 +570,7 @@ sandbar updates web
 sandbar updates web --profile work --json
 ```
 
-Each field is `current`, `update_available`, or `unknown` in JSON. The text
-view says “update available” or “version unknown” and offers an explicit
-`sandbar reset NAME --profile PROFILE --preserve-home` command. Reset rebuilds
-the VM; it never runs merely because an update was detected. If the VM was
-cloned from a golden template, reset uses that same template, so refresh the
-template before resetting to receive a newer base. `current` means the
-recorded source or setup recipe matches this build. It does not mean user
-files are unchanged or that upstream packages and agents have their latest
-releases. Setup can be current even when a preserved-home reset kept your
-edits and saved new defaults separately for review.
+Each field is `current`, `update_available`, or `unknown` in JSON. For what the states mean and how to apply an update, see [Act on an update notice](../using-sandbar/reset.md#act-on-an-update-notice).
 
 | Flag | Meaning |
 | --- | --- |

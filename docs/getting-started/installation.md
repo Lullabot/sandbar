@@ -41,7 +41,7 @@ Then run `sandbar` to open the board. If Lima is missing or too old, sandbar say
 brew upgrade lullabot/sandbar/sandbar
 ```
 
-The board's header shows *Update available!* next to the version when a newer release is out. Upgrading doesn't change your VMs, profiles or secrets. A VM built with an older release may show an update notice on its tile; you apply it by resetting that VM (`R` on its tile, see [Resetting a VM](../reference/board.md#resetting-a-vm)).
+The board's header shows *Update available!* next to the version when a newer release is out. Upgrading doesn't change your VMs, profiles or secrets. A VM built with an older release may show an update notice on its tile; you apply it by resetting that VM (`R` on its tile, see [Reset or update a VM](../using-sandbar/reset.md)).
 
 ### If you used the `sand` command
 

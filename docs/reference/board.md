@@ -122,7 +122,7 @@ require the VM to be running.
 | `x` | Stop | Shut the VM down cleanly. Its disk and its secrets are kept. |
 | `r` | Restart | Stop the VM and start it again, applying any secrets you've changed since it booted. |
 | `m` | Reclaim memory | Flush writes and release the guest filesystem cache. Offered only on a running VM whose provider can return that cache memory to its host; currently this means Proxmox. The tile refreshes its guest cache and host-resident memory readings when the action finishes. |
-| `R` | Reset | Delete this VM and clone it fresh from its base image, keeping its name and sizing. Everything inside the guest is lost; the create form opens pre-filled so you can change the settings first. Only offered for VMs sandbar created. |
+| `R` | Reset | Delete this VM and clone it fresh from its base image, keeping its name and sizing. Everything inside the guest is lost unless you preserve it; the *Reset VM* form opens pre-filled so you can change the settings first. Only offered for VMs sandbar created. See [Reset or update a VM](../using-sandbar/reset.md). |
 | `t` | Snapshot → template | Capture this managed VM as a reusable [golden template](../advanced/templates.md). A running source is stopped briefly and restored afterward. |
 | `S` | Shell | Attach a shell to the guest's persistent tmux session. Work keeps running after you detach (`C-a d`) or close the terminal. Inside a host tmux session this opens a new window and leaves the board live; otherwise it suspends the board until you detach. See [Open a shell](../using-sandbar/shells.md). |
 | `v` | Paste Image | Stage the host clipboard's image on the guest clipboard, ready for Ctrl-V inside any supported coding agent. |
@@ -196,93 +196,6 @@ new VM is created on without leaving the TUI. See
 
 ## Resetting a VM
 
-The create and reset forms both have independent **Install Claude Code**,
-**Install OpenAI Codex**, **Install OpenCode**, and **Install Pi** checkboxes.
-New VMs start with your last submitted choices (initially all off). The reset
-form starts with the choices recorded for that VM; change them to add or
-remove agents in the rebuilt VM. A reset does not change the choices new VMs
-start with.
+<a id="choosing-what-survives"></a>
 
-Press `R` on a managed VM's tile to open the *Reset VM* form, filled with
-its recorded settings. Change resources or settings as needed, then press
-`ctrl+s` to delete and rebuild the VM. The next reset uses the new settings.
-
-`Name` and `Repository URL` are locked: a reset keeps the VM's identity and
-project. Press `n` to create another VM for a different repository. The
-`Git service` selection is retained, and the `Clone token` field stays
-editable because cloning a private repository again requires a token. GitHub
-and GitLab.com are detected from their hostnames; a self-hosted GitLab choice
-is recorded when the VM is created.
-
-The CLI equivalent is [`sandbar reset NAME`](cli.md#sandbar-reset-name).
-
-Each settled VM tile can show **base update available**, **setup update
-available**, or **version unknown**. Base and setup are checked separately, so
-both notices can appear together. Missing history on an older VM remains
-unknown. These are notices only: sandbar keeps the VM running as it is and never
-reruns provisioning automatically. Press `R` for an explicit reset, and choose
-what to preserve. [`sandbar updates NAME`](cli.md#sandbar-updates-name)
-reports the same states from the CLI. A VM cloned from a golden template keeps
-using that template on reset; refresh the template first if its base is old.
-“Current” compares recorded revisions with this build, not user edits or
-upstream package versions.
-
-### Choosing what survives
-
-Preserve options follow the settings. **All default off.** Press space or
-enter to toggle the focused option; its help text describes what it copies.
-
-- **Preserve the entire home directory** keeps your files while updating the
-  VM. The home is restored before the playbook runs. Provisioned home files
-  are replaced only when they still match sandbar's recorded baseline. Edited,
-  untracked, deleted, or symlinked destination files are kept; new defaults are
-  [saved separately](files-and-state.md#guest-paths). It includes the
-  options below, which appear
-  checked and locked while this option is on. It copies the most data and
-  excludes `~/.ssh/authorized_keys`, so the rebuilt VM keeps its new access
-  key. Directories named `.cache` are also left behind and rebuilt in the new
-  VM. A symlink in a parent directory stops the reset and retains the recovery
-  archives.
-- **Preserve agent settings and files** keeps settings, credentials, sessions,
-  and history for Claude Code, Codex, OpenCode, and Pi together, including
-  state from manual installs. Selected agents are installed fresh; restored
-  configuration files are retained. See the
-  [preserved paths](files-and-state.md#preserved-agent-state).
-- **Preserve ~/&lt;host&gt;/&lt;org&gt;** keeps the organisation directory for
-  the VM's cloned project, including the checkout, uncommitted work, and the
-  `.env` beside it. If the checkout is present, the reset skips cloning it
-  again, so a private repository needs no clone token. This option appears
-  only when the VM has a configured project.
-- **Preserve a checkout**, such as `Preserve ~/src/app`, keeps one checkout
-  found by the background sweep. This includes linked worktrees. The help
-  text shows the branch and when it was last seen. Checkouts within the
-  project's organisation directory are covered by that directory's option
-  and have no separate row. A VM with no cached sweep has no checkout rows;
-  use the whole-home option if you need to keep its files.
-
-After restoring them, the reset refreshes the
-[self-review skills](../using-sandbar/review.md#use-the-review-skills) in any restored checkout
-that already has sandbar-installed copies, so they match the rebuilt VM's
-review server. Checkouts without them, and copies your repository tracks in
-Git, are left alone. If the refresh fails, the reset still succeeds and prints
-the `self-review-install-skills` command to run by hand.
-
-Preserved data passes through a private directory on your workstation.
-`sandbar` removes the copy after a successful reset. If a reset fails after
-attempting to delete the VM, it keeps the archives and prints their path
-for recovery, along with the `sandbar reset NAME --from-backup DIR` command that
-finishes the reset from a terminal. See
-[`sandbar reset`](cli.md#if-a-reset-fails-after-the-vm-was-deleted).
-A reset that only lost its SSH connection, for example because your SSH agent
-locked with the screen, waits for the connection and finishes on its own. See
-[If the connection drops during a reset](cli.md#if-the-connection-drops-during-a-reset).
-
-**Do not preserve data if you suspect the VM is compromised.** It can
-include credentials and files written by an agent. See
-[Security Model](../background/security-model.md).
-
-Only directories inside the guest home can be preserved. Paths outside it,
-such as `/srv` or `/opt`, are rejected before the VM is deleted.
-Directories named `.cache` are excluded from every preserved tree. This covers
-the standard cache directory name used by the default `XDG_CACHE_HOME`; a
-custom cache path with another name is preserved.
+`R` opens the *Reset VM* form. A settled VM's tile can also show an update notice, such as *base update available · R reset*. See [Reset or update a VM](../using-sandbar/reset.md).
