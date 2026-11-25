@@ -58,7 +58,7 @@ tenant or a determined attacker.
   anything that can route to the bridge network. Run Proxmox VMs on a
   network you trust — the same one you must already trust for `sandbar` to
   reach the guests at all. See
-  [Web Servers and Ports](../using-sandbar/web-servers.md) for both cases.
+  [Open a web server in your browser](../using-sandbar/web-servers.md) for both cases.
 - **Samba is forced off** for Lima-provisioned VMs: there is no host-home
   mount to share, so there is nothing for it to serve.
 - **`sandbar` does not provision a Claude Code credential.** You log in inside

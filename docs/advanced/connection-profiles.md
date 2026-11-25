@@ -200,8 +200,8 @@ Three things are worth knowing:
   `remote-ssh` profile, Lima forwards the guest's ports to the *remote host's*
   loopback, not yours, so they aren't reachable from your machine without a
   tunnel. On a `proxmox` profile the guest has its own address on your
-  network, so you connect to it directly. See [Web Servers and
-  Ports](../using-sandbar/web-servers.md).
+  network, so you connect to it directly. See [Open a web server in your
+  browser](../using-sandbar/web-servers.md).
 
 **Isolation.** VMs created on a profile are tagged with that profile's
 connection in the [managed-VM index](../reference/files-and-state.md), so

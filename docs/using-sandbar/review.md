@@ -231,7 +231,7 @@ The server listens on the VM's loopback address, `127.0.0.1`. `sandbar` makes
 it reachable at a loopback address on your workstation:
 
 - **Local Lima** automatically forwards the guest port to the same port
-  on your workstation. See [Web Servers and Ports](web-servers.md).
+  on your workstation. See [Open a web server in your browser](web-servers.md).
 - **Remote Lima** uses a temporary SSH tunnel from your workstation to the
   remote host's loopback port, where Lima has forwarded the guest port.
 - **Proxmox** uses a temporary SSH tunnel directly to the guest's loopback

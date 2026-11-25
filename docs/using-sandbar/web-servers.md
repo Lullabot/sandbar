@@ -1,192 +1,125 @@
-# Web Servers and Ports
+# Open a web server in your browser
 
-How to reach a web server running inside a `sandbar` VM — a ddev project,
-`npm run dev`, `python3 -m http.server`, anything listening on a TCP port.
-The answer depends on where the VM lives:
+When you start a web server in a VM, such as a DDEV site, `npm run dev` or `python3 -m http.server`, you can open it in your workstation's browser. How depends on where the VM runs:
 
-| The VM runs on | How you reach it |
+| The VM runs on | Open the server at |
 | --- | --- |
-| This machine (the **Local** profile) | `http://localhost:PORT` — [automatically](#local-vms-ports-appear-on-localhost) |
-| A **Proxmox** host | The guest's own address on your network — [directly](#proxmox-vms-the-guest-has-its-own-address) |
-| Another machine over SSH (`remote-ssh`) | A [tunnel you start](#remote-ssh-vms-tunnel-out-with-cloudflared) |
+| Your own machine | `http://localhost:PORT`, with no setup. See [VMs on your machine](#vms-on-your-machine). |
+| A Proxmox VE host | The VM's own address on your network. See [VMs on Proxmox VE](#vms-on-proxmox-ve). |
+| Another machine over SSH | A tunnel you start. See [VMs on another machine over SSH](#vms-on-another-machine-over-ssh). |
 
-## Local VMs: ports appear on localhost
+## VMs on your machine
 
-Lima automatically forwards every TCP port that starts listening inside the
-guest to `127.0.0.1` on your machine, same port number. `sandbar` doesn't add
-or restrict anything here — it inherits Lima's default behavior — so a
-server started in the guest:
+[Lima](https://lima-vm.io/), which runs the VM, forwards every TCP port a program listens on in the VM to the same port on your workstation. Start a server in the VM:
 
 ```console
-claude@myvm$ python3 -m http.server 8000
+$ python3 -m http.server 8000
 ```
 
-is immediately reachable at `http://localhost:8000` on your machine. No
-configuration, no flags: forwarding follows the guest's listening sockets
-automatically and goes away when the server stops.
+Then open `http://localhost:8000` in your browser.
 
-Two properties worth knowing:
+The forwarded ports listen only on `127.0.0.1`, so other machines on your network can't reach them.
 
-- **Loopback only.** Forwarded ports bind `127.0.0.1`, never a LAN
-  interface. Running a server in a VM does not expose it to your network.
-  The guest chooses which ports are forwarded, and what it serves is
-  untrusted content in your browser. See the
-  [security model](../background/security-model.md).
-- **Privileged ports on Linux hosts.** Lima runs unprivileged, and on a
-  Linux host an unprivileged process cannot bind ports below 1024 — a guest
-  server on port 80 or 443 is silently skipped (Lima logs a warning in the
-  instance's `ha.stderr.log`). macOS hosts don't have this restriction.
+!!! warning "Pages from a VM can reach services on your workstation"
+    sandbar treats everything in a VM as untrusted, because an agent works there without your approval for each command, and the code it writes or installs hasn't been reviewed. A page the VM serves, including its JavaScript, runs in your browser from `127.0.0.1`, the same address as services on your workstation. The VM also decides which ports are forwarded: any program in it that listens on a port gets that port on your workstation, unless a program on your workstation already uses it.
 
-### ddev URLs
+    Opening a page from a VM means:
 
-[ddev](https://ddev.com/) project URLs work from your host browser as-is on
-a macOS host: `*.ddev.site` resolves to `127.0.0.1` in public DNS, ddev's
-router listens on ports 80/443 in the guest, and Lima forwards them to your
-loopback — so `https://myproj.ddev.site` just works.
+    - **It can send requests to services on your workstation.** Your browser stops it from reading the responses, unless the service allows that, but the requests still arrive. A local service that changes something when it gets a request, without asking for a password or token, can be made to do so.
+    - **It shares cookies with services at `127.0.0.1`.** Browsers share cookies across every port on the same host name. If you sign in to a local tool at `127.0.0.1`, the browser sends that tool's session cookie with the VM page's requests, and the page's JavaScript can read it unless the tool marked it `HttpOnly`. Cookies for other names, such as `localhost` or `*.ddev.site`, are kept separate.
 
-On a **Linux host**, ports 80/443 hit the privileged-port rule above.
-Either allow unprivileged binds on the host:
+    Don't count on a service only listening on localhost to protect it from the agent in a VM. Give it authentication, or don't run it while an agent is working in a VM. See the [security model](../background/security-model.md).
+
+On a Linux workstation, Lima can't forward ports below 1024, such as 80 and 443. It skips them, and sandbar shows no error. macOS doesn't have this limit. Use a port of 1024 or higher on Linux.
+
+### DDEV sites
+
+On macOS, DDEV sites work with no changes. Run `ddev start` in the VM and open the URL it prints, such as `https://mysite.ddev.site`. `*.ddev.site` names point to `127.0.0.1`, where Lima forwards DDEV's ports 80 and 443.
+
+On a Linux workstation, move DDEV's router to ports above 1024. We recommend this over changing your workstation, because it works the same on every machine. Run this in the VM:
 
 ```console
-$ sudo sysctl net.ipv4.ip_unprivileged_port_start=80   # persist in /etc/sysctl.d/
+$ ddev config global --router-http-port=8080 --router-https-port=8443
+$ ddev restart
 ```
 
-or move ddev's router to high ports inside the guest and keep everything
-unprivileged:
+Then open the site with the port, for example `https://mysite.ddev.site:8443`. If you'd rather keep the default ports, let unprivileged programs on your workstation use ports from 80 up:
 
 ```console
-claude@myvm$ ddev config global --router-http-port=8080 --router-https-port=8443
-claude@myvm$ ddev restart
+$ sudo sysctl net.ipv4.ip_unprivileged_port_start=80
 ```
 
-after which the project URL is `https://myproj.ddev.site:8443`.
+Add the setting to a file in `/etc/sysctl.d/` to keep it after a restart.
 
-!!! note "Expect a certificate warning"
-    HTTPS certificates are minted by `mkcert` **inside the guest**, so the
-    guest trusts them (Claude's own requests succeed) but your host browser
-    does not. Either click through the warning, or trust the guest's root
-    CA on your machine: `mkcert -CAROOT` in the guest names the directory
-    holding `rootCA.pem`; copy it out (the `g` verb, or the download CLI —
-    see [Shells and Files](shells.md)) and add it to your OS or
-    browser trust store.
+Use the same router ports on a Mac when a DDEV project on the Mac already uses ports 80 and 443.
 
-## Proxmox VMs: the guest has its own address
+### Trust DDEV's certificate
 
-A VM on a Proxmox host isn't behind port forwarding at all. It's attached to
-a Linux bridge and gets its own address on that network — the same address
-`sandbar` uses to SSH into it — so a server listening in the guest is reachable
-at `http://<guest-ip>:PORT` from anything that can route to it, including
-your browser. Privileged ports are not a problem either: nothing is
-forwarded, so a guest server on port 80 or 443 is just there.
+DDEV creates its HTTPS certificates inside the VM, so your browser warns that the connection isn't private. You can continue past the warning. To stop the warning, trust the VM's certificate authority on your workstation:
 
-To find the address, open a shell (`S` on the tile) and run:
+1. In the VM, run `mkcert -CAROOT`. It prints the folder that holds `rootCA.pem`.
+2. Copy `rootCA.pem` to your workstation: press `g` on the VM's tile. See [Download a file or folder](files.md#download-a-file-or-folder).
+3. Add it to your operating system's or browser's trusted certificates.
+
+Each VM has its own certificate authority, so repeat this for each VM. Trust only VMs you use for your own work: a VM that holds a trusted certificate authority can create certificates your browser accepts for any site.
+
+When you delete a VM, or reset it without keeping the whole home folder, its certificate authority stays trusted on your workstation. Remove it yourself from wherever you added it: look for a certificate whose name starts with `mkcert <user>@<hostname>`, with the VM's user and hostname. Firefox keeps its own list, so check there too if you added it to Firefox.
+
+!!! note
+    A reset that keeps the whole home folder keeps the same certificate authority, so leave it trusted. Any other reset creates a new one, which you trust the same way.
+
+## VMs on Proxmox VE
+
+A VM on Proxmox VE has its own address on your network, the same one sandbar connects to. Ports aren't forwarded, so open `http://<VM address>:PORT` from any machine that can reach that network. Ports 80 and 443 work too.
+
+To find the VM's address, open a shell in it and run:
 
 ```console
-claude@myvm$ hostname -I
+$ hostname -I
 ```
 
-Two consequences of a real network address:
+Two things differ from a VM on your machine:
 
-- **It is not loopback-only.** Unlike a local VM, a Proxmox guest's ports
-  are reachable by anything else on that network, not just by you. That's
-  why the [security model](../background/security-model.md) expects a Proxmox
-  host to sit on an isolated LAN or VLAN, and why you shouldn't run a
-  `sandbar` VM on a network you don't control.
-- **`*.ddev.site` won't resolve to it.** Those names resolve to
-  `127.0.0.1` in public DNS, which is wrong for a guest on its own address.
-  Add a hosts entry pointing the project name at the guest IP, or use
-  `ddev share` as described below.
+- **Anyone on that network can reach the VM's ports**, not only you. Run Proxmox VE VMs on a network you control. See the [Security model](../background/security-model.md).
+- **`*.ddev.site` names don't reach the VM**, because they point to `127.0.0.1`. Add a line to `/etc/hosts` on your workstation that points the site's name at the VM's address, or use `ddev share` as described below.
 
-## Remote SSH VMs: tunnel out with cloudflared
+## VMs on another machine over SSH
 
-On a `remote-ssh` profile the same Lima forwarding happens — but to
-`127.0.0.1` **on the remote host**. That's a machine you can SSH into, not
-the one your browser runs on, so a guest web server is reachable from nowhere
-except the remote host itself. `sandbar` adds no port forwarding of its own over
-the profile's SSH connection, and the
-[security model](../background/security-model.md) assumes remote hosts sit
-on an isolated network behind whatever firewalling you already have.
+On a VM that runs on another machine over SSH, Lima forwards ports to `127.0.0.1` on that machine, not on yours. sandbar doesn't forward them on to your workstation for you.
 
-The supported way in is outward: run
-[cloudflared](https://github.com/cloudflare/cloudflared) — preinstalled in
-every VM — **inside the guest**, and let it hand you a URL:
+We recommend [cloudflared](https://github.com/cloudflare/cloudflared), which is installed in every VM. It gives you a public URL without a Cloudflare account or any setup. Run it in the VM:
 
 ```console
-claude@myvm$ cloudflared tunnel --url http://localhost:3000
+$ cloudflared tunnel --url http://localhost:3000
 ```
 
-This starts a [Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/)
-— no Cloudflare account, no configuration — and prints a random
-`https://….trycloudflare.com` URL that works from any browser, anywhere,
-for as long as the process runs.
+It prints a random `https://….trycloudflare.com` URL that works from any browser while the command runs. This is a Cloudflare [Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), meant for testing, not hosting.
 
-### ddev projects
-
-For a ddev project, don't build the tunnel by hand — ddev's router routes
-by the request's `Host` header, which a bare tunnel to a port doesn't
-preserve. Let [`ddev share`](https://docs.ddev.com/en/stable/users/topics/sharing/)
-do it, pointed at cloudflared:
+For a DDEV site, use [`ddev share`](https://docs.ddev.com/en/stable/users/topics/sharing/) instead, which sets up the tunnel so DDEV's router recognizes the site:
 
 ```console
-claude@myvm$ ddev share --provider=cloudflared
+$ ddev share --provider=cloudflared
 ```
-
-This runs the same cloudflared already in the VM (no account, no
-authtoken), wires up the `Host` header and TLS to the router for you, and
-prints the public `trycloudflare.com` URL. Make it the default so plain
-`ddev share` uses it:
-
-```console
-claude@myvm$ ddev config global --share-default-provider=cloudflared
-```
-
-(ddev's out-of-the-box default provider is ngrok, which needs an ngrok.com
-account and `ngrok config add-authtoken` first; cloudflared avoids both.)
 
 !!! warning "A quick tunnel is a public URL"
-    Anyone who has the URL can reach the server — there is no
-    authentication in front of it. The URL is random and unlisted, but
-    treat it as public: don't leave a tunnel running unattended, and
-    remember that everything a `sandbar` VM serves may be agent-written.
-    Quick Tunnels are also rate-limited and intended for testing, not
-    hosting.
+    Anyone who has the URL can reach the server, with no sign-in. Don't leave a tunnel running when you're not using it, and remember that an agent may have written what the server shows.
 
-Nothing stops you from using cloudflared on a local VM too — it's the
-easiest way to show in-progress work to someone who isn't at your desk.
+cloudflared also works on a VM on your machine, when you want to show your work to someone else.
 
-## What about SSH port forwarding?
+### Use an SSH tunnel instead
 
-For a private path to a remote VM — no public URL — plain OpenSSH
-forwarding works today, using the connection details already in your
-[profile](../advanced/connection-profiles.md#profilesyaml):
+For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your [connection profile](../advanced/connection-profiles.md#profilesyaml):
 
 ```console
 $ ssh -N -L 8443:127.0.0.1:8443 -p <port> -i <identity_path> <user>@<host>
 ```
 
-While that runs, `localhost:8443` on your machine reaches the remote host's
-loopback port 8443 — that is, a guest port Lima forwarded there. For the
-high-ports ddev configuration above, `https://myproj.ddev.site:8443` then
-works from your browser: `*.ddev.site` still resolves to `127.0.0.1`, where
-the tunnel now listens, and the router still sees the project's name in the
-`Host` header. The mkcert certificate warning applies exactly as with a
-local VM.
+While it runs, `localhost:8443` on your workstation reaches port 8443 on the other machine, where Lima forwards the VM's port 8443. With DDEV's router on ports 8080 and 8443, as in [DDEV sites](#ddev-sites), `https://mysite.ddev.site:8443` then opens in your browser.
 
-The catches, and why this recipe is manual:
+The other machine runs Linux, so Lima there can't forward ports below 1024 either. Move DDEV's router to ports above 1024 first. Each `-L` forwards one port, and the forward stops when the `ssh` command does.
 
-- **The remote end must exist.** The remote hosts `sandbar` targets are Linux,
-  so the privileged-port rule applies *there*: out of the box Lima has not
-  forwarded a guest's port 80/443 to the remote loopback at all. Move ddev
-  to high router ports (easiest), or raise
-  `net.ipv4.ip_unprivileged_port_start` on the remote host.
-- **The local end has the same rule.** Binding your *local* port 443 (to
-  make a bare `https://myproj.ddev.site` work) needs root on a Linux
-  laptop; macOS allows it unprivileged. A high local port with the `:8443`
-  URL suffix avoids the question entirely.
-- **One `-L` per port, one process to babysit.** The forward lives and dies
-  with that `ssh` process.
+## Related
 
-Connection profiles have no field for declaring port forwards — `sandbar`
-neither creates nor manages SSH tunnels. If a guest port matters to your
-workflow, script the `ssh -L` invocation yourself, or prefer cloudflared,
-which needs nothing from the machine you're browsing on.
+- [Quickstart: a Drupal site with DDEV](../getting-started/quickstart.md): a DDEV site in your browser, step by step.
+- [Where VMs run](../advanced/connection-profiles.md): VMs on another machine or on Proxmox VE.
+- [Security model](../background/security-model.md): which ports a VM exposes, and to whom.

@@ -190,7 +190,7 @@ For the flags behind the equivalent CLI subcommands, see the
 
 Files are one of two things that cross the VM boundary — for the other,
 reaching a web server listening inside the guest, see
-[Web Servers and Ports](web-servers.md).
+[Open a web server in your browser](web-servers.md).
 
 ## Pasting Images
 
