@@ -67,40 +67,7 @@ of your workstation on the next `git` command.
 
 ### Recommended Workflow
 
-With Sandbar, the recommended workflow is:
-
-1. Create an instance and check out your project in to it with the
-   minimum of permissions and API keys it needs.
-2. Do work with your agent.
-3. Have the agent push a branch. Open the PR yourself.
-4. Review the code there and iterate.
-5. If you need to test on your workstation, pull down the branch into a
-   checkout on your IDE, but only after you've reviewed the code.
-
-```mermaid
-graph TD
-    subgraph vm [Inside the disposable VM]
-        A[Create an instance and clone the project<br>with minimal permissions and API keys]
-        B[Work with your agent]
-        C[Agent pushes a branch]
-    end
-    subgraph gh [On GitHub]
-        P[Open the pull request yourself]
-        D[Review the code in the PR]
-        F[Merge when ready]
-    end
-    subgraph ws [On your workstation]
-        E[Pull the reviewed branch<br>into your IDE to test]
-    end
-    A --> B
-    B --> C
-    C --> P
-    P --> D
-    D -- needs changes --> B
-    D -- approved --> F
-    D -. only if you need<br>to test locally .-> E
-    E -.-> F
-```
+Have the agent push a branch from the VM, open the pull request yourself, and review it before anything reaches your workstation. See [The recommended workflow](../using-sandbar/landing.md#the-recommended-workflow).
 
 ## What else is in the box
 

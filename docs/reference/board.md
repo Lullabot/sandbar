@@ -130,7 +130,7 @@ require the VM to be running.
 | `u` | Upload | Copy a file or directory from this machine into the guest. You pick the source, then the destination directory. See [Copy files and paste images](../using-sandbar/files.md). |
 | `g` | Download | Copy a file or directory out of the guest onto this machine. See [Copy files and paste images](../using-sandbar/files.md). |
 | `e` | Secrets | Edit this VM's secrets. Saving writes them into a running guest immediately; a stopped one gets them on its next start. See [Secrets](../using-sandbar/secrets.md). |
-| `l` | Land | Open the Landing pane: list this VM's git checkouts and their branch/push/PR state, and open a one-shot draft PR, the branch's page in a browser, or — for a checkout on a drupal.org remote (`git.drupalcode.org` or `git.drupal.org`) — publish its local commits to drupal.org. See [Landing](../using-sandbar/shells.md#landing) and [Publishing to drupal.org](../advanced/drupalorg-publishing.md). |
+| `l` | Land | Open the Landing pane: list this VM's git checkouts and their branch/push/PR state, and open a one-shot draft PR, the branch's page in a browser, or — for a checkout on a drupal.org remote (`git.drupalcode.org` or `git.drupal.org`) — publish its local commits to drupal.org. See [Push your work and open a pull request](../using-sandbar/landing.md) and [Publishing to drupal.org](../advanced/drupalorg-publishing.md). |
 | `L` | Log | Reopen the log of this VM's last build or file transfer — including one still running, or one that failed. |
 
 To create a VM and fill in the *New VM* form, see [Create and manage VMs](../using-sandbar/manage-vms.md).

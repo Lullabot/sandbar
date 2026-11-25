@@ -108,5 +108,5 @@ Next time, skip the tutorial branch name and ask Claude Code for real work. For 
 ## Next steps
 
 - [Review changes in a browser](../using-sandbar/review.md): review part of a branch, or pick up a review you left.
-- [Landing](../using-sandbar/shells.md#landing): every state a checkout can be in, and what to do when `gh` isn't usable.
+- [Push your work and open a pull request](../using-sandbar/landing.md): every state a checkout can be in, and what to do when `gh` isn't usable.
 - [Security model](../background/security-model.md): why the VM pushes and your workstation opens the pull request.

@@ -803,7 +803,7 @@ you mean using the same logic described above under `sandbar shell`'s
 
 List `NAME`'s git checkouts and their branch/push/PR state, or act on one.
 This is the same detection and the same `gh` actions the TUI's `l` (Land)
-key uses — see [Landing](../using-sandbar/shells.md#landing).
+key uses — see [Push your work and open a pull request](../using-sandbar/landing.md).
 
 ```
 Usage: sandbar land NAME [PATH] [--pr | --web | --review [--clean]] [--profile <name>]
@@ -857,27 +857,7 @@ listing, and are mutually exclusive. `--clean` modifies `--review`: it
 discards any review already saved in that checkout before starting, and is
 refused (rather than ignored) alongside any other action.
 
-- **`--pr`** and **`--web`** both refuse a checkout that isn't pushed or has
-  no recognized remote — there's nothing to open a PR or browser page
-  against yet.
-- **`--pr`** opens a one-shot **draft PR** via the workstation's own `gh`.
-  Without `gh` installed, it instead prints the branch's compare URL: on a
-  real terminal it offers to open that URL in a browser (`y`/`N` prompt); in
-  a script or pipe (no terminal) it does not prompt — it exits non-zero with
-  the compare URL as the only text on stderr, so automation can capture and
-  act on it.
-- **`--web`** is **gh-free by construction**: it never calls `gh` at all. It
-  opens a constructed GitHub compare URL in a browser, which GitHub's own
-  routing redirects to an existing open PR for that branch when one exists.
-- **`--review`** has no pushed-branch or remote precondition at all —
-  reviewing uncommitted or unpushed work is the point. See
-  [Reviewing changes in a browser](../using-sandbar/review.md) for the full workflow.
-
-`sandbar land` does not commit or push. With `--pr`, it reads the guest's
-metadata and calls `gh` on the workstation. With `--review`, the server runs
-inside the VM and sends the diff to your browser over a loopback connection.
-It does not copy a checkout onto your workstation. See
-[Reachability](../using-sandbar/review.md#reachability).
+`--pr` and `--web` refuse a checkout that isn't pushed or has no recognized remote. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
 
 Submitting a review saves `review.xml` in the guest checkout, or at the
 `output-file` path configured for self-review. The agent can read that file
