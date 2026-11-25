@@ -90,6 +90,7 @@ nav:
   - Using sandbar:
     - Create and manage VMs: using-sandbar/manage-vms.md
     - Shells and files: using-sandbar/shells.md
+    - Get your code and data in and out: using-sandbar/code-and-data.md
     - Web servers and ports: using-sandbar/web-servers.md
     - Secrets: using-sandbar/secrets.md
     - Reviewing changes in a browser: using-sandbar/review.md

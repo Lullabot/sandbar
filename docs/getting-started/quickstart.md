@@ -117,7 +117,7 @@ Then give the site a database. Use a dump of your site if you have one, or insta
 $ ddev drush site:install --account-name=admin -y
 ```
 
-Either way, the database lives in the VM. Nothing on your workstation or your live site changes.
+Either way, the database lives in the VM. Nothing on your workstation or your live site changes. To learn how code and data move between your workstation and a VM, see [Get your code and data in and out](../using-sandbar/code-and-data.md).
 
 ## 5. Open the site in your browser
 

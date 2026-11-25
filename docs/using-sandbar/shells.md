@@ -235,10 +235,7 @@ inside one VM, take the second.
 Download is bound to `g`, not `d` — `d` is always delete; see the
 [Board](../reference/board.md#keybindings) page for the full keybinding table.
 
-These move **data**, not code — think a SQL dump going in, or a screenshot,
-video, or build artifact coming out. They are not a way to get code changes
-onto or off of a VM; that path is git, and it's what [Landing](#landing)
-below is for.
+These move data, not code. To choose between Git and a file copy, see [Get your code and data in and out](code-and-data.md).
 
 - **Upload (`u`)** copies a file or directory from this machine into the
   guest — for example, seeding a database dump or a fixtures file the guest
