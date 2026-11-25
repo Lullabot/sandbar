@@ -261,7 +261,7 @@ enter to toggle the focused option; its help text describes what it copies.
   use the whole-home option if you need to keep its files.
 
 After restoring them, the reset refreshes the
-[self-review skills](../using-sandbar/review.md#the-assistant-skills) in any restored checkout
+[self-review skills](../using-sandbar/review.md#use-the-review-skills) in any restored checkout
 that already has sandbar-installed copies, so they match the rebuilt VM's
 review server. Checkouts without them, and copies your repository tracks in
 Git, are left alone. If the refresh fails, the reset still succeeds and prints

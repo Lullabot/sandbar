@@ -377,7 +377,7 @@ Run [`sandbar land NAME`](#sandbar-land-name) to list cached checkout paths. Pat
 outside the guest home are rejected before the VM is deleted.
 
 Restored checkouts that already have sandbar-installed
-[self-review skills](../using-sandbar/review.md#the-assistant-skills) get them refreshed to
+[self-review skills](../using-sandbar/review.md#use-the-review-skills) get them refreshed to
 match the rebuilt VM's review server. Checkouts without them, and copies your
 repository tracks in Git, are left alone; a failed refresh is a warning, not
 a failed reset.
@@ -859,12 +859,7 @@ refused (rather than ignored) alongside any other action.
 
 `--pr` and `--web` refuse a checkout that isn't pushed or has no recognized remote. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
 
-Submitting a review saves `review.xml` in the guest checkout, or at the
-`output-file` path configured for self-review. The agent can read that file
-directly. `self-review-install-skills` adds the default review files and
-installed skills to the guest user's active global Git excludes file. See
-[Keeping review files out of commits](../using-sandbar/review.md#keeping-review-files-out-of-commits)
-if the repository already tracks those files.
+For finishing, resuming and applying a review, see [Review changes in a browser](../using-sandbar/review.md).
 
 ## `sandbar publish NAME PATH [ISSUE]`
 

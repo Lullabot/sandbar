@@ -94,7 +94,7 @@ nav:
     - Copy files and paste images: using-sandbar/files.md
     - Open a web server in your browser: using-sandbar/web-servers.md
     - Give a VM tokens and secrets: using-sandbar/secrets.md
-    - Reviewing changes in a browser: using-sandbar/review.md
+    - Review changes in a browser: using-sandbar/review.md
     - Push your work and open a pull request: using-sandbar/landing.md
   - Advanced setups:
     - Where VMs run: advanced/connection-profiles.md

@@ -56,7 +56,7 @@ Every base image includes [`@self-review/serve`](https://www.npmjs.com/package/@
 Run `sandbar land NAME PATH --review` to review a checkout's diff in your browser
 and save comments where the agent can read them. The server runs inside the
 VM and starts only when you open a review. See
-[Reviewing changes in a browser](../using-sandbar/review.md).
+[Review changes in a browser](../using-sandbar/review.md).
 
 An initial repository cloned during provisioning receives the matching agent
 skills automatically. For repositories cloned later, run
