@@ -179,4 +179,5 @@ To go back to the board, detach from tmux by pressing `ctrl+a`, then `d`. Claude
 - [Your first pull request](first-pull-request.md): the everyday loop of agent work, review and pull request.
 - [Sign in to your coding agent](coding-agents.md): use Codex, OpenCode or Pi, and choose permission modes.
 - [Open a web server in your browser](../using-sandbar/web-servers.md): reach other servers in the VM, and trust DDEV's certificates.
+- [Create and manage VMs](../using-sandbar/manage-vms.md): choose a VM's agents and size, and start, stop or delete it.
 - [The board](../reference/board.md): every key on the board.

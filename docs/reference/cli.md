@@ -104,24 +104,7 @@ so `sandbar reset NAME` continues cloning from the same template.
 
 ### VM names
 
-Lima and Proxmox accept different VM names:
-
-| Name | Lima (local or remote) | Proxmox |
-|---|---|---|
-| `dev-box` | Allowed | Allowed |
-| `test_vm` | Allowed | Rejected: underscores are not allowed in DNS names. |
-| `web--1` | Rejected: separators must be single characters. | Allowed |
-| `-web`, `web-` | Rejected | Rejected |
-| `my vm` | Rejected | Rejected |
-
-For a name accepted by both, use ASCII letters and digits separated by
-single hyphens, with a letter or digit at each end and no more than 63
-characters. For example: `dev-box`.
-
-`sandbar create` and the TUI create form check the name before building and
-explain any invalid character or format. Reset operations keep the existing
-name and skip this check, so a VM created under older naming rules can
-still be rebuilt.
+Lima and Proxmox VE accept different VM names. See [VM names](../using-sandbar/manage-vms.md#vm-names).
 
 ### There is no `--ref` flag
 

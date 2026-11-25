@@ -134,15 +134,7 @@ require the VM to be running.
 | `l` | Land | Open the Landing pane: list this VM's git checkouts and their branch/push/PR state, and open a one-shot draft PR, the branch's page in a browser, or — for a checkout on a drupal.org remote (`git.drupalcode.org` or `git.drupal.org`) — publish its local commits to drupal.org. See [Landing](../using-sandbar/shells.md#landing) and [Publishing to drupal.org](../advanced/drupalorg-publishing.md). |
 | `L` | Log | Reopen the log of this VM's last build or file transfer — including one still running, or one that failed. |
 
-The create form includes a clone-source row. Choose the shared base or a
-template in the selected profile; template rows show their size, age, and
-staleness. A template-sourced reset keeps using that same template.
-
-For an initial checkout, enter its HTTPS `Repository URL`. The `Git service`
-row detects GitHub and GitLab.com automatically. Focus it and press `space`
-or `←`/`→` to choose GitLab for a self-hosted instance; `enter` advances to
-the masked `Clone token` field. The token help follows the selected service.
-See [Secrets](../using-sandbar/secrets.md#github-and-gitlab-tokens) for token permissions.
+To create a VM and fill in the *New VM* form, see [Create and manage VMs](../using-sandbar/manage-vms.md).
 
 `d` is always delete, on every screen — the most destructive key never
 changes meaning under your fingers. Download deliberately does **not** use
