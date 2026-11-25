@@ -190,7 +190,7 @@ Three things are worth knowing:
 
 - **Interactive shells** (`sandbar shell NAME` and `S` on a tile) wrap the guest
   tmux attach with `ssh -t` automatically; detaching still leaves the session
-  running, exactly as with a local VM (see [Files and Shells](../using-sandbar/shells.md)).
+  running, exactly as with a local VM (see [Open a shell](../using-sandbar/shells.md)).
 - **File transfer** works in both directions, but the route differs. On a
   `remote-ssh` profile the remote `limactl copy` can't see your local
   filesystem, so `sandbar` stages the file through the remote host and preserves

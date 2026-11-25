@@ -232,7 +232,7 @@ Lima's Debian image role supports Samba-based host-home sharing, and its own
 Ansible defaults may say otherwise, but `sandbar` forces
 `samba_enabled: false` for every VM it creates (`internal/provision/vars.go`)
 — there is no host-home mount to share in the first place (see
-[Files & shells](../using-sandbar/shells.md)). If you see `samba_enabled` mentioned
+[Get your code and data in and out](../using-sandbar/code-and-data.md#why-theres-no-shared-folder)). If you see `samba_enabled` mentioned
 anywhere in the underlying role's defaults, it does not apply to anything
 `sandbar create` does.
 
@@ -744,7 +744,7 @@ not exist or is not running.
 `--cc` attaches in tmux control mode, so a terminal that speaks the protocol
 renders the guest's tmux windows as native tabs. It refuses when `$TMUX` is
 set, because a host tmux pane strips the handshake control mode needs — see
-[Native terminal tabs with `tmux -CC`](../using-sandbar/shells.md#native-terminal-tabs-with-tmux-cc)
+[Show tmux windows as terminal tabs](../using-sandbar/shells.md#show-tmux-windows-as-terminal-tabs)
 for both ways to get native tabs and why you can only have one of them at a
 time.
 

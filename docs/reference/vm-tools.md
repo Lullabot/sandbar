@@ -28,22 +28,7 @@ Claude Code, OpenAI Codex, OpenCode and Pi, as selected for each VM. See [Sign i
 
 ### Claude Code terminal notifications
 
-When creating or resetting a VM with Claude Code selected, sandbar detects the
-workstation terminal and sets Claude's native notification channel for iTerm2,
-Kitty, or Ghostty. Detection also checks terminal identifiers retained inside
-host tmux and its saved `TERM_PROGRAM`. If sandbar cannot identify a supported
-terminal, it leaves your existing notification preference unchanged.
-
-The guest tmux configuration enables notification passthrough. If you also run
-sandbar inside **host tmux**, enable `set -g allow-passthrough on` in the host's
-`~/.tmux.conf` and reload it with `tmux source-file ~/.tmux.conf`.
-iTerm2 additionally needs **Notification Center Alerts** and **Send escape
-sequence-generated alerts** enabled under its profile's Terminal settings.
-See [Claude's terminal notification guide](https://code.claude.com/docs/en/terminal-config#get-a-terminal-bell-or-notification).
-
-The channel reflects the terminal used during provisioning. If you later
-connect from a different terminal, change `preferredNotifChannel` in the guest's
-`~/.claude/settings.json` to match it.
+See [Get Claude Code notifications](../using-sandbar/shells.md#get-claude-code-notifications).
 
 ### Lullabot agent-environment marker
 

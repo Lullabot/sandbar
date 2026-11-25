@@ -1,91 +1,102 @@
-# Shells and Files
+# Open a shell
 
-## Shells
+Once a VM is running, you'll do most of your work in its shell: run your coding agent, your dev server and any other commands, as you would in a terminal on your workstation. In sandbar the shell keeps running when you leave it, so you can come back and pick up where you left off. This page covers:
 
-`S` on a tile in the [Board](../reference/board.md), and `sandbar shell NAME` from the command
-line, both attach you to the same thing: the VM's **persistent tmux
-session** inside the guest, prefixed with `C-a`. They share one attach path,
-so they are two doors onto one session, not two different mechanisms — and
-that holds wherever the VM runs. A VM on another machine or on Proxmox is
-reached over SSH instead, which `sandbar` sets up for you; nothing about the
-session changes.
+- Opening a shell in a VM.
+- Running Claude Code in the shell.
+- Copying text from the VM to your workstation's clipboard.
+- Working in tmux.
 
-Because the session is persistent, detaching — with `C-a d`, or by just
-closing your terminal — does **not** kill what's running in it. Attach
-again later with either `S` or `sandbar shell NAME` and it's all still there.
+## Open a shell in a VM
 
-Useful bindings once you're attached (tmux's own, with `sandbar`'s default
-`C-a` prefix):
+The VM must be running. On the board, move to its tile and press `S`, or `enter`. From the command line, run:
+
+```console
+$ sandbar shell NAME
+```
+
+The shell runs in [tmux](https://tmux.app/doc/), a program that keeps a terminal session running inside the VM after you disconnect from it. Without it, closing your terminal would end the shell and stop everything running in it, including a coding agent partway through a task. With tmux, the agent keeps working while you're away and you can reconnect at any time.
+
+To leave (detach), press `ctrl+a`, then `d`. Closing your terminal works too. Open the shell again and you're back where you were, with Claude Code or your dev server still running. That's all the tmux you need to get started; [Work in tmux](#work-in-tmux) has the rest.
+
+A VM on another machine or on Proxmox VE works the same way: sandbar connects over SSH for you.
+
+If you run the board inside tmux on your workstation, `S` opens the shell in a new tmux window and the board stays open beside it. Otherwise the board steps aside until you leave the shell.
+
+## Run Claude Code in the shell
+
+Go to your project's folder and run `claude`:
+
+```console
+$ cd ~/github.com/acme/mysite
+$ claude
+```
+
+The first time, sandbar asks a few questions, then starts Claude Code's sign-in. See [Sign in to your coding agent](../getting-started/coding-agents.md). Claude Code keeps working when you leave the shell. With [Remote Control](../getting-started/coding-agents.md#remote-control) on, you can also follow it from the Claude Desktop app on your workstation, or another device.
+
+!!! tip "Run Claude Code with Remote Control, and work from the Claude app"
+    We recommend starting Claude Code in the VM with Remote Control on, then working with it from the Claude Desktop app. Open a shell with `sandbar shell NAME`, go to your project's folder and run `claude --remote-control`, or type `/rc` in a session you've already started. If you answered yes to sandbar's Remote Control question on first run, every session has it on already. You then get the Desktop app's interface while Claude Code and its tools stay in the VM, and the session keeps running when you close your terminal. See [Remote Control](../getting-started/coding-agents.md#remote-control).
+
+!!! note "If `shift+enter` submits your prompt"
+    If `shift+enter` doesn't add a new line in Claude Code, your terminal, or tmux on your workstation, isn't passing `shift+enter` through as its own key. Press `ctrl+j` instead, which works everywhere. To make `shift+enter` work, run Claude Code's `/terminal-setup` on your workstation, outside tmux, and if you use tmux there, see [Run sandbar inside tmux on your workstation](#run-sandbar-inside-tmux-on-your-workstation).
+
+### Get Claude Code notifications
+
+When you create or reset a VM with Claude Code, sandbar checks which terminal you're using and sets Claude Code to send notifications to it. It recognizes iTerm2, Kitty and Ghostty, including when you run sandbar inside tmux. For any other terminal, sandbar leaves Claude Code's notification setting as it is.
+
+For notifications to reach you:
+
+- In iTerm2, turn on *Notification Center Alerts* and *Send escape sequence-generated alerts* in your profile's *Terminal* settings.
+- Allow notifications from your terminal in your operating system's settings.
+- If you run sandbar inside tmux on your workstation, set `allow-passthrough on` there. See [Run sandbar inside tmux on your workstation](#run-sandbar-inside-tmux-on-your-workstation).
+
+The setting matches the terminal you used when you created or last reset the VM. If you switch terminals, change `preferredNotifChannel` in `~/.claude/settings.json` in the VM. See Claude Code's [terminal notification guide](https://code.claude.com/docs/en/terminal-config#get-a-terminal-bell-or-notification).
+
+## Copy text out of the VM
+
+sandbar turns on tmux's mouse support in the VM, so dragging doesn't make your terminal's own selection. Instead, select text with the mouse, and tmux copies it to your workstation's clipboard.
+
+To copy with the keyboard:
+
+1. Press `ctrl+a`, then `[`, to start copy mode.
+2. Move to the start of the text, and press `space`.
+3. Move to the end, and press `enter`.
+
+
+tmux sends the copied text to your terminal with an [OSC 52](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h3-Operating-System-Commands) escape sequence, and your terminal puts it on the clipboard. If a copy does nothing:
+
+- Check that your terminal allows OSC 52. Most do, but some need a setting, such as iTerm2's *Applications in terminal may access clipboard*, or xterm's `allowWindowOps`.
+- If you run sandbar inside tmux on your workstation, set that tmux up as described in [Run sandbar inside tmux on your workstation](#run-sandbar-inside-tmux-on-your-workstation).
+
+## Work in tmux
+
+This section covers how tmux is set up in a sandbar VM. To learn tmux itself, such as windows, panes and copy mode, see the [tmux documentation](https://tmux.app/doc/).
+
+The VM's tmux uses `ctrl+a` as its prefix, written `C-a` below, instead of tmux's usual `C-b`. Press the prefix (`ctrl+a`), release it, then press the next key, for example `d`. sandbar adds these keys:
 
 | Keys | Action |
 | --- | --- |
-| `C-a d` | Detach (leaves the session running) |
-| `C-a c` | Open a new window |
-| `C-a \|` | Split vertically |
-| `C-a S` | Split horizontally |
+| `C-a d` | Leave the shell. Everything in it keeps running. |
+| `C-a c` | Open a new window, in the current folder |
+| `C-a \|` | Split into side-by-side panes |
+| `C-a S` | Split into stacked panes |
 | `C-a r` | Reload the tmux configuration |
 
-### Customizing the guest tmux
+Because `C-a` is the prefix, it no longer moves the cursor to the start of the line. Press `C-a C-a` to send `ctrl+a` to the program in the shell.
 
-Sandbar installs its tmux configuration as `/etc/tmux.conf` in the guest.
-tmux reads that file first and then your own `~/.tmux.conf`, so put your
-settings in `~/.tmux.conf`: they override sandbar's, and `C-a r` reloads
-both in that order. Every create and reset installs the current
-`/etc/tmux.conf`, including a reset that preserves the home.
+The board and `sandbar shell` open the same tmux session. You can open the same VM in a second terminal: both see the same windows, and each can show a different one.
 
-Earlier releases wrote sandbar's configuration to `~/.tmux.conf`. A reset that
-preserves the home removes that file if it is unchanged from a sandbar
-release, so it no longer hides the current settings. If you edited it, it is
-kept and still overrides `/etc/tmux.conf`; remove the settings you did not
-change to pick up sandbar's updates.
+### Customize tmux
 
-A second terminal attaching to the same VM gets its own session grouped
-against the first, sharing the same windows but tracking its own current
-one — so two terminals can look at two different windows of the same VM at
-once.
+sandbar's tmux configuration is `/etc/tmux.conf` in the VM. Put your own settings in `~/.tmux.conf`: tmux reads it after sandbar's, so your settings win. Press `C-a r` to reload both.
 
-The VM must be running before you can shell into it; a stopped VM won't
-offer `S` on its tile, and `sandbar shell` refuses cleanly with an error
-telling you to start it first.
+Every create and reset installs the current `/etc/tmux.conf`, so you get sandbar's updates without losing your own settings.
 
-### Copying text out of the guest
+### Run sandbar inside tmux on your workstation
 
-Select with the mouse, or `C-a [` then `v`/`y` in copy mode, and the text
-lands on the clipboard of the terminal you're sitting at — not just in the
-guest's tmux buffer. Because the mouse belongs to tmux (`mouse on` is part
-of the shipped config), a drag no longer makes a terminal-native selection
-you could copy yourself, so this is the path.
+The VM's tmux is set up for Claude Code: `shift+enter`, notifications, progress updates and clipboard copies all work in a terminal that supports them. If you also run sandbar inside tmux on your workstation, that tmux sits between the VM and your terminal, and needs the same settings.
 
-It works over [OSC 52](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html#h3-Operating-System-Commands),
-an escape sequence tmux writes back through the shell to your terminal
-emulator, which then puts the text on your system clipboard. Two things have
-to be true on your side for it to arrive:
-
-- **Your terminal has to support OSC 52.** Most current ones do, but a few
-  gate it behind a setting (iTerm2's "Applications in terminal may access
-  clipboard", xterm's `allowWindowOps`) because a program that can write
-  your clipboard can also clobber it. If a copy silently does nothing,
-  that's the first thing to check.
-- **If you run `sandbar` inside your own tmux**, configure the host tmux with
-  `set -s set-clipboard on`. Its default, `external`, allows its own copies
-  but blocks clipboard writes from the guest tmux. The host tmux also needs
-  the clipboard capability for your terminal; see the configuration below.
-
-A VM created before sandbar shipped this doesn't need rebuilding: the setting
-is applied at attach time as well as baked into the guest's `/etc/tmux.conf`,
-so the next `S` or `sandbar shell` has it.
-
-### Claude Code and host tmux settings
-
-The guest configuration includes
-[Claude Code's recommended tmux settings](https://code.claude.com/docs/en/terminal-config#configure-tmux)
-for Shift+Enter, notifications and terminal progress updates. It also enables
-focus events and recognizes a host tmux as an extended-key terminal. These
-settings are applied on every `S` or `sandbar shell` attachment, including to
-an existing VM's running tmux server, without restarting its sessions.
-
-If you run sandbar inside tmux on your workstation, add the following to your
-**host's** `~/.tmux.conf` too (tmux 3.3 or newer):
+Add these lines to `~/.tmux.conf` on your workstation (tmux 3.3 or later):
 
 ```tmux
 set -g allow-passthrough on
@@ -95,139 +106,44 @@ set -s focus-events on
 set -s set-clipboard on
 ```
 
-The outer terminal must support extended keys. If tmux does not detect them,
-add an `extkeys` entry matching that terminal's `$TERM` outside tmux. For
-clipboard support, check `tmux info` inside the host tmux: if `Ms` is
-missing, add a matching clipboard feature. For example, for a terminal
-advertising `xterm-256color` and supporting OSC 52:
-
-```tmux
-set -as terminal-features ',xterm-256color:clipboard'
-```
-
-See [tmux's nested clipboard instructions](https://github.com/tmux/tmux/wiki/Clipboard#terminal-support---tmux-inside-tmux).
-Enabling `set-clipboard on` allows programs in the host tmux panes to write
-your clipboard; it does not provide clipboard read access.
-
-Apply the host configuration from a host shell:
+Then reload it, and detach and reattach your workstation's tmux:
 
 ```console
 $ tmux source-file ~/.tmux.conf
 ```
 
-Detach and reattach the host tmux client after changing terminal features,
-then reattach to the guest. sandbar configures only guest tmux; it does not
-modify your host configuration.
+If a copy still does nothing, run `tmux info` in your workstation's tmux and look for `Ms`. If it's missing, add the clipboard feature for your terminal's `$TERM` outside tmux. For example, for `xterm-256color`:
 
-If the host also uses `C-a` as its prefix, ensure it has
-`bind C-a send-prefix`. Press `C-a C-a` to send the prefix to the guest:
-for example, `C-a C-a d` detaches the guest, while `C-a d` detaches the
-host. With the usual host `C-b` prefix, guest `C-a` bindings work directly.
+```tmux
+set -as terminal-features ',xterm-256color:clipboard'
+```
 
-Shift+Enter and desktop notifications still depend on the terminal emulator
-and both tmux layers. In Claude Code, `Ctrl+J` or `\` followed by Enter
-inserts a newline if Shift+Enter is unavailable. If your terminal needs
-Claude Code's `/terminal-setup`, run it on the workstation outside tmux,
-where it can change the host terminal settings. Notification permissions
-must likewise be enabled in the host terminal. Passthrough does not enable
-nested control mode; the [`--cc` restriction](#why-you-cant-have-both-at-once)
-still applies.
+See tmux's [clipboard guide](https://github.com/tmux/tmux/wiki/Clipboard#terminal-support---tmux-inside-tmux) for details. `set-clipboard on` lets programs in your workstation's tmux write your clipboard; it doesn't let them read it.
 
-### What the board does while you're attached
+If your workstation's tmux also uses `C-a` as its prefix, add `bind C-a send-prefix` to it. Then `C-a d` detaches your workstation's tmux, and `C-a C-a d` leaves the VM's shell. With tmux's usual `C-b` prefix on your workstation, the VM's `C-a` keys work directly.
 
-If sandbar is itself running inside a host tmux session, `S` opens the shell in
-a **new host window** and leaves the board on screen beside it, still live.
-Otherwise `S` **suspends** the board for as long as you're attached, and it
-returns on detach.
 
-Either way, a build already in flight keeps building: sandbar buffers the output
-of a board nobody is looking at rather than making the provisioner wait for a
-screen to draw on. On detach the tile shows where that build has actually got
-to — not a replay of every step it took while you were away.
+### Show tmux windows as terminal tabs
 
-### Native terminal tabs with `tmux -CC`
+Some terminals can show tmux windows as their own tabs, using tmux's control mode (`tmux -CC`). iTerm2 supports it fully. WezTerm supports part of it: its own keys take over, so use WezTerm's new-tab key instead of `C-a c`. Ghostty, Alacritty, Windows Terminal and Terminal.app don't support it yet. A terminal that doesn't support control mode prints raw text instead of tabs; if you see that, attach without it.
 
-Some terminals can render a tmux session's windows as **native tabs** rather
-than letting tmux draw them itself. You run tmux in *control mode*
-(`tmux -CC`), tmux speaks a line protocol instead of painting a screen, and
-the terminal turns each tmux window into a real tab. sandbar has two ways to use
-that, and they are not interchangeable — one gives you a tab per **VM**, the
-other a tab per **window inside one VM**.
+There are two ways to use control mode, and you can only use one at a time.
 
-#### Which terminals speak control mode
-
-Nothing in sandbar looks at which terminal you are running. `--cc` starts an
-ordinary `tmux -CC` client and the two recipes below are plain tmux commands,
-so what you get is whatever your terminal does with the protocol. **This list
-is not exhaustive** and support moves; at the time of writing:
-
-| Terminal | Control mode |
-| --- | --- |
-| **iTerm2** | The reference implementation — control mode was written for it. The rest of this page describes iTerm2's behaviour. |
-| **WezTerm** | Implemented, but a subset: WezTerm's own UI takes the keystrokes, so the tmux prefix does not reach tmux. Use WezTerm's new-tab rather than `C-a c`. |
-| **Ghostty** | Not yet. Protocol parsing landed in 1.3.0 but is not wired to the UI, so you do not get tabs today. |
-| **Alacritty, Windows Terminal, Terminal.app** | No. Each has an open feature request. |
-
-A terminal that does not speak control mode prints the protocol into your
-window as scrolling text rather than failing cleanly — sandbar cannot tell the
-difference, so if that is what you see, drop `--cc` and attach normally.
-
-#### A tab per VM, with the board still live
-
-Start sandbar inside a control-mode tmux session:
+**A tab for each VM, with the board in its own tab.** We recommend this if you keep the board open all day. Start sandbar inside a control-mode tmux on your workstation:
 
 ```console
 $ tmux -CC new-session -s sandbar sandbar
 ```
 
-`$TMUX` is now set, so `S` takes the new-window path described above instead
-of suspending — and because your terminal is rendering that tmux, the new
-window arrives as a **native tab**. The board keeps running in its own tab beside
-it, progress bars and all, and each `S` on a different VM opens another tab.
+Each `S` on a tile then opens that VM's shell in a new tab.
 
-This is the setup to use if you spend the day in the board.
-
-#### A tab per window inside one VM
-
-`sandbar shell --cc NAME` attaches to the **guest's** tmux in control mode, so
-the windows `C-a c` makes inside the VM become native tabs:
+**A tab for each window inside one VM.** Run this in a terminal window that isn't inside tmux:
 
 ```console
-$ sandbar shell --cc web
+$ sandbar shell --cc NAME
 ```
 
-Run this from a plain terminal window, not from the board.
-
-#### Why you can't have both at once
-
-The two recipes stack a host tmux and a guest tmux, and only the outer one
-can reach the terminal. Control mode announces itself with a DCS escape sequence,
-and tmux strips DCS from its panes' output rather than forwarding it to its
-client — so a guest `tmux -CC` running inside a host tmux window never
-reaches the terminal at all. Turning on `allow-passthrough` does not change
-this; that option forwards a specific `tmux;`-prefixed wrapper, not the
-handshake tmux emits on its own.
-
-Rather than print raw protocol into your pane, `sandbar shell --cc` refuses
-when `$TMUX` is set:
-
-```console
-$ sandbar shell --cc web
-sandbar shell: --cc does not work inside tmux — a tmux pane strips the control-mode
-handshake before your terminal can see it; detach (C-a d) and run this from a
-plain terminal window
-```
-
-So pick the layer that matters more to you. If you mostly want several VMs
-open at once, take the first recipe. If you mostly want several windows
-inside one VM, take the second.
-
-!!! tip "The board will mention this once"
-
-    The first time you press `S` outside a host tmux session, and only if
-    tmux is installed on this machine, the board logs a one-line reminder of
-    both commands to its Messages strip. It appears once per run of `sandbar`,
-    not once per shell — quit and relaunch to see it again.
+Each `C-a c` then opens a new tab. `sandbar shell --cc` refuses to run inside tmux, because tmux on your workstation hides the VM's control mode from your terminal. `allow-passthrough` doesn't change that.
 
 ## Uploading and downloading files: data, not code
 
@@ -458,3 +374,9 @@ transfer's log.
 
 For `sandbar land`'s full CLI flags (`--pr`, `--web`), see the
 [CLI Reference](../reference/cli.md#sandbar-land-name).
+
+## Related
+
+- [`sandbar shell`](../reference/cli.md#sandbar-shell-name): the command and its flags.
+- [Sign in to your coding agent](../getting-started/coding-agents.md): sign in and choose a permission mode.
+- [Open a web server in your browser](web-servers.md): reach a server you started in the shell.

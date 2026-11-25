@@ -27,8 +27,7 @@ From the `?` help screen, press `o` to reopen it. Its installed release notes
 and feature or bug request links can be clicked in terminals that support OSC 8
 hyperlinks, or opened with `n` and `r` respectively using your default browser.
 The screen also explains the persistent tmux shell; see
-[Files and Shells](../using-sandbar/shells.md) for the full tmux and file-transfer
-guide. When sandbar detects Warp (`TERM_PROGRAM=WarpTerminal`), onboarding warns
+[Open a shell](../using-sandbar/shells.md) for the full tmux guide. When sandbar detects Warp (`TERM_PROGRAM=WarpTerminal`), onboarding warns
 that Sandbar and Claude Code can have terminal compatibility issues there.
 
 Sandbar checks GitHub for a newer stable release in the background, at most once
@@ -125,7 +124,7 @@ require the VM to be running.
 | `m` | Reclaim memory | Flush writes and release the guest filesystem cache. Offered only on a running VM whose provider can return that cache memory to its host; currently this means Proxmox. The tile refreshes its guest cache and host-resident memory readings when the action finishes. |
 | `R` | Reset | Delete this VM and clone it fresh from its base image, keeping its name and sizing. Everything inside the guest is lost; the create form opens pre-filled so you can change the settings first. Only offered for VMs sandbar created. |
 | `t` | Snapshot → template | Capture this managed VM as a reusable [golden template](../advanced/templates.md). A running source is stopped briefly and restored afterward. |
-| `S` | Shell | Attach a shell to the guest's persistent tmux session. Work keeps running after you detach (`C-a d`) or close the terminal. Inside a host tmux session this opens a new window and leaves the board live; otherwise it suspends the board until you detach. See [Files and Shells](../using-sandbar/shells.md). |
+| `S` | Shell | Attach a shell to the guest's persistent tmux session. Work keeps running after you detach (`C-a d`) or close the terminal. Inside a host tmux session this opens a new window and leaves the board live; otherwise it suspends the board until you detach. See [Open a shell](../using-sandbar/shells.md). |
 | `v` | Paste Image | Stage the host clipboard's image on the guest clipboard, ready for Ctrl-V inside any supported coding agent. |
 | `d` | Delete | Delete the VM and its disk, after a confirmation. Its host-stored secrets go with it. **Irreversible.** |
 | `u` | Upload | Copy a file or directory from this machine into the guest. You pick the source, then the destination directory. See [Files and Shells](../using-sandbar/shells.md). |
