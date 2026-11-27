@@ -103,7 +103,7 @@ func resetPreserveCandidates(reg *checkouts.Registry, scope registry.Scope, name
 		}
 		rows = append(rows, resetCheckout{
 			path:  c.Path,
-			label: "Preserve " + shortenGuestPath(c.Path, home),
+			label: "Preserve " + shortenGuestPath(c.DisplayPath(), home),
 			help:  checkoutPreserveHelp(c, vc.SweptAt, now),
 		})
 	}
@@ -144,12 +144,12 @@ func shortenGuestPath(p, home string) string {
 // state that checkout was last seen in, and how stale that observation is.
 func checkoutPreserveHelp(c checkouts.Checkout, sweptAt, now time.Time) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Copies %s out of the VM to this host and back after the rebuild.", c.Path)
+	fmt.Fprintf(&b, "Copies %s out of the VM to this host and back after the rebuild.", c.DisplayPath())
 	if c.Kind == checkouts.KindWorktree {
 		b.WriteString(" A linked worktree.")
 	}
 	if c.Branch != "" {
-		fmt.Fprintf(&b, " On %s", c.Branch)
+		fmt.Fprintf(&b, " On %s", c.DisplayBranch())
 		// LocalOnly, not Ahead: this row is telling the user what a rebuild
 		// would destroy if they left the toggle off, and only LocalOnly
 		// counts commits that exist nowhere else. Ahead measures against one

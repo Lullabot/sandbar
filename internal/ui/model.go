@@ -21,6 +21,7 @@ import (
 
 	"github.com/lullabot/sandbar/internal/browse"
 	"github.com/lullabot/sandbar/internal/checkouts"
+	"github.com/lullabot/sandbar/internal/guesttext"
 	"github.com/lullabot/sandbar/internal/landgh"
 	"github.com/lullabot/sandbar/internal/lima"
 	"github.com/lullabot/sandbar/internal/manage"
@@ -1775,10 +1776,10 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case landingAdoptedMsg:
 		if msg.err != nil {
-			m.logWarn("could not adopt the published commits in " + msg.path + ": " + msg.err.Error())
+			m.logWarn("could not adopt the published commits in " + guesttext.Name(msg.path) + ": " + guesttext.Err(msg.err))
 			return m, nil
 		}
-		m.logMsg("adopted the published commits in " + msg.path)
+		m.logMsg("adopted the published commits in " + guesttext.Name(msg.path))
 		return m, nil
 
 	case toolsetLoadedMsg:
@@ -1879,15 +1880,23 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 // Security note (terminal escape injection): job.Output is untrusted guest
 // output stored verbatim (see jobRegistry.addOutput) — the guest runs untrusted
 // code, so this buffer can contain arbitrary terminal control sequences, and
-// ansi.Wrap preserves them rather than stripping them. That is safe here only
-// because Bubble Tea v2 renders through a cell-diffing compositor (ultraviolet):
-// it re-emits solely printable content, SGR styling, and OSC 8 hyperlinks, and
-// discards everything else — OSC 52 (clipboard write), window-title, cursor, and
-// DCS sequences never reach the terminal. The protection is incidental to the
-// renderer, NOT a sanitization step on this path. If this buffer is ever written
-// to the terminal another way (tea.Println, a debug dump, or a non-cell
-// renderer), strip it first with ansi.Strip — as feed()'s Ansible-progress parser
-// already does in ansible.go — or a malicious guest can inject those sequences.
+// ansi.Wrap preserves them rather than stripping them.
+//
+// The cell-diffing compositor Bubble Tea v2 renders through (ultraviolet) is
+// NOT a sanitizer, and an earlier version of this note said it was. Measured
+// against a real program's output (guestescape_test.go), it does discard the
+// 7-bit forms of cursor movement, OSC 52 (clipboard write) and window-title.
+// It does NOT discard: SGR, including conceal and colours that hide or recolour
+// neighbouring text; OSC 8 hyperlinks; 8-bit C1 controls (U+0080–U+009F), which
+// it writes out as UTF-8 and a terminal such as xterm executes as CSI or OSC;
+// bidi overrides; or CR, which it performs inside its own buffer so a line can
+// overwrite the text before it.
+//
+// This log is still drawn verbatim, because Ansible's own colour output is its
+// legitimate content. Every other place the TUI draws text the guest chose
+// (checkout paths and branches, file names, errors that wrap guest output) goes
+// through internal/guesttext. Do not write this buffer to the terminal any
+// other way (tea.Println, a debug dump) without stripping it first.
 func (m *model) setOutput() {
 	w := m.viewport.Width()
 	if w < 1 {
@@ -2014,12 +2023,16 @@ func (m model) updateConfirm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 // clipped to ContentWidth like every other line, since a prompt that wrapped
 // would cost the screen a row it never budgeted.
 func (m model) confirmView() string {
+	// A prompt can splice in a checkout path or a branch, which the guest
+	// chose. guesttext.Line makes it safe to draw whichever site built it, so a
+	// guest cannot author, hide or recolour what a y/n question says.
+	prompt := guesttext.Line(m.confirm.prompt)
 	if m.confirm.checking {
 		// Confirm is held while a freshness check runs, so the overlay must
 		// say why rather than looking like a dead key. Cancel still works.
-		return m.clipLine(errStyle.Render(m.confirm.prompt + "  checking for recent changes…   [n] cancel"))
+		return m.clipLine(errStyle.Render(prompt + "  checking for recent changes…   [n] cancel"))
 	}
-	return m.clipLine(errStyle.Render(m.confirm.prompt + "  [y] yes   [n] cancel"))
+	return m.clipLine(errStyle.Render(prompt + "  [y] yes   [n] cancel"))
 }
 
 // View renders the active screen. v2 moved the alt-screen toggle from a

@@ -59,6 +59,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lullabot/sandbar/internal/guesttext"
 	"github.com/lullabot/sandbar/internal/registry"
 	"github.com/lullabot/sandbar/internal/statelock"
 )
@@ -213,6 +214,20 @@ func (c Checkout) NothingToLand() bool {
 	}
 	return fallbackDefaultBranches[c.Branch]
 }
+
+// DisplayPath, DisplayBranch and DisplayParent return the guest-chosen value
+// made safe to draw in a terminal: any control, C1 or bidi character shown as
+// a visible escape instead of sent to the terminal (see internal/guesttext).
+//
+// They are the ONLY safe way to put these fields on screen, and they are for
+// display alone. Path, Branch and Parent stay exactly what the guest reported
+// because they are also handed back to the guest: Path is a working directory,
+// a tar path and a copy source, Branch a PR head. Escaping them at ingest
+// would turn an unusual but real name into a path that does not exist, and a
+// reset would then silently skip preserving a checkout the user ticked.
+func (c Checkout) DisplayPath() string   { return guesttext.Name(c.Path) }
+func (c Checkout) DisplayBranch() string { return guesttext.Name(c.Branch) }
+func (c Checkout) DisplayParent() string { return guesttext.Name(c.Parent) }
 
 // VMCheckouts is one VM's full set of discovered checkouts, as recorded by
 // its most recent sweep.

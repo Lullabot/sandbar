@@ -16,6 +16,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lullabot/sandbar/internal/guesttext"
+
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -43,10 +45,19 @@ const maxMessages = 50
 // no-op: several call sites (a shell returning, a browse opening cleanly)
 // have nothing to report — a log has no "current value" to clear the way the
 // old status field did, so saying nothing is simply not appending.
+//
+// Every line is passed through guesttext.Line on the way in. Most messages are
+// the host's own words, which it leaves untouched, but many splice in a path, a
+// branch or an error that wraps a command's output, all of which the guest
+// chose. This is the one place every log line passes, so it is where a message
+// built from guest text is made safe whether or not its call site remembered;
+// without it a guest could plant a link, hide or recolour the warning beside
+// it, or (with a newline) forge a whole log entry.
 func (m *model) logMsg(text string) {
 	if text == "" {
 		return
 	}
+	text = guesttext.Line(text)
 	m.messages = append(m.messages, message{at: time.Now(), text: text})
 	if over := len(m.messages) - maxMessages; over > 0 {
 		m.messages = m.messages[over:]
@@ -62,6 +73,7 @@ func (m *model) logWarn(text string) {
 	if text == "" {
 		return
 	}
+	text = guesttext.Line(text) // see logMsg
 	m.messages = append(m.messages, message{at: time.Now(), text: text, warn: true})
 	if over := len(m.messages) - maxMessages; over > 0 {
 		m.messages = m.messages[over:]

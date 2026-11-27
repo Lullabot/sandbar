@@ -48,6 +48,7 @@ import (
 
 	"github.com/lullabot/sandbar/internal/checkouts"
 	"github.com/lullabot/sandbar/internal/drupalorg"
+	"github.com/lullabot/sandbar/internal/guesttext"
 	"github.com/lullabot/sandbar/internal/landgh"
 	"github.com/lullabot/sandbar/internal/landreview"
 	"github.com/lullabot/sandbar/internal/provider"
@@ -344,7 +345,7 @@ func classifyLandRow(c checkouts.Checkout, pr *landgh.PR, check prCheck, tokenAv
 	case !isGitHubForge(c.Forge):
 		row.Kind = landRowOtherForge
 		row.Action = landActionNone
-		row.Label = fmt.Sprintf("pushed on %s (no landing action)", c.Forge)
+		row.Label = fmt.Sprintf("pushed on %s (no landing action)", guesttext.Name(c.Forge))
 	case check == prCheckDone && pr != nil:
 		row.Kind = landRowPushedHasPR
 		row.Action = landActionOpenInBrowser
@@ -895,10 +896,10 @@ func (m *model) runLandingAction() tea.Cmd {
 	var run streamFunc
 	switch row.Action {
 	case landActionOpenDraftPR:
-		title = "Open draft PR: " + c.OrgRepo + "#" + c.Branch
+		title = "Open draft PR: " + c.OrgRepo + "#" + c.DisplayBranch()
 		run = landDraftPRRun(m.ghActions, m.landing.ghAvailability.OK(), c.OrgRepo, c.Branch)
 	case landActionOpenInBrowser:
-		title = "Open in browser: " + c.OrgRepo + "#" + c.Branch
+		title = "Open in browser: " + c.OrgRepo + "#" + c.DisplayBranch()
 		run = landOpenBrowserRun(m.ghActions, c.OrgRepo, row.PR)
 	case landActionCommitAndPush:
 		// Not a streamFunc: this one suspends the TUI and hands the terminal
@@ -1345,7 +1346,7 @@ func (m model) landingView() string {
 		if row.Indent {
 			prefix = "  └─ "
 		}
-		branch := row.Checkout.Branch
+		branch := row.Checkout.DisplayBranch()
 		if branch == "" {
 			branch = "(detached)"
 		}
@@ -1371,7 +1372,7 @@ func (m model) landingView() string {
 				label = "reviewing…"
 			}
 		}
-		line := fmt.Sprintf("%s%s%s (%s) — %s", cursor, prefix, row.Checkout.Path, branch, label)
+		line := fmt.Sprintf("%s%s%s (%s) — %s", cursor, prefix, row.Checkout.DisplayPath(), branch, label)
 		b.WriteString(m.clipLine(styleForLandRow(row.Kind).Render(line)))
 		b.WriteString("\n")
 	}
@@ -2032,7 +2033,7 @@ func landingAdoptCmd(prov provider.Provider, t publishSyncTarget) tea.Cmd {
 // succeeded, and a stale ref is not worth a scary dialog.
 func (m *model) handleLandingSync(msg landingSyncMsg) tea.Cmd {
 	if msg.err != nil {
-		m.logWarn("published, but could not refresh " + msg.target.path + " against the fork: " + msg.err.Error())
+		m.logWarn("published, but could not refresh " + guesttext.Name(msg.target.path) + " against the fork: " + guesttext.Err(msg.err))
 		return nil
 	}
 	m.logMsg("published: " + msg.status.Summary())
@@ -2047,9 +2048,9 @@ func (m *model) handleLandingSync(msg landingSyncMsg) tea.Cmd {
 	}
 	t := msg.target
 	m.confirm = &confirmState{
-		prompt:  "Reset " + t.path + " onto the published commits?",
+		prompt:  "Reset " + guesttext.Name(t.path) + " onto the published commits?",
 		run:     landingAdoptCmd(m.provFor(t.scope), t),
-		working: "adopting the published commits in " + t.path + "…",
+		working: "adopting the published commits in " + guesttext.Name(t.path) + "…",
 		scope:   t.scope,
 		vmName:  t.vm.Name,
 	}
@@ -2199,7 +2200,7 @@ func (m model) clipPublishText(text string) string {
 func (m model) landingPublishView() string {
 	p := m.landing.publish
 	var b strings.Builder
-	b.WriteString(titleStyle.Render("Publish to drupal.org: " + p.checkout.Path))
+	b.WriteString(titleStyle.Render("Publish to drupal.org: " + p.checkout.DisplayPath()))
 	b.WriteString("\n\n")
 
 	switch p.stage {
@@ -2225,7 +2226,7 @@ func (m model) landingPublishView() string {
 			// last telling you to rebase. Clipping to the terminal width
 			// showed the SHAs and ate the instruction.
 			b.WriteString("\n")
-			for _, l := range wrapText(p.err, m.layout.ContentWidth) {
+			for _, l := range wrapText(guesttext.Line(p.err), m.layout.ContentWidth) {
 				b.WriteString(errStyle.Render(l) + "\n")
 			}
 		}
@@ -2317,7 +2318,7 @@ type landCommitPushDoneMsg struct {
 // still have committed.
 func (m *model) handleLandCommitPushDone(msg landCommitPushDoneMsg) tea.Cmd {
 	if msg.err != nil {
-		m.logMsg("commit/push on " + msg.path + " did not complete")
+		m.logMsg("commit/push on " + guesttext.Name(msg.path) + " did not complete")
 	}
 	if m.landing.scope != msg.scope || m.landing.vmName != msg.vm {
 		return nil
@@ -2358,7 +2359,7 @@ func (m *model) cancelFocusedReview() bool {
 	if !m.reviewingRow(co.Path) || m.review.cancel == nil {
 		return false
 	}
-	m.logMsg("cancelling the review of " + co.Path)
+	m.logMsg("cancelling the review of " + co.DisplayPath())
 	m.review.cancel()
 	return true
 }
@@ -2421,7 +2422,7 @@ func (m *model) reviewInFlight() bool {
 	if m.review.path == "" {
 		return false
 	}
-	m.logMsg("a review of " + m.review.path + " is still in flight; only one runs at a time")
+	m.logMsg("a review of " + guesttext.Name(m.review.path) + " is still in flight; only one runs at a time")
 	return true
 }
 
@@ -2443,10 +2444,10 @@ func (m *model) confirmCleanReview() {
 	co := m.landing.rows[m.landing.cursor].Checkout
 	scope, vmName := m.landing.scope, m.landing.vmName
 	m.confirm = &confirmState{
-		prompt:  "Start a fresh review of " + co.Path + "? Any review already saved there is discarded.",
+		prompt:  "Start a fresh review of " + co.DisplayPath() + "? Any review already saved there is discarded.",
 		scope:   scope,
 		vmName:  vmName,
-		working: "starting a fresh review of " + co.Path,
+		working: "starting a fresh review of " + co.DisplayPath(),
 		// A message rather than the review command itself: starting a review
 		// MUTATES the model (m.review holds the session's cancel func and its
 		// done channel), and a confirmState.run is a bare tea.Cmd with no
@@ -2611,7 +2612,7 @@ func (m *model) handleLandReviewURL(msg landReviewURLMsg) {
 		return // stale: this URL belongs to a review that is no longer the live one
 	}
 	m.review.url = msg.url
-	m.logMsg("review of " + msg.path + " open at " + msg.url)
+	m.logMsg("review of " + guesttext.Name(msg.path) + " open at " + msg.url)
 }
 
 // landReviewDoneMsg carries a review session's completion — success, failure,
@@ -2646,10 +2647,10 @@ func (m *model) handleLandReviewDone(msg landReviewDoneMsg) {
 	}
 	m.review = activeReview{}
 	if msg.err != nil {
-		m.logMsg("review of " + msg.path + " did not complete: " + msg.err.Error())
+		m.logMsg("review of " + guesttext.Name(msg.path) + " did not complete: " + guesttext.Err(msg.err))
 		return
 	}
-	m.logMsg("review of " + msg.path + " finished — written to " + msg.written)
+	m.logMsg("review of " + guesttext.Name(msg.path) + " finished — written to " + guesttext.Name(msg.written))
 }
 
 // quitTeardownTimeout bounds how long the quit path will hold the program open

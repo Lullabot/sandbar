@@ -6,6 +6,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/lullabot/sandbar/internal/guesttext"
 	"github.com/lullabot/sandbar/internal/registry"
 	"github.com/lullabot/sandbar/internal/vm"
 
@@ -81,8 +82,10 @@ func (m *model) beginStream(key jobKey, title string, run streamFunc) (tea.Cmd, 
 	ctx, cancel := context.WithCancel(context.Background())
 
 	j := &job{
-		key:    key,
-		title:  title,
+		key: key,
+		// A title can splice in a checkout path, a branch or a remote, all of
+		// which the guest chose.
+		title:  guesttext.Line(title),
 		state:  jobRunning,
 		cancel: cancel,
 		reader: &readPipe{r: stream},
@@ -316,7 +319,7 @@ func (m model) progressView() string {
 		case job.Canceled:
 			b.WriteString("\n" + statusStyle.Render("Canceled — press esc to return to the board."))
 		case job.Err != nil:
-			b.WriteString("\n" + errStyle.Render("Failed: "+job.Err.Error()))
+			b.WriteString("\n" + errStyle.Render("Failed: "+guesttext.Err(job.Err)))
 		default:
 			b.WriteString("\n" + okStyle.Render("Done — press esc to return to the "+"board."))
 		}
