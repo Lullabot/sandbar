@@ -52,7 +52,6 @@ package ui
 
 import (
 	"context"
-	"strings"
 	"sync"
 
 	"github.com/lullabot/sandbar/internal/provider"
@@ -173,7 +172,7 @@ type job struct {
 	// every create on its first refresh.
 	seen bool
 
-	output strings.Builder
+	output jobLog // bounded to a head and a tail; see joblog.go
 	parser ansibleParser
 	cancel context.CancelFunc
 	reader *readPipe
