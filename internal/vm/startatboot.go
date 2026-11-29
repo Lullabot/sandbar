@@ -11,7 +11,8 @@ import (
 // markers written before the mode existed keep their meaning.
 const (
 	// StartAtBootAlways starts the VM whenever the Proxmox host boots. It is
-	// the default and the behaviour of every VM recorded before the modes.
+	// what a config with neither field set means, and so the behaviour of
+	// every VM recorded before the modes existed.
 	StartAtBootAlways = "always"
 	// StartAtBootIfRunning starts the VM at host boot only if it was running:
 	// sandbar's own start and stop turn PVE's onboot flag on and off.
@@ -19,6 +20,16 @@ const (
 	// StartAtBootNever never starts the VM at host boot.
 	StartAtBootNever = "never"
 )
+
+// StartAtBootDefault is the mode a NEW VM gets when the user does not choose
+// one. It deliberately differs from the zero value's meaning (Always): a VM
+// the user stopped should stay stopped when the Proxmox host reboots. The
+// zero value cannot change instead, because records and markers written
+// before the modes existed must keep meaning Always. So the default is
+// applied where a create starts (the TUI's create form and `sandbar
+// create`), never in DefaultCreateConfig, which also backfills loaded
+// records.
+const StartAtBootDefault = StartAtBootIfRunning
 
 // StartAtBootModes lists the modes in the order the create and reset forms
 // cycle through them.

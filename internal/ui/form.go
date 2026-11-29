@@ -302,7 +302,7 @@ func (m *model) openForm() tea.Cmd {
 	m.toolPi = cfg.WithPi
 	m.agentsEdited = [4]bool{}
 	m.formGeneration++
-	m.formStartAtBoot = vm.StartAtBootAlways
+	m.formStartAtBoot = vm.StartAtBootDefault
 	m.toolRebuild = false
 	m.resetCheckouts, m.resetCheckoutsHidden = nil, 0 // create mode has no preserve rows
 	// The clone source always reopens on "base" (formTemplateName == "") — a
@@ -928,7 +928,7 @@ func (m model) drawnFieldsBefore(i int) int {
 
 // cycleStartAtBoot steps the start-at-boot selector by step choices.
 func (m *model) cycleStartAtBoot(step int) {
-	m.formStartAtBoot = cycleChoice(vm.StartAtBootModes, m.formStartAtBoot, vm.StartAtBootAlways, step)
+	m.formStartAtBoot = cycleChoice(vm.StartAtBootModes, m.formStartAtBoot, vm.StartAtBootDefault, step)
 }
 
 // startAtBootLabel is a start-at-boot mode as the form shows it.
@@ -1190,7 +1190,7 @@ func (m model) buildConfig() (vm.CreateConfig, error) {
 	if err := cfg.SetStartAtBoot(m.formStartAtBoot); err != nil {
 		// A model that never went through openForm has no mode yet; that is
 		// the default, not an error to show the user.
-		_ = cfg.SetStartAtBoot(vm.StartAtBootAlways)
+		_ = cfg.SetStartAtBoot(vm.StartAtBootDefault)
 	}
 	if m.resetMode {
 		// Agents come from the reset form's own rows, which openResetForm seeded

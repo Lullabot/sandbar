@@ -132,7 +132,7 @@ Flags:
 	fs.BoolVar(&cfg.WithOpenCode, "with-opencode", cfg.WithOpenCode, "Install OpenCode when creating this VM (default: last submitted selection)")
 	fs.BoolVar(&cfg.WithPi, "with-pi", cfg.WithPi, "Install Pi when creating this VM (default: last submitted selection)")
 	recreate := fs.Bool("recreate", false, "Delete and re-clone the named instance if it is sandbar-managed. The older spelling of 'sandbar reset NAME', which does the same thing and can also preserve agent settings, the project, selected paths, or the whole home directory")
-	startAtBoot := fs.String("start-at-boot", vm.StartAtBootAlways, startAtBootUsage)
+	startAtBoot := fs.String("start-at-boot", vm.StartAtBootDefault, startAtBootUsage)
 	noStartAtBoot := fs.Bool("no-start-at-boot", false, "Same as --start-at-boot=never")
 	rebuild := fs.Bool("rebuild", false, "Destroy the base image and rebuild it from scratch before creating (a stale base is otherwise converged in place)")
 	templateFlag := fs.String("template", "", "Clone from a named golden template (see 'sandbar template list') instead of the shared base image; mutually exclusive with --rebuild/--base-name/--recreate")
@@ -176,7 +176,13 @@ Flags:
 	}
 	if mode, err := startAtBootFromFlags(explicit, *startAtBoot, *noStartAtBoot); err != nil {
 		return fmt.Errorf("sandbar create: %w", err)
-	} else if mode != "" {
+	} else {
+		if mode == "" {
+			// A new VM's default. A --recreate replaces it with the VM's
+			// recorded mode (adoptRecordedConfig), so it never changes an
+			// existing VM.
+			mode = vm.StartAtBootDefault
+		}
 		_ = cfg.SetStartAtBoot(mode) // validated by startAtBootFromFlags
 	}
 

@@ -538,8 +538,8 @@ Choose what happens to a Proxmox VM when the Proxmox host boots with the *Start 
 
 | Mode | Form | CLI | When the host boots |
 | --- | --- | --- | --- |
-| Always (default) | *Always* | `--start-at-boot always` | The VM starts. |
-| If running | *If running* | `--start-at-boot if-running` | The VM starts only if it was running before the host went down. |
+| If running (default) | *If running* | `--start-at-boot if-running` | The VM starts only if it was running before the host went down. |
+| Always | *Always* | `--start-at-boot always` | The VM starts. |
 | Never | *Never* | `--start-at-boot never` | The VM stays stopped. |
 
 Pass `--start-at-boot` to `sandbar create` or `sandbar reset`. A reset keeps the VM's saved mode unless you pass the flag. The older `--no-start-at-boot` flag still works and means `--start-at-boot never`; on reset, `--no-start-at-boot=false` means `always`.
@@ -552,4 +552,4 @@ Only sandbar's own start and stop actions change the flag. A VM that you stop fr
 
 ### Existing VMs
 
-A VM created before these modes existed uses *Always*, or *Never* if you turned off start at boot when you created it. sandbar reads the mode from the VM's saved settings, which only a create or reset writes, so reset the VM to change its mode.
+A new VM uses *If running* unless you choose another mode. A VM created before these modes existed uses *Always*, or *Never* if you turned off start at boot when you created it. sandbar reads the mode from the VM's saved settings, which only a create or reset writes, so reset the VM to change its mode.
