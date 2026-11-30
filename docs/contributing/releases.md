@@ -34,17 +34,18 @@ number permanently.
 ## Release CI
 
 The full Test workflow runs on every pull request, including release-please's
-release PRs. The release PR tests provide a fresh check of upstream dependencies
-after the feature PR has merged. New PR commits cancel outdated test runs.
+release PRs, and again on each PR's merge queue candidate. The release PR tests
+provide a fresh check of upstream dependencies after the feature PR has merged.
+New PR commits cancel outdated test runs.
 
-1. Feature PR checks pass, then the PR is merged into `main`.
+1. Feature PR checks pass, then the merge queue tests the PR on top of `main` and merges it.
 2. release-please immediately creates or updates the release PR.
-3. Release PR checks pass, then the release PR is merged into `main`.
+3. Release PR checks pass, then the merge queue tests and merges the release PR.
 4. release-please creates the draft release, then GoReleaser builds and publishes it.
 
-Main pushes do not repeat the Test workflow, removing two full test runs from
-this path. Keep the PR checks required on `main`, require PRs to be up to date
-before merging, and merge changes through PRs. Publishing relies on those
+Main pushes do not repeat the Test workflow: the merge queue has already tested
+the exact commit that lands. Keep the PR checks required on `main` and merge
+changes through the merge queue. Publishing relies on those
 pre-merge checks; it does not run another test suite after the release PR merges.
 Maintainers can run Test manually from the Actions tab when needed; manual runs
 are not cancelled by later runs.

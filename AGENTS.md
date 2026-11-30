@@ -441,18 +441,23 @@ seeds that key from main: on a push that changes the manifest, daily (a
 `lookup-only` check, so a hit transfers nothing), and on demand. Keep its cache
 `path` and key expression byte-identical to `test.yml`'s.
 
-**Triggers:** `pull_request` (including release PRs), `workflow_dispatch`, and
-a weekly `schedule`. Main pushes run release automation without repeating the
-test suite: feature PR and release PR checks are the two full runs on the
-release path. Keep PR checks required, require PRs to be up to date before
-merging, and merge changes through PRs. Only PR runs cancel superseded runs;
-manual and scheduled runs are not cancelled by later runs.
+**Triggers:** `pull_request` (including release PRs), `merge_group`,
+`workflow_dispatch`, and a weekly `schedule`. Main pushes run release
+automation without repeating the test suite: each PR's checks, run again on
+its merge-queue candidate, are the only full runs on the release path. Keep
+PR checks required and merge changes through the merge queue, which tests
+each PR against the commits queued ahead of it. A required check must run on
+`merge_group` as well as `pull_request`, or the queue waits for a check that
+never reports. A job gated on `github.event_name` must say what it does on
+`merge_group`: an `!= 'pull_request'` guard runs it there. Only PR runs cancel
+superseded runs; merge-group, manual and scheduled runs are not cancelled by
+later runs.
 The heavy `mutation` and `molecule` jobs run
 on a weekly `schedule` and are gated to `schedule`/`workflow_dispatch` only, so
 they never block a PR. A plain feature-branch push runs **no** CI.
 
 A separate workflow, `.github/workflows/docs.yml`, covers the docs site: a
-`mkdocs build --strict` job on every `pull_request`, and on `push` to `main`
+`mkdocs build --strict` job on every `pull_request` and `merge_group`, and on `push` to `main`
 or a release tag (`v*`), a `mike deploy` that commits the built site to the
 `gh-pages` branch (`push`-to-branch, not the OIDC `actions/deploy-pages`
 flow). A release tag additionally moves the `latest` alias.
