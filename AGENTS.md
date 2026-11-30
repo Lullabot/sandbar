@@ -176,6 +176,26 @@ it is not where prose belongs.
   `save` from anywhere else reopens the lost-update race. If the lock cannot
   be acquired within the wait budget, the write proceeds without it, as
   with the provisioner's base lock.
+- `guesttext` — makes text the guest chose safe to draw in the workstation's
+  terminal. `Name` is for identifiers (a path, branch, file name or host): it
+  escapes every control, C1 and bidi character as a visible `\x1b` and never
+  hides anything. `Line` is for prose and errors that wrap guest output: it
+  strips complete sequences, escapes the rest and returns one line. **Bubble
+  Tea's compositor is not a sanitizer.** Measured on a real program's output,
+  it drops the 7-bit forms of cursor movement, OSC 52 and window title, but
+  re-emits SGR (conceal included), OSC 8 and 8-bit C1 controls, and acts on CR
+  inside its buffer. These are DISPLAY functions: a checkout's `Path`, `Branch`
+  and `Parent` stay byte-exact because they are handed back to the guest (a
+  working directory, a tar path), so draw them through
+  `Checkout.DisplayPath/DisplayBranch/DisplayParent`. Escaping them at ingest
+  would make a reset skip preserving a checkout the user ticked. `Forge` and
+  `OrgRepo`, which a real value never needs escaping in, are escaped at
+  ingest. The log (`logMsg`/`logWarn`), the confirmation prompt, a job's title
+  and failure line, and the browser's error line all sanitize at the sink.
+  The retained job log is the exception: it is drawn verbatim because Ansible's
+  colour is its content, so it still passes SGR, OSC 8, C1 and CR through.
+  `internal/ui/guestescape_test.go` asserts on the raw emitted bytes; add a
+  surface there when a new screen draws guest text.
 - `ui` — the Bubble Tea model, views, and commands (board/form/secrets/progress/
   profile-management/…). Per-VM update states are computed in each member's
   asynchronous refresh from its batched provenance and the optional

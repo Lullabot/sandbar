@@ -41,6 +41,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/lullabot/sandbar/internal/guesttext"
 	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/registry"
 	"github.com/lullabot/sandbar/internal/vm"
@@ -699,7 +700,7 @@ func (m *model) requestQuit() tea.Cmd {
 			len(busy), noun, summarizeNames(busy, m.width)))
 	}
 	if reviewing {
-		parts = append(parts, "an unsubmitted review of "+m.review.path)
+		parts = append(parts, "an unsubmitted review of "+guesttext.Name(m.review.path))
 	}
 
 	// quits: this branch OPENS an overlay and does not quit, so quit() cannot be

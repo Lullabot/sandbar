@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"path"
 
+	"github.com/lullabot/sandbar/internal/guesttext"
+
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbles/v2/textinput"
@@ -24,25 +26,32 @@ type item struct {
 	up bool
 }
 
+// Title is what the list draws. The entry's Name is a file name the guest chose
+// (or, for the host browser, one a downloaded archive chose), so it can carry a
+// terminal control sequence; it is escaped here, at the point of drawing, and
+// stays byte-exact in e.Name because join(b.path, e.Name) is what the copy
+// later reads from.
 func (i item) Title() string {
 	if i.up {
 		return ".."
 	}
 	if i.e.IsDir {
-		return i.e.Name + "/"
+		return guesttext.Name(i.e.Name) + "/"
 	}
-	return i.e.Name
+	return guesttext.Name(i.e.Name)
 }
 
 // Description satisfies list.DefaultItem but is unused: the browser hides
 // descriptions (a directory is obvious from its trailing "/").
 func (i item) Description() string { return "" }
 
+// FilterValue is the escaped name too, so the list's match highlighting, which
+// indexes into the drawn title, lines up with what was matched.
 func (i item) FilterValue() string {
 	if i.up {
 		return ".."
 	}
-	return i.e.Name
+	return guesttext.Name(i.e.Name)
 }
 
 // dirLoadedMsg carries the result of a DirLister.List call issued by Open. It is
@@ -332,7 +341,9 @@ func (b Browser) View() string {
 	}
 	extra += "enter: open dir · ctrl+s: select · /: filter\nctrl+l: path · paste/drop: select"
 	if b.err != nil {
-		extra += "\nerror: " + b.err.Error()
+		// A listing error wraps the guest's own stderr and the directory it
+		// failed on, both of which the guest chose.
+		extra += "\nerror: " + guesttext.Err(b.err)
 	}
 	extra = lipgloss.NewStyle().Width(b.list.Width()).Render(extra)
 	// Path entry and errors must not push the instructions below the terminal.

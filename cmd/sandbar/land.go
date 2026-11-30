@@ -441,11 +441,16 @@ func listCheckouts(ctx context.Context, w io.Writer, gh ghActions, vc checkouts.
 			}
 		}
 
-		branch := co.Branch
+		// This table goes straight to the user's terminal, with no renderer
+		// between, and every value in it is text the guest chose. The Display
+		// forms escape anything a terminal would act on (an OSC 52 clipboard
+		// write, a title change, a link); the raw Path stays what NAME PATH
+		// matches against.
+		branch := co.DisplayBranch()
 		if co.Kind == checkouts.KindWorktree {
-			branch = fmt.Sprintf("%s (worktree of %s)", branch, co.Parent)
+			branch = fmt.Sprintf("%s (worktree of %s)", branch, co.DisplayParent())
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", co.Path, co.Kind, branch, pushLabel(co), pr)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", co.DisplayPath(), co.Kind, branch, pushLabel(co), pr)
 	}
 	if err := tw.Flush(); err != nil {
 		return err

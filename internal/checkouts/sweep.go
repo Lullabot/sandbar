@@ -68,6 +68,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/lullabot/sandbar/internal/guesttext"
 )
 
 const (
@@ -360,6 +362,15 @@ func checkoutFromRecord(rec map[string]string, now time.Time) Checkout {
 	}
 
 	forge, orgRepo := parseRemoteURL(rec["url"])
+	// The remote URL is whatever the guest's `git remote get-url` printed.
+	// Unlike Path and Branch, these two are escaped HERE, and the stored value
+	// is the escaped one: a host name or an org/repo slug never contains a
+	// control, C1 or bidi character, so escaping is lossless for every real
+	// remote and nothing sends the escaped form anywhere it matters (a forge
+	// is only compared against known hosts, and a slug with an escape in it
+	// names no repository either way). Path and Branch cannot take the same
+	// shortcut; see Checkout.DisplayPath.
+	forge, orgRepo = guesttext.Name(forge), guesttext.Name(orgRepo)
 
 	tracking := atoiOr(rec["tracking"], 0)
 	ahead := atoiOr(rec["ahead"], 0)

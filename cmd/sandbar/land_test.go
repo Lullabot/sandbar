@@ -142,6 +142,52 @@ func TestListCheckoutsAnnotatesPRState(t *testing.T) {
 	}
 }
 
+// TestListCheckoutsWritesNoGuestControlSequences: `sandbar land NAME` writes
+// the checkout table straight to the user's terminal, with no cell renderer to
+// discard anything, and every value in it was printed by the guest. A path,
+// branch or worktree parent carrying an OSC 52 clipboard write, a title change,
+// a hyperlink, SGR or an 8-bit C1 control must reach the writer only as visible
+// escapes. The values go through ParseSweep, the way the guest's reach the host.
+func TestListCheckoutsWritesNoGuestControlSequences(t *testing.T) {
+	c1CSI := string(rune(0x9b))
+	rlo := string(rune(0x202e))
+	payload := "\x1b]52;c;ZXZpbA==\x07\x1b]0;PWNED\x07\x1b]8;;evil.example:80\x1b\\L\x1b]8;;\x1b\\\x1b[8m\x1b[31mR" + c1CSI + "97A\r" + rlo
+	sweep := strings.Join([]string{
+		"path=/home/u/repo" + payload,
+		"kind=worktree",
+		"gitdirptr=/home/u/parent" + payload + "/.git/worktrees/wt",
+		"branch=feature" + payload,
+		"tracking=1",
+		"---sand-sweep-record---",
+		"",
+	}, "\n")
+	vc := checkouts.ParseSweep(sweep)
+	if len(vc.Checkouts) != 1 {
+		t.Fatalf("ParseSweep produced %d checkouts, want 1", len(vc.Checkouts))
+	}
+	// The raw fields must survive untouched: they are handed back to the guest.
+	if got, want := vc.Checkouts[0].Path, "/home/u/repo"+payload; got != want {
+		t.Fatalf("Path = %q, want the guest's bytes unchanged (%q)", got, want)
+	}
+
+	var buf strings.Builder
+	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, vc); err != nil {
+		t.Fatalf("listCheckouts: %v", err)
+	}
+	out := buf.String()
+	for _, r := range out {
+		if r == 0x1b || r == 0x07 || r == '\r' || r == 0x7f || (r >= 0x80 && r <= 0x9f) || r == 0x202e {
+			t.Fatalf("listing carries the raw control character %U:\n%q", r, out)
+		}
+	}
+	if !strings.Contains(out, `\x1b]52;c;ZXZpbA==`) {
+		t.Errorf("listing does not show the escape it removed; got:\n%q", out)
+	}
+	if !strings.Contains(out, "/home/u/repo") || !strings.Contains(out, "feature") {
+		t.Errorf("listing lost the checkout's real text; got:\n%q", out)
+	}
+}
+
 func TestListCheckoutsPRStateErrorDoesNotAbortListing(t *testing.T) {
 	vc := checkouts.VMCheckouts{
 		Checkouts: []checkouts.Checkout{

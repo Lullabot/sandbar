@@ -343,8 +343,8 @@ func (r *jobRegistry) addOutput(key jobKey, chunk string) bool {
 		return true
 	}
 	// chunk is untrusted guest output, stored verbatim (not escape-stripped).
-	// See model.setOutput for why the retained terminal control sequences are
-	// safe to render today and what would make them unsafe.
+	// See model.setOutput for which of its terminal control sequences the
+	// renderer discards and which it passes through to the terminal.
 	j.output.WriteString(chunk)
 	j.parser.feed(chunk)
 	return true
