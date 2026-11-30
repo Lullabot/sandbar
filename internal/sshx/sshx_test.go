@@ -415,3 +415,61 @@ func TestWithoutMuxOptsOneCommandOutOfTheSharedMaster(t *testing.T) {
 		}
 	}
 }
+
+// optPair reports whether argv holds the contiguous `-o <opt>` pair.
+func optPair(argv []string, opt string) bool {
+	for i := 0; i+1 < len(argv); i++ {
+		if argv[i] == "-o" && argv[i+1] == opt {
+			return true
+		}
+	}
+	return false
+}
+
+// TestSSHDenyForwarding pins the command-line override that keeps the
+// operator's ssh_config (`Host * / ForwardAgent yes`) from reaching a guest.
+// Every argv a guest connection builds must say ForwardAgent=no, and every one
+// but the port forward must also say ClearAllForwardings=yes. The forward is
+// exempt because ClearAllForwardings discards the command-line -L as well,
+// which would leave an ssh that serves no forward.
+func TestSSHDenyForwarding(t *testing.T) {
+	h := New(Config{Host: "10.0.0.9", User: "dev", DenyForwarding: true})
+	for _, tc := range []struct {
+		name string
+		argv []string
+	}{
+		{"run", h.SSHArgv(false, "true")},
+		{"attach", h.SSHArgv(true, "tmux", "attach")},
+		{"unshared", h.SSHArgvCtx(WithoutMux(context.Background()), false, "true")},
+		{"copy", h.SCPArgv(true, "/tmp/a", "dev@10.0.0.9:/tmp/a")},
+	} {
+		for _, opt := range []string{"ForwardAgent=no", "ForwardX11=no", "ClearAllForwardings=yes"} {
+			if !optPair(tc.argv, opt) {
+				t.Errorf("%s argv %v missing `-o %s`", tc.name, tc.argv, opt)
+			}
+		}
+	}
+
+	fwd := h.ForwardArgv(8080, 3000)
+	for _, opt := range []string{"ForwardAgent=no", "ForwardX11=no"} {
+		if !optPair(fwd, opt) {
+			t.Errorf("forward argv %v missing `-o %s`", fwd, opt)
+		}
+	}
+	if optPair(fwd, "ClearAllForwardings=yes") {
+		t.Errorf("forward argv %v clears the very -L it carries", fwd)
+	}
+	if !slices.Contains(fwd, "127.0.0.1:8080:127.0.0.1:3000") {
+		t.Errorf("forward argv %v lost its -L spec", fwd)
+	}
+
+	// Without the flag (the remote-Lima hop) nothing about forwarding is said.
+	plain := New(Config{Host: "10.0.0.9", User: "dev"})
+	for _, argv := range [][]string{plain.SSHArgv(false, "true"), plain.SCPArgv(false, "a", "b"), plain.ForwardArgv(1, 2)} {
+		for _, opt := range []string{"ForwardAgent=no", "ForwardX11=no", "ClearAllForwardings=yes"} {
+			if optPair(argv, opt) {
+				t.Errorf("argv %v carries `-o %s` without DenyForwarding", argv, opt)
+			}
+		}
+	}
+}

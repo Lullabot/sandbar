@@ -75,6 +75,33 @@ type Config struct {
 	// persistent machine the user configured, where trust-on-first-use host-key
 	// pinning is the right default and a changed key genuinely warrants a stop.
 	EphemeralHostKeys bool
+	// DenyForwarding, when true, adds `-o ForwardAgent=no` and `-o ForwardX11=no`
+	// to every ssh argv and `-o ClearAllForwardings=yes` to every one except
+	// ForwardArgv's own, so the operator's ~/.ssh/config cannot decide what a
+	// guest session carries back to the workstation.
+	//
+	// It is for a backend whose far end is a guest that runs a coding agent
+	// (the Proxmox provider). ssh_config's own `Host *` / `ForwardAgent yes` is a
+	// common setting, and nothing in sand's argv overrode it: the guest's
+	// ~/.ssh/rc and tmux config then exported the forwarded agent socket into
+	// every pane, giving the agent inside the guest the use of every key the
+	// operator's agent holds for as long as they were attached. The model is
+	// that only a repository-scoped token enters a guest, so an agent socket is
+	// never wanted there. A forwarded X11 display is the same kind of handle
+	// (`ForwardX11 yes` lets a client on the far end reach the operator's
+	// display), and ClearAllForwardings does not cover it, so it is named
+	// separately. scp is covered too: it forwards no agent, but a LocalForward
+	// or RemoteForward in ssh_config would otherwise apply to its ssh child.
+	//
+	// One thing this cannot close: the port-forward argv has to keep its own -L,
+	// so it cannot clear forwardings, and a `RemoteForward` the operator's
+	// ssh_config applies to the guest's address still takes effect for as long
+	// as that forward runs.
+	//
+	// The remote-Lima hop leaves this FALSE: that host is the user's own machine,
+	// and sand runs only limactl there, which builds its own ssh config for the
+	// guest and does not forward the hop's agent onward.
+	DenyForwarding bool
 }
 
 // Conn builds the ssh and scp argvs for one destination. It holds no network
@@ -262,6 +289,15 @@ func (c *Conn) muxFlags() []string {
 // which every caller here appends (shell-quoted) after sshBase returns. It is
 // empty for every caller except ForwardArgv.
 func (c *Conn) sshBase(tty, mux bool, preTarget ...string) []string {
+	return c.sshBaseFwd(tty, mux, false, preTarget...)
+}
+
+// sshBaseFwd is sshBase with the port-forward exemption spelled out: keepFwd is
+// true only for ForwardArgv, whose own `-L` would be cleared by
+// ClearAllForwardings (the option discards forwardings given on the command
+// line as well as those from ssh_config). That one argv still gets
+// ForwardAgent=no.
+func (c *Conn) sshBaseFwd(tty, mux, keepFwd bool, preTarget ...string) []string {
 	a := []string{"ssh"}
 	if tty {
 		a = append(a, "-t")
@@ -272,6 +308,7 @@ func (c *Conn) sshBase(tty, mux bool, preTarget ...string) []string {
 	a = append(a, c.identityFlags()...)
 	a = append(a, c.ephemeralHostKeyFlags()...)
 	a = append(a, keepaliveFlags()...)
+	a = append(a, c.forwardingFlags(keepFwd)...)
 	a = append(a, c.debugFlags()...)
 	if mux {
 		a = append(a, c.muxFlags()...)
@@ -365,6 +402,27 @@ func (c *Conn) ephemeralHostKeyFlags() []string {
 	}
 }
 
+// forwardingFlags returns the options that stop ssh_config from forwarding an
+// agent, an X11 display or any port for a connection that set DenyForwarding (see
+// Config.DenyForwarding), or nil. They are explicit on the command line because
+// command-line -o beats ssh_config, whatever Host block the operator's file
+// matches. keepFwd omits ClearAllForwardings for the one argv that exists to
+// forward a port.
+//
+// ControlMaster sharing needs no extra care: a session muxed onto a master
+// inherits the master's forwardings, and every master this package opens is
+// built with these same flags.
+func (c *Conn) forwardingFlags(keepFwd bool) []string {
+	if !c.cfg.DenyForwarding {
+		return nil
+	}
+	a := []string{"-o", "ForwardAgent=no", "-o", "ForwardX11=no"}
+	if !keepFwd {
+		a = append(a, "-o", "ClearAllForwardings=yes")
+	}
+	return a
+}
+
 // sshCommand builds the full ssh argv to run remoteArgv on the remote host, with
 // each remote token shell-quoted so ssh's space-join + remote reshell reconstruct
 // the identical argv the local execRunner would have passed via execve.
@@ -401,6 +459,7 @@ func (c *Conn) scpCommand(recursive bool, from, to string) []string {
 	a = append(a, c.identityFlags()...)
 	a = append(a, c.ephemeralHostKeyFlags()...)
 	a = append(a, keepaliveFlags()...)
+	a = append(a, c.forwardingFlags(false)...)
 	a = append(a, c.muxFlags()...)
 	return append(a, from, to)
 }
@@ -482,7 +541,7 @@ func (c *Conn) SCPArgv(recursive bool, from, to string) []string {
 // bind singular, so a collision is unambiguously a failure, and drops the ::1
 // listener nobody wanted.
 func (c *Conn) ForwardArgv(hostPort, guestPort int) []string {
-	return c.sshBase(false, false,
+	return c.sshBaseFwd(false, false, true,
 		"-o", "ExitOnForwardFailure=yes",
 		"-N", "-L", fmt.Sprintf("127.0.0.1:%d:127.0.0.1:%d", hostPort, guestPort))
 }

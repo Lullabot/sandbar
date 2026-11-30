@@ -1341,6 +1341,10 @@ func (p *proxmoxProvider) sshHost(host string) *sshx.Conn {
 		// hangs and then fails "Host key verification failed"), and a rebuilt VM on
 		// a recycled IP would trip the changed-key hard stop. See EphemeralHostKeys.
 		EphemeralHostKeys: true,
+		// The guest runs a coding agent, and the operator's ssh_config may say
+		// `ForwardAgent yes`; the guest's ~/.ssh/rc and tmux config would then hand
+		// that agent to every pane. See DenyForwarding.
+		DenyForwarding: true,
 	})
 }
 

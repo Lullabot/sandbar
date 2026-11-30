@@ -359,3 +359,39 @@ func TestProxmoxTransportErrorPassesNilThrough(t *testing.T) {
 		t.Fatalf("transportError(non-exit error) = %v; want it passed through", err)
 	}
 }
+
+// TestProxmoxGuestTransportDeniesForwarding pins that no ssh or scp the Proxmox
+// provider builds for a guest lets the operator's ssh_config forward their
+// agent (or any port) into it: the guest runs a coding agent, and its
+// ~/.ssh/rc and tmux config would hand a forwarded agent to every pane. The
+// port forward is the one argv that keeps its own -L, so it gets ForwardAgent=no
+// only.
+func TestProxmoxGuestTransportDeniesForwarding(t *testing.T) {
+	_, p := withGuest(t) // caches web -> 192.168.1.50
+	v := vm.VM{Name: "web"}
+	has := func(argv []string, opt string) bool {
+		for i := 0; i+1 < len(argv); i++ {
+			if argv[i] == "-o" && argv[i+1] == opt {
+				return true
+			}
+		}
+		return false
+	}
+
+	for name, argv := range map[string][]string{
+		"attach": p.AttachArgv(v),
+		"run":    p.RunArgv(v, "/home/dev", "git status"),
+		"copy":   p.sshHost("192.168.1.50").SCPArgv(false, "/a", "dev@192.168.1.50:/b"),
+		"exec":   p.sshHost("192.168.1.50").SSHArgv(false, "true"),
+	} {
+		for _, opt := range []string{"ForwardAgent=no", "ForwardX11=no", "ClearAllForwardings=yes"} {
+			if !has(argv, opt) {
+				t.Errorf("%s argv %v missing `-o %s`", name, argv, opt)
+			}
+		}
+	}
+	fwd := p.ForwardArgv(v, 8080, 3000)
+	if !has(fwd, "ForwardAgent=no") || !has(fwd, "ForwardX11=no") || has(fwd, "ClearAllForwardings=yes") {
+		t.Errorf("forward argv %v: want ForwardAgent=no, ForwardX11=no and no ClearAllForwardings", fwd)
+	}
+}
