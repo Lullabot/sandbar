@@ -226,7 +226,8 @@ class CcNewTest(unittest.TestCase):
         result = self.run_cc_new("--here", "--name", "my session!", str(self.work), "fix", "the bug")
         self.assertEqual(result.returncode, 0, result.stderr)
         call = self.recorded()
-        self.assertEqual(call["argv"], ["--bg", "-n", "my-session", "--permission-mode", "default", "fix the bug"])
+        # A chosen name is shown as given, with no location suffix.
+        self.assertEqual(call["argv"], ["--bg", "-n", "my session!", "--permission-mode", "default", "fix the bug"])
         self.assertEqual(Path(call["cwd"]).resolve(), self.work.resolve())
 
     def test_git_repository_gets_a_worktree(self):
@@ -235,6 +236,40 @@ class CcNewTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.recorded()["argv"],
                          ["--bg", "-n", "feature", "--permission-mode", "default", "-w", "feature"])
+
+    def test_title_is_shown_with_the_repository_name(self):
+        repo = self.root / "my-repo"
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        (repo / "sub").mkdir()
+        result = self.run_cc_new("--title", "Fix flaky reset test", str(repo / "sub"), "please fix it")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.recorded()["argv"],
+                         ["--bg", "-n", "Fix flaky reset test (my-repo)", "--permission-mode", "default",
+                          "-w", "Fix-flaky-reset-test", "please fix it"])
+
+    def test_title_falls_back_to_the_prompts_first_words(self):
+        subprocess.run(["git", "init", "-q", str(self.work)], check=True)
+        result = self.run_cc_new(str(self.work), "add a\nsummary row to the board please")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.recorded()["argv"]
+        self.assertEqual(argv[1:3], ["-n", "add a summary row to (work)"])
+        self.assertEqual(argv[5:7], ["-w", "add-a-summary-row-to"])
+
+    def test_outside_git_the_suffix_is_the_hostname(self):
+        hostname = subprocess.run(["hostname"], text=True, capture_output=True, check=True).stdout.strip()
+        result = self.run_cc_new("--title", "Look around", str(self.work))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.recorded()["argv"],
+                         ["--bg", "-n", f"Look around ({hostname})", "--permission-mode", "default"])
+
+    def test_repeated_title_gets_a_fresh_worktree(self):
+        subprocess.run(["git", "init", "-q", str(self.work)], check=True)
+        (self.work / ".claude/worktrees/Same-task").mkdir(parents=True)
+        result = self.run_cc_new("--title", "Same task", str(self.work))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        argv = self.recorded()["argv"]
+        self.assertEqual(argv[2], "Same task (work)")
+        self.assertRegex(argv[6], r"^Same-task-\d{6}$")
 
     def test_inherits_the_callers_mode_and_not_its_identity(self):
         transcript = self.home / ".claude/projects/some-project/abc123.jsonl"
