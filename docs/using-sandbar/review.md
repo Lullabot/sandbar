@@ -241,6 +241,10 @@ The guest server and any SSH tunnel stop when you finish or cancel the
 review. The diff and your comments travel between the VM and your browser.
 `sandbar` does not copy a checkout onto your workstation or push it to a forge.
 
+The page comes from the VM, so your browser treats it as untrusted content
+served from loopback. See
+[the security model](../background/security-model.md).
+
 !!! warning "Other users of a shared remote Lima host can read the review"
 
     Lima forwards the review port to `127.0.0.1` on the host running the VM.

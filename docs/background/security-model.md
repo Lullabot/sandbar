@@ -25,11 +25,34 @@ tenant or a determined attacker.
   cannot modify anything on your machine, and deleting the VM provably
   removes everything it produced. Move files in or out deliberately with the
   TUI's Upload/Download actions instead.
-- **On a Lima VM (local or remote), guest listen ports are forwarded to
-  loopback only.** Lima forwards a guest's listening TCP ports to
-  `127.0.0.1` on the host that runs the VM — never a LAN interface — so a
-  server inside the VM is not exposed to the network. Publishing one further
-  (a cloudflared tunnel, an SSH forward) is always an explicit action.
+- **On a Lima VM, ports the guest listens on are forwarded to loopback, and
+  the guest chooses which.** Lima forwards every TCP and UDP port a guest
+  process listens on to the same port on `127.0.0.1` of the host that runs
+  the VM, never a LAN interface, so a server inside the VM is not exposed to
+  your network. `sandbar` adds no forwarding rules; this is Lima's default.
+  Loopback is not a boundary between the VM and your workstation, though:
+  - If a workstation service already holds a port on IPv4, it keeps it and
+    the guest's port is not forwarded. If the guest binds first, a workstation
+    service that then tries to bind that port on `127.0.0.1` fails to start,
+    and clients of that port on `127.0.0.1` reach the guest.
+  - On a local VM, the guest can also connect to services listening on your
+    workstation's loopback, through Lima's `host.lima.internal` address.
+  - With remote Lima, the forwards land on the remote host's loopback. Your
+    workstation sees only what an SSH forward you set up asks for.
+  - Publishing a port further (a cloudflared tunnel, an SSH forward) is
+    always an explicit action.
+- **Pages a guest serves are untrusted content in your browser.** The browser
+  review and any development site in the VM are written by the guest and
+  loaded from a `127.0.0.1` origin on your workstation. The browser's
+  same-origin rules still apply: such a page can send simple requests to
+  other services on your loopback, but cannot read their responses unless
+  that service allows cross-origin reads. Browsers
+  scope cookies by host name, not port, so a page at `127.0.0.1:<port>` shares
+  cookies with other services you visit at `127.0.0.1`. Services under another
+  name, such as `localhost` or a `*.ddev.site` name, are separate. Do not rely
+  on "it only listens on localhost" to protect a workstation service from a
+  VM: give it authentication, or do not run it while untrusted work is
+  running in a VM.
 - **A Proxmox VM is different: it has a real network address.** Its ports
   are not forwarded, so anything listening in the guest is reachable by
   anything that can route to the bridge network. Run Proxmox VMs on a
