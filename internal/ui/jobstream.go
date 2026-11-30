@@ -51,9 +51,9 @@ import (
 // maxJobBuffer caps the undrained output one run may hold. It is a backstop, not a
 // working limit: a whole verbose provision is a few hundred KiB, so nothing short of
 // a run that has gone haywire (or a shell left attached for hours over a screenful a
-// second) reaches it. The registry's retained log (job.output, jobs.go) is unbounded
-// and always was, so this bound does not make the memory story worse — it only stops
-// a runaway producer growing a SECOND unbounded copy while nobody reads.
+// second) reaches it. The registry's retained log (job.output) has its own, smaller
+// bound that keeps the head and the tail (joblog.go); this one only stops a runaway
+// producer growing a second copy while nobody reads.
 const maxJobBuffer = 8 << 20
 
 // jobReadChunk is how much one readNextCmd takes at a time. Big enough that the

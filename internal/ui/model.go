@@ -222,6 +222,10 @@ type model struct {
 	// registry is safe to call and reports "no jobs", so a model built by hand
 	// behaves exactly as it did before this existed.
 	jobs *jobRegistry
+	// logWrap tracks whether the progress screen's viewport is behind the log, so
+	// a streamed chunk marks it stale instead of rebuilding it. A pointer for the
+	// same reason jobs is: the model is copied by value.
+	logWrap *logView
 
 	// heartbeats is the VM-keyed guest heartbeat registry (heartbeat.go): one live
 	// `limactl shell` per RUNNING VM, streaming real cpu and memory out of the guest.
@@ -667,6 +671,7 @@ func New(fleet provider.Fleet) tea.Model {
 		sec:              sec,
 		profileStore:     profileStore,
 		jobs:             newJobRegistry(),
+		logWrap:          &logView{},
 		pendingSnapshots: make(map[jobKey]pendingSnapshot),
 		heartbeats:       newHeartbeatsResolver(fleetShellResolver(members)),
 		checkouts:        checkoutReg,
@@ -824,7 +829,11 @@ func (m *model) applySize(w, h int) {
 		m.secretsArea.SetHeight(h)
 	}
 	// Reflow the shown job's streamed output to the new width so it stays wrapped.
-	if m.progressJob.vm != "" {
+	// Only while the log is ON SCREEN: progressJob is never cleared, and this runs
+	// on every member refresh as well as on resize, so keying on it alone re-wrapped
+	// the whole log every few seconds for the rest of the session once any run had
+	// been viewed. focusJob wraps afresh whenever the screen is entered.
+	if m.view == viewProgress && m.progressJob.vm != "" {
 		m.setOutput()
 	}
 }
@@ -1200,6 +1209,11 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.requestRefresh(i, mem.state != connConnected, false)
 
 	case spinner.TickMsg:
+		// Show whatever the log gained since the last tick. Chunks only mark the
+		// screen stale (noteLogGrew); the tick is what repaints it, so a flood costs
+		// one viewport rebuild per tick instead of one per chunk. Before the running
+		// check: the tick that finds the last job finished must still flush.
+		m.flushLog()
 		// The spinner animates for any job in flight (on any VM, whether or not its
 		// screen is showing) and for a quick lifecycle action; when neither is
 		// happening, the loop ends and spinning goes false so the next action can
@@ -1596,7 +1610,7 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		if m.view == viewProgress && m.progressJob == msg.job {
-			m.setOutput()
+			m.noteLogGrew()
 		}
 		// If this chunk moved the build into a new phase/role, republish its
 		// position to the VM's provenance marker so OTHER controllers' tiles get a
@@ -1871,6 +1885,26 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m.forward(msg)
 }
 
+// noteLogGrew records that the log on the progress screen has new output. The
+// viewport is rebuilt from the whole wrapped log (it re-measures every line to
+// find the widest), so doing that for each 32 KiB chunk made a fast stream cost
+// more in the viewport than in everything else; the spinner tick flushes instead.
+// A model with no wrap cache (one built by hand) repaints at once.
+func (m *model) noteLogGrew() {
+	if m.logWrap == nil {
+		m.setOutput()
+		return
+	}
+	m.logWrap.stale = true
+}
+
+// flushLog repaints the progress screen if output arrived since it last painted.
+func (m *model) flushLog() {
+	if m.logWrap != nil && m.logWrap.stale && m.view == viewProgress {
+		m.setOutput()
+	}
+}
+
 // setOutput wraps the SHOWN job's accumulated output to the viewport width and
 // pins the view to the bottom. The buffer comes from the job registry, not from
 // the model, which is what lets the user leave a build and come back to a log
@@ -1901,7 +1935,10 @@ func (m *model) setOutput() {
 	if job, ok := m.shownJob(); ok {
 		out = job.Output
 	}
-	m.viewport.SetContent(ansi.Wrap(out, w, ""))
+	m.viewport.SetContent(wrapLog(out, w, ""))
+	if m.logWrap != nil {
+		m.logWrap.stale = false
+	}
 	m.viewport.GotoBottom()
 }
 

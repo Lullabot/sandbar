@@ -1317,6 +1317,9 @@ func TestLongOutputLineWraps(t *testing.T) {
 	line := strings.Repeat("A", 60) + "ENDMARKER"
 	out, _ := m.Update(provisionOutputMsg{job: provisionKey(registry.LocalScope, "claude"), chunk: line})
 	m = out.(model)
+	// Chunks only mark the screen stale; the spinner tick repaints it.
+	out, _ = m.Update(spinner.TickMsg{})
+	m = out.(model)
 
 	view := m.viewport.View()
 	if !strings.Contains(view, "ENDMARKER") {
