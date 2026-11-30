@@ -10,7 +10,7 @@ in the background; it registers with Remote Control on its own as long as
 Run the `cc-new` script that sits in this skill's base directory:
 
 ```
-<skill base directory>/cc-new [--here] [--name NAME] DIR [PROMPT...]
+<skill base directory>/cc-new [--here] [--title WORDS | --name NAME] DIR [PROMPT...]
 ```
 
 - **DIR**: the directory the user named. If they named a repo loosely (e.g.
@@ -21,8 +21,15 @@ Run the `cc-new` script that sits in this skill's base directory:
   ask which one. If none was given, use the current working directory.
 - **PROMPT**: the task they want the new session to start on, passed as the
   remaining arguments. Omit it if they gave none.
-- **--name**: pass one only if the user chose a name; otherwise the script
-  derives `<dir>-<HHMM>`.
+- **--title**: whenever there is a PROMPT and the user did not choose a name,
+  summarize the task in two to five words, in sentence case and without a
+  trailing period (for example `--title "Fix flaky reset test"`). The script
+  shows the session as `<title> (<repo or instance>)`: the repository's name
+  in a git checkout, otherwise this VM's hostname. Don't add that suffix
+  yourself. Without a title, the script falls back to the prompt's first few
+  words, or to `<dir>-<HHMM>` when there is no prompt.
+- **--name**: only if the user chose a name; it is shown exactly as given,
+  with no suffix. Use it instead of `--title`, not as well.
 - **--here**: only when the user wants to work in the directory itself (for
   example, to continue the branch checked out there). By default a git repo
   gets a fresh worktree branched from `origin/main`, so the new session

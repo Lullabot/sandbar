@@ -55,6 +55,7 @@ A VM with Claude Code has a `new-session` skill. Ask Claude something like "star
 
 - Name a repository loosely and Claude finds it in the VM's checkout layout, `~/<host>/<group>/<repo>`.
 - In a Git repository, the new session works in a new worktree branched from `origin/main`, unless you ask it to work in the directory itself.
+- The new session is named after its task, followed by the repository in parentheses, such as "Fix failing reset test (sandbar)". Outside a repository, the VM's name takes its place. Ask for a specific name to use that instead.
 - The new session starts in the same permission mode as the session that asked for it.
 - Remote Control must be on by default. If it is off, the skill starts nothing and tells you how to turn it on.
 

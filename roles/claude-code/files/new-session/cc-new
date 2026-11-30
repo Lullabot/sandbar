@@ -4,11 +4,17 @@
 # cloud sessions, so this is how a new local session is opened from an
 # existing one.
 #
-# Usage: cc-new [--here] [--name NAME] DIR [PROMPT...]
+# Usage: cc-new [--here] [--title WORDS | --name NAME] DIR [PROMPT...]
 #   DIR        directory to work in (~ is expanded)
 #   PROMPT     optional first message for the new session
-#   --name     session name shown in the app (default: <dir>-<HHMM>)
+#   --title    a few words describing the task; shown as "WORDS (<where>)"
+#   --name     the exact session name to show, used as given
 #   --here     work in DIR itself instead of a fresh git worktree
+#
+# <where> is the repository's name inside a git checkout, otherwise this
+# machine's hostname (a sandbar VM's instance name). Without --title or
+# --name, the first few words of PROMPT stand in for the title; without a
+# prompt either, the name is "<dir>-<HHMM> (<where>)".
 #
 # Permission mode: CC_NEW_PERMISSION_MODE if set; otherwise the calling
 # session's current mode, read from its transcript; otherwise "default".
@@ -24,13 +30,14 @@
 # this script never sees, and the caller's PATH may lack ~/.local/bin.
 set -euo pipefail
 
-usage() { sed -n '7,12p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '7,18p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
-here=0 name=
+here=0 name= title=
 while [ $# -gt 0 ]; do
   case $1 in
     --here) here=1; shift ;;
     --name) name=${2:?--name needs a value}; shift 2 ;;
+    --title) title=${2:?--title needs a value}; shift 2 ;;
     -h|--help) usage ;;
     --) shift; break ;;
     -*) echo "cc-new: unknown option $1" >&2; usage ;;
@@ -78,11 +85,33 @@ fi
 dir=${1/#\~/$HOME}; shift
 cd "$dir" || { echo "cc-new: no such directory: $dir" >&2; exit 1; }
 
-# Session names double as worktree/branch names, so keep them git-safe.
+# The session name is display text: keep spaces and punctuation, drop only
+# control characters (a newline would break the app's session list).
+oneline() { printf '%s' "$1" | tr -s '[:cntrl:][:space:]' ' ' | sed 's/^ *//; s/ *$//'; }
+# Worktree and branch names must be git-safe, so they get a slug of their own.
+slug() { printf '%s' "$1" | tr -cs 'A-Za-z0-9._-' '-' | sed 's/^-*//' | cut -c1-48 | sed 's/-*$//'; }
+
+in_git=0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 && in_git=1
+
 if [ -z "$name" ]; then
-  name="$(basename "$PWD")-$(date +%H%M)"
+  if [ "$in_git" = 1 ]; then
+    where=$(basename "$(git rev-parse --show-toplevel)")
+  else
+    where=$(hostname 2>/dev/null || uname -n)
+  fi
+  title=$(oneline "$title")
+  if [ -z "$title" ] && [ $# -gt 0 ]; then
+    title=$(oneline "$*" | cut -d' ' -f1-5)
+  fi
+  [ -n "$title" ] || title="$(basename "$PWD")-$(date +%H%M)"
+  name="$title ($where)"
+  worktree=$(slug "$title")
+else
+  worktree=$(slug "$name")
 fi
-name=$(printf '%s' "$name" | tr -cs 'A-Za-z0-9._-' '-' | sed 's/^-*//; s/-*$//')
+name=$(oneline "$name")
+[ -n "$worktree" ] || worktree="session-$(date +%H%M)"
 
 # The caller's transcript records its permission mode on every turn, so the
 # last entry is the mode it is in now (including a mid-session switch).
@@ -99,8 +128,12 @@ mode=${CC_NEW_PERMISSION_MODE:-$(caller_mode)}
 mode=${mode:-default}
 
 args=(--bg -n "$name" --permission-mode "$mode")
-if [ "$here" = 0 ] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  args+=(-w "$name")
+if [ "$here" = 0 ] && [ "$in_git" = 1 ]; then
+  # Two sessions given the same title must not share a worktree.
+  if [ -e "$(git rev-parse --show-toplevel)/.claude/worktrees/$worktree" ]; then
+    worktree="$worktree-$(date +%H%M%S)"
+  fi
+  args+=(-w "$worktree")
 fi
 [ $# -gt 0 ] && args+=("$*")
 
