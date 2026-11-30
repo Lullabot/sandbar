@@ -1891,7 +1891,7 @@ runs on every pull request. A contributor changing docs should run it
 locally before pushing.</p>
 <h2 id="ci">CI</h2>
 <p><code>.github/workflows/test.yml</code> triggers on <code>pull_request</code> (including release PRs),
-on <code>workflow_dispatch</code>, and on a weekly schedule. Main pushes run release
+on <code>merge_group</code> (the merge queue), on <code>workflow_dispatch</code>, and on a weekly schedule. Main pushes run release
 automation without repeating the test suite; see <a href="../releases/#release-ci">Release CI</a>.
 A plain feature-branch push runs
 <strong>no</strong> CI by itself — only once a pull request exists, or via an explicit
