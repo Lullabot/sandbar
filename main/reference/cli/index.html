@@ -2451,7 +2451,13 @@ not a prompt.</p>
 <td><code>--clone-token</code></td>
 <td>string</td>
 <td><em>(empty)</em></td>
-<td>GitHub or GitLab token for <code>--clone-url</code>. Optional; see <a href="#-clone-token-is-a-credential">credential handling</a> below.</td>
+<td>GitHub or GitLab token for <code>--clone-url</code>. Optional. The value is visible in this host's process list; prefer <code>--clone-token-file</code>. See <a href="#-clone-token-is-a-credential">credential handling</a> below.</td>
+</tr>
+<tr>
+<td><code>--clone-token-file</code></td>
+<td>path</td>
+<td><em>(empty)</em></td>
+<td>Read the token from this file, or from stdin when the path is <code>-</code>. The file must not be readable by group or other (<code>chmod 600</code>) and must be a regular file. One trailing newline is removed. Cannot be combined with <code>--clone-token</code>. See <a href="#-clone-token-is-a-credential">credential handling</a> below.</td>
 </tr>
 <tr>
 <td><code>--clone-forge</code></td>
@@ -2639,12 +2645,18 @@ different timezone — still lands in the right zone. It is deliberately not par
 of the base image's version stamp, so changing timezone does not force a base
 rebuild.</p>
 <h3 id="-clone-token-is-a-credential"><code>--clone-token</code> is a credential</h3>
+<p><code>--clone-token</code> puts the token in the command line of the <code>sandbar</code> process on
+your workstation. Other local users can read it with <code>ps</code> or from
+<code>/proc/&lt;pid&gt;/cmdline</code> for as long as the command runs, which includes the whole
+build. Use <code>--clone-token-file</code> instead. It reads the token from a file that only
+you can read, or from stdin when the path is <code>-</code>, so the token never appears in
+a process listing. The same applies to <code>sandbar reset</code>.</p>
 <p><code>--clone-token</code> (and the rest of the create-time variables) is never placed on
 a command line inside the guest. <code>sandbar</code> streams the rendered Ansible
 extra-vars — including the token, when set — over stdin into <code>/dev/shm</code>
 (tmpfs) inside the VM, writes it with mode <code>0600</code>, and removes it in an <code>EXIT</code>
 trap once the provisioning run for that phase finishes. It never touches the
-VM's persistent disk and never appears in a process listing.</p>
+VM's persistent disk and never appears in a process listing inside the guest.</p>
 <h3 id="-rebuild-vs-recreate"><code>--rebuild</code> vs <code>--recreate</code></h3>
 <p>These sound similar and do different things to different objects:</p>
 <ul>
@@ -2691,18 +2703,22 @@ anywhere in the underlying role's defaults, it does not apply to anything
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Clone a private repo into the VM at create time.</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>myproj<span class="w"> </span>--clone-url<span class="w"> </span>https://github.com/org/repo.git<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--clone-token<span class="w"> </span><span class="s2">"</span><span class="nv">$GITHUB_TOKEN</span><span class="s2">"</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span>--clone-token-file<span class="w"> </span>~/.config/sandbar/github.token
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># Clone from a self-hosted GitLab instance (explicit forge selection required).</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>tools<span class="w"> </span>--clone-url<span class="w"> </span>https://git.example.internal/platform/tools/app.git<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--clone-forge<span class="w"> </span>gitlab<span class="w"> </span>--clone-token<span class="w"> </span><span class="s2">"</span><span class="nv">$GITLAB_TOKEN</span><span class="s2">"</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># The same, reading the token from stdin (for example from a password manager).</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>op<span class="w"> </span><span class="nb">read</span><span class="w"> </span>op://Private/github/token<span class="w"> </span><span class="p">|</span><span class="w"> </span>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>myproj<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--clone-url<span class="w"> </span>https://github.com/org/repo.git<span class="w"> </span>--clone-token-file<span class="w"> </span>-
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># Non-default resources, explicit identity.</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>big<span class="w"> </span>--cpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--memory<span class="w"> </span>16GiB<span class="w"> </span>--disk<span class="w"> </span>200GiB<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--git-name<span class="w"> </span><span class="s2">"Jane Dev"</span><span class="w"> </span>--git-email<span class="w"> </span>jane@example.com
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># Clone from a self-hosted GitLab instance (explicit forge selection required).</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>tools<span class="w"> </span>--clone-url<span class="w"> </span>https://git.example.internal/platform/tools/app.git<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--clone-forge<span class="w"> </span>gitlab<span class="w"> </span>--clone-token-file<span class="w"> </span>~/.config/sandbar/gitlab.token
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Create on a specific connection profile (see Connection Profiles).</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--profile<span class="w"> </span>work
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Non-default resources, explicit identity.</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>big<span class="w"> </span>--cpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--memory<span class="w"> </span>16GiB<span class="w"> </span>--disk<span class="w"> </span>200GiB<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span>--git-name<span class="w"> </span><span class="s2">"Jane Dev"</span><span class="w"> </span>--git-email<span class="w"> </span>jane@example.com
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="c1"># Create on a specific connection profile (see Connection Profiles).</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--profile<span class="w"> </span>work
 </code></pre></div>
 <h3 id="verified-help-output">Verified <code>--help</code> output</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ sandbar create --help
@@ -2727,53 +2743,55 @@ anywhere in the underlying role's defaults, it does not apply to anything
 <a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>  -clone-forge string
 <a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    Git service: auto detects github.com and gitlab.com; choose gitlab for self-hosted GitLab (default "auto")
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>  -clone-token string
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab; never placed on guest argv)
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>  -clone-url string
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>        HTTPS repo to clone into the VM (optional)
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>  -cpus string
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>        vCPUs (default "2")
-<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>  -disk string
-<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>        Disk size, e.g. 100GiB (default "100GiB")
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>  -docker-proxy-host string
-<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>        Docker registry pull-through proxy host (optional)
-<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>  -domain string
-<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>        Domain suffix (default "lan")
-<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>  -git-email git config user.email
-<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>        git user.email (default: host git config user.email)
-<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>  -git-name git config user.name
-<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>        git user.name (default: host git config user.name)
-<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>  -hostname string
-<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>        VM hostname (default: same as --name)
-<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>  -locale string
-<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>        System locale (default "en_US.UTF-8")
-<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>  -memory string
-<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>        RAM, e.g. 8GiB (default "8GiB")
-<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>  -name string
-<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>        VM name (default "claude")
-<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>  -profile string
-<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>        Connection profile to create on (default: the last-used profile, else "local")
-<a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>  -rebuild
-<a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a>        Destroy the base image and rebuild it from scratch before creating (a stale base is otherwise converged in place)
-<a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>  -recreate
-<a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>        Delete and re-clone the named instance if it is sand-managed. The older spelling of 'sandbar reset NAME', which does the same thing and can also preserve agent settings, the project, selected paths, or the whole home directory
-<a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>  -timezone string
-<a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>        IANA timezone for the guest, e.g. America/Toronto (default: the timezone this host is in)
-<a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>  -user string
-<a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a>        Primary VM user
-<a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>  -with-claude
-<a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>        Install Claude Code when creating this VM (default: last submitted selection)
-<a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a>  -with-codex
-<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a>        Install OpenAI Codex when creating this VM (default: last submitted selection)
-<a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>  -with-ddev
-<a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>        Deprecated and ignored: this tool is always part of the base image (default true)
-<a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>  -with-go
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab); visible to other local users in the process list, so prefer --clone-token-file
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>  -clone-token-file PATH
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>        Read the clone token from PATH (mode 0600; - reads stdin) so it stays out of this process's argv; cannot be combined with --clone-token
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>  -clone-url string
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>        HTTPS repo to clone into the VM (optional)
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>  -cpus string
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>        vCPUs (default "2")
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>  -disk string
+<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>        Disk size, e.g. 100GiB (default "100GiB")
+<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>  -docker-proxy-host string
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a>        Docker registry pull-through proxy host (optional)
+<a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a>  -domain string
+<a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a>        Domain suffix (default "lan")
+<a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a>  -git-email git config user.email
+<a id="__codelineno-2-37" name="__codelineno-2-37" href="#__codelineno-2-37"></a>        git user.email (default: host git config user.email)
+<a id="__codelineno-2-38" name="__codelineno-2-38" href="#__codelineno-2-38"></a>  -git-name git config user.name
+<a id="__codelineno-2-39" name="__codelineno-2-39" href="#__codelineno-2-39"></a>        git user.name (default: host git config user.name)
+<a id="__codelineno-2-40" name="__codelineno-2-40" href="#__codelineno-2-40"></a>  -hostname string
+<a id="__codelineno-2-41" name="__codelineno-2-41" href="#__codelineno-2-41"></a>        VM hostname (default: same as --name)
+<a id="__codelineno-2-42" name="__codelineno-2-42" href="#__codelineno-2-42"></a>  -locale string
+<a id="__codelineno-2-43" name="__codelineno-2-43" href="#__codelineno-2-43"></a>        System locale (default "en_US.UTF-8")
+<a id="__codelineno-2-44" name="__codelineno-2-44" href="#__codelineno-2-44"></a>  -memory string
+<a id="__codelineno-2-45" name="__codelineno-2-45" href="#__codelineno-2-45"></a>        RAM, e.g. 8GiB (default "8GiB")
+<a id="__codelineno-2-46" name="__codelineno-2-46" href="#__codelineno-2-46"></a>  -name string
+<a id="__codelineno-2-47" name="__codelineno-2-47" href="#__codelineno-2-47"></a>        VM name (default "claude")
+<a id="__codelineno-2-48" name="__codelineno-2-48" href="#__codelineno-2-48"></a>  -profile string
+<a id="__codelineno-2-49" name="__codelineno-2-49" href="#__codelineno-2-49"></a>        Connection profile to create on (default: the last-used profile, else "local")
+<a id="__codelineno-2-50" name="__codelineno-2-50" href="#__codelineno-2-50"></a>  -rebuild
+<a id="__codelineno-2-51" name="__codelineno-2-51" href="#__codelineno-2-51"></a>        Destroy the base image and rebuild it from scratch before creating (a stale base is otherwise converged in place)
+<a id="__codelineno-2-52" name="__codelineno-2-52" href="#__codelineno-2-52"></a>  -recreate
+<a id="__codelineno-2-53" name="__codelineno-2-53" href="#__codelineno-2-53"></a>        Delete and re-clone the named instance if it is sand-managed. The older spelling of 'sandbar reset NAME', which does the same thing and can also preserve agent settings, the project, selected paths, or the whole home directory
+<a id="__codelineno-2-54" name="__codelineno-2-54" href="#__codelineno-2-54"></a>  -timezone string
+<a id="__codelineno-2-55" name="__codelineno-2-55" href="#__codelineno-2-55"></a>        IANA timezone for the guest, e.g. America/Toronto (default: the timezone this host is in)
+<a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a>  -user string
+<a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>        Primary VM user
+<a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a>  -with-claude
+<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a>        Install Claude Code when creating this VM (default: last submitted selection)
+<a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a>  -with-codex
+<a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>        Install OpenAI Codex when creating this VM (default: last submitted selection)
+<a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a>  -with-ddev
 <a id="__codelineno-2-63" name="__codelineno-2-63" href="#__codelineno-2-63"></a>        Deprecated and ignored: this tool is always part of the base image (default true)
-<a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>  -with-java
+<a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a>  -with-go
 <a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>        Deprecated and ignored: this tool is always part of the base image (default true)
-<a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>  -with-opencode
-<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>        Install OpenCode when creating this VM (default: last submitted selection)
-<a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>  -with-pi
-<a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>        Install Pi when creating this VM (default: last submitted selection)
+<a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a>  -with-java
+<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a>        Deprecated and ignored: this tool is always part of the base image (default true)
+<a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a>  -with-opencode
+<a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a>        Install OpenCode when creating this VM (default: last submitted selection)
+<a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a>  -with-pi
+<a id="__codelineno-2-71" name="__codelineno-2-71" href="#__codelineno-2-71"></a>        Install Pi when creating this VM (default: last submitted selection)
 </code></pre></div>
 <p>(<code>--user</code> has no printed default because it is resolved to the host username
 <em>after</em> flags are parsed, not at registration time — see the flags table
@@ -3036,7 +3054,13 @@ before creating a VM.</p>
 <td><code>--clone-token</code></td>
 <td>string</td>
 <td><em>(empty)</em></td>
-<td>GitHub or GitLab token for this VM's recorded repo. Blank reuses the saved global GitHub or matching scoped GitLab token. An explicit token replaces the saved token after success. A restored checkout skips cloning.</td>
+<td>GitHub or GitLab token for this VM's recorded repo. Blank reuses the saved global GitHub or matching scoped GitLab token. An explicit token replaces the saved token after success. A restored checkout skips cloning. The value is visible in this host's process list; prefer <code>--clone-token-file</code>.</td>
+</tr>
+<tr>
+<td><code>--clone-token-file</code></td>
+<td>path</td>
+<td><em>(empty)</em></td>
+<td>Read the token from this file, or from stdin when the path is <code>-</code>. Same checks as on <code>sandbar create</code>. Cannot be combined with <code>--clone-token</code>.</td>
 </tr>
 <tr>
 <td><code>--from-backup</code></td>
@@ -3106,65 +3130,69 @@ rotated later without a rebuild. See <a href="../../using-sandbar/secrets/#githu
 <a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>work on a different repo, create another VM with 'sandbar create'.
 <a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>A blank --clone-token reuses the saved GitHub or scoped GitLab token for cloning.
 <a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>An explicit token replaces the saved token after a successful reset.
-<a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>
-<a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>A reset that loses its SSH connection (a locked SSH agent, a dropped network)
-<a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a>waits up to two hours for it to come back, then finishes on its own.
-<a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>
-<a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a>If a reset fails after the VM was deleted, the error names a directory holding
-<a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a>your backup. Finish the job with:
-<a id="__codelineno-6-41" name="__codelineno-6-41" href="#__codelineno-6-41"></a>
-<a id="__codelineno-6-42" name="__codelineno-6-42" href="#__codelineno-6-42"></a>  sandbar reset NAME --from-backup DIR
+<a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>Prefer --clone-token-file PATH (or - for stdin) to --clone-token: a value on the
+<a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>command line is visible to other local users in the process listing.
+<a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a>
+<a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>A reset that loses its SSH connection (a locked SSH agent, a dropped network)
+<a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a>waits up to two hours for it to come back, then finishes on its own.
+<a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a>
+<a id="__codelineno-6-41" name="__codelineno-6-41" href="#__codelineno-6-41"></a>If a reset fails after the VM was deleted, the error names a directory holding
+<a id="__codelineno-6-42" name="__codelineno-6-42" href="#__codelineno-6-42"></a>your backup. Finish the job with:
 <a id="__codelineno-6-43" name="__codelineno-6-43" href="#__codelineno-6-43"></a>
-<a id="__codelineno-6-44" name="__codelineno-6-44" href="#__codelineno-6-44"></a>That rebuilds NAME on the connection profile and with the settings the failed
-<a id="__codelineno-6-45" name="__codelineno-6-45" href="#__codelineno-6-45"></a>reset recorded, restores the backup in the usual order, and removes DIR once
-<a id="__codelineno-6-46" name="__codelineno-6-46" href="#__codelineno-6-46"></a>everything is back. The half-built VM a failed reset leaves behind is replaced;
-<a id="__codelineno-6-47" name="__codelineno-6-47" href="#__codelineno-6-47"></a>any other VM of that name is refused.
-<a id="__codelineno-6-48" name="__codelineno-6-48" href="#__codelineno-6-48"></a>
-<a id="__codelineno-6-49" name="__codelineno-6-49" href="#__codelineno-6-49"></a>Examples:
-<a id="__codelineno-6-50" name="__codelineno-6-50" href="#__codelineno-6-50"></a>  sandbar reset web                                  # clean rebuild, same settings
-<a id="__codelineno-6-51" name="__codelineno-6-51" href="#__codelineno-6-51"></a>  sandbar reset web --preserve-agents                # keep coding-agent state
-<a id="__codelineno-6-52" name="__codelineno-6-52" href="#__codelineno-6-52"></a>  sandbar reset web --preserve-agents --preserve-project
-<a id="__codelineno-6-53" name="__codelineno-6-53" href="#__codelineno-6-53"></a>  sandbar reset web --preserve ~/src/app --preserve ~/scratch/spike
-<a id="__codelineno-6-54" name="__codelineno-6-54" href="#__codelineno-6-54"></a>  sandbar reset web --preserve-home                  # keep everything, rebuild the OS
-<a id="__codelineno-6-55" name="__codelineno-6-55" href="#__codelineno-6-55"></a>  sandbar reset web --cpus 8 --memory 16GiB          # rebuild bigger
-<a id="__codelineno-6-56" name="__codelineno-6-56" href="#__codelineno-6-56"></a>
-<a id="__codelineno-6-57" name="__codelineno-6-57" href="#__codelineno-6-57"></a>Flags:
-<a id="__codelineno-6-58" name="__codelineno-6-58" href="#__codelineno-6-58"></a>  -clone-token string
-<a id="__codelineno-6-59" name="__codelineno-6-59" href="#__codelineno-6-59"></a>        Token for this VM's recorded repo (GitHub or GitLab); blank reuses its saved token
-<a id="__codelineno-6-60" name="__codelineno-6-60" href="#__codelineno-6-60"></a>  -cpus string
-<a id="__codelineno-6-61" name="__codelineno-6-61" href="#__codelineno-6-61"></a>        vCPUs (default: whatever this VM has)
-<a id="__codelineno-6-62" name="__codelineno-6-62" href="#__codelineno-6-62"></a>  -disk string
-<a id="__codelineno-6-63" name="__codelineno-6-63" href="#__codelineno-6-63"></a>        Disk size, e.g. 100GiB (default: whatever this VM has; a clone's disk can grow but never shrink)
-<a id="__codelineno-6-64" name="__codelineno-6-64" href="#__codelineno-6-64"></a>  -docker-proxy-host string
-<a id="__codelineno-6-65" name="__codelineno-6-65" href="#__codelineno-6-65"></a>        Docker registry pull-through proxy host (default: whatever this VM has)
-<a id="__codelineno-6-66" name="__codelineno-6-66" href="#__codelineno-6-66"></a>  -domain string
-<a id="__codelineno-6-67" name="__codelineno-6-67" href="#__codelineno-6-67"></a>        Domain suffix (default: whatever this VM has)
-<a id="__codelineno-6-68" name="__codelineno-6-68" href="#__codelineno-6-68"></a>  -from-backup DIR
-<a id="__codelineno-6-69" name="__codelineno-6-69" href="#__codelineno-6-69"></a>        Finish a reset that failed after deleting the VM: rebuild NAME and restore the backup in DIR (the path the failure named)
-<a id="__codelineno-6-70" name="__codelineno-6-70" href="#__codelineno-6-70"></a>  -git-email string
-<a id="__codelineno-6-71" name="__codelineno-6-71" href="#__codelineno-6-71"></a>        git user.email written into the VM (default: whatever this VM has)
-<a id="__codelineno-6-72" name="__codelineno-6-72" href="#__codelineno-6-72"></a>  -git-name string
-<a id="__codelineno-6-73" name="__codelineno-6-73" href="#__codelineno-6-73"></a>        git user.name written into the VM (default: whatever this VM has)
-<a id="__codelineno-6-74" name="__codelineno-6-74" href="#__codelineno-6-74"></a>  -hostname string
-<a id="__codelineno-6-75" name="__codelineno-6-75" href="#__codelineno-6-75"></a>        VM hostname (default: whatever this VM has)
-<a id="__codelineno-6-76" name="__codelineno-6-76" href="#__codelineno-6-76"></a>  -locale string
-<a id="__codelineno-6-77" name="__codelineno-6-77" href="#__codelineno-6-77"></a>        System locale (default: whatever this VM has)
-<a id="__codelineno-6-78" name="__codelineno-6-78" href="#__codelineno-6-78"></a>  -memory string
-<a id="__codelineno-6-79" name="__codelineno-6-79" href="#__codelineno-6-79"></a>        RAM, e.g. 8GiB (default: whatever this VM has)
-<a id="__codelineno-6-80" name="__codelineno-6-80" href="#__codelineno-6-80"></a>  -preserve PATH
-<a id="__codelineno-6-81" name="__codelineno-6-81" href="#__codelineno-6-81"></a>        Keep one more directory PATH inside the guest home (repeatable); run 'sandbar land NAME' to list this VM's checkouts
-<a id="__codelineno-6-82" name="__codelineno-6-82" href="#__codelineno-6-82"></a>  -preserve-agents
-<a id="__codelineno-6-83" name="__codelineno-6-83" href="#__codelineno-6-83"></a>        Keep settings and files for Claude Code, Codex, OpenCode, and Pi across the rebuild
-<a id="__codelineno-6-84" name="__codelineno-6-84" href="#__codelineno-6-84"></a>  -preserve-home
-<a id="__codelineno-6-85" name="__codelineno-6-85" href="#__codelineno-6-85"></a>        Keep the ENTIRE guest home directory across the rebuild (implies the other --preserve-* flags)
-<a id="__codelineno-6-86" name="__codelineno-6-86" href="#__codelineno-6-86"></a>  -preserve-project
-<a id="__codelineno-6-87" name="__codelineno-6-87" href="#__codelineno-6-87"></a>        Keep the cloned project's per-org directory (checkout + .env) across the rebuild
-<a id="__codelineno-6-88" name="__codelineno-6-88" href="#__codelineno-6-88"></a>  -profile string
-<a id="__codelineno-6-89" name="__codelineno-6-89" href="#__codelineno-6-89"></a>        Connection profile NAME lives on (only needed when NAME exists under more than one enabled profile)
-<a id="__codelineno-6-90" name="__codelineno-6-90" href="#__codelineno-6-90"></a>  -timezone string
-<a id="__codelineno-6-91" name="__codelineno-6-91" href="#__codelineno-6-91"></a>        IANA timezone for the guest (default: whatever this VM has)
-<a id="__codelineno-6-92" name="__codelineno-6-92" href="#__codelineno-6-92"></a>  -user string
-<a id="__codelineno-6-93" name="__codelineno-6-93" href="#__codelineno-6-93"></a>        Primary VM user (default: whatever this VM has)
+<a id="__codelineno-6-44" name="__codelineno-6-44" href="#__codelineno-6-44"></a>  sandbar reset NAME --from-backup DIR
+<a id="__codelineno-6-45" name="__codelineno-6-45" href="#__codelineno-6-45"></a>
+<a id="__codelineno-6-46" name="__codelineno-6-46" href="#__codelineno-6-46"></a>That rebuilds NAME on the connection profile and with the settings the failed
+<a id="__codelineno-6-47" name="__codelineno-6-47" href="#__codelineno-6-47"></a>reset recorded, restores the backup in the usual order, and removes DIR once
+<a id="__codelineno-6-48" name="__codelineno-6-48" href="#__codelineno-6-48"></a>everything is back. The half-built VM a failed reset leaves behind is replaced;
+<a id="__codelineno-6-49" name="__codelineno-6-49" href="#__codelineno-6-49"></a>any other VM of that name is refused.
+<a id="__codelineno-6-50" name="__codelineno-6-50" href="#__codelineno-6-50"></a>
+<a id="__codelineno-6-51" name="__codelineno-6-51" href="#__codelineno-6-51"></a>Examples:
+<a id="__codelineno-6-52" name="__codelineno-6-52" href="#__codelineno-6-52"></a>  sandbar reset web                                  # clean rebuild, same settings
+<a id="__codelineno-6-53" name="__codelineno-6-53" href="#__codelineno-6-53"></a>  sandbar reset web --preserve-agents                # keep coding-agent state
+<a id="__codelineno-6-54" name="__codelineno-6-54" href="#__codelineno-6-54"></a>  sandbar reset web --preserve-agents --preserve-project
+<a id="__codelineno-6-55" name="__codelineno-6-55" href="#__codelineno-6-55"></a>  sandbar reset web --preserve ~/src/app --preserve ~/scratch/spike
+<a id="__codelineno-6-56" name="__codelineno-6-56" href="#__codelineno-6-56"></a>  sandbar reset web --preserve-home                  # keep everything, rebuild the OS
+<a id="__codelineno-6-57" name="__codelineno-6-57" href="#__codelineno-6-57"></a>  sandbar reset web --cpus 8 --memory 16GiB          # rebuild bigger
+<a id="__codelineno-6-58" name="__codelineno-6-58" href="#__codelineno-6-58"></a>
+<a id="__codelineno-6-59" name="__codelineno-6-59" href="#__codelineno-6-59"></a>Flags:
+<a id="__codelineno-6-60" name="__codelineno-6-60" href="#__codelineno-6-60"></a>  -clone-token string
+<a id="__codelineno-6-61" name="__codelineno-6-61" href="#__codelineno-6-61"></a>        Token for this VM's recorded repo (GitHub or GitLab); blank reuses its saved token
+<a id="__codelineno-6-62" name="__codelineno-6-62" href="#__codelineno-6-62"></a>  -clone-token-file PATH
+<a id="__codelineno-6-63" name="__codelineno-6-63" href="#__codelineno-6-63"></a>        Read the clone token from PATH (mode 0600; - reads stdin) so it stays out of this process's argv; cannot be combined with --clone-token
+<a id="__codelineno-6-64" name="__codelineno-6-64" href="#__codelineno-6-64"></a>  -cpus string
+<a id="__codelineno-6-65" name="__codelineno-6-65" href="#__codelineno-6-65"></a>        vCPUs (default: whatever this VM has)
+<a id="__codelineno-6-66" name="__codelineno-6-66" href="#__codelineno-6-66"></a>  -disk string
+<a id="__codelineno-6-67" name="__codelineno-6-67" href="#__codelineno-6-67"></a>        Disk size, e.g. 100GiB (default: whatever this VM has; a clone's disk can grow but never shrink)
+<a id="__codelineno-6-68" name="__codelineno-6-68" href="#__codelineno-6-68"></a>  -docker-proxy-host string
+<a id="__codelineno-6-69" name="__codelineno-6-69" href="#__codelineno-6-69"></a>        Docker registry pull-through proxy host (default: whatever this VM has)
+<a id="__codelineno-6-70" name="__codelineno-6-70" href="#__codelineno-6-70"></a>  -domain string
+<a id="__codelineno-6-71" name="__codelineno-6-71" href="#__codelineno-6-71"></a>        Domain suffix (default: whatever this VM has)
+<a id="__codelineno-6-72" name="__codelineno-6-72" href="#__codelineno-6-72"></a>  -from-backup DIR
+<a id="__codelineno-6-73" name="__codelineno-6-73" href="#__codelineno-6-73"></a>        Finish a reset that failed after deleting the VM: rebuild NAME and restore the backup in DIR (the path the failure named)
+<a id="__codelineno-6-74" name="__codelineno-6-74" href="#__codelineno-6-74"></a>  -git-email string
+<a id="__codelineno-6-75" name="__codelineno-6-75" href="#__codelineno-6-75"></a>        git user.email written into the VM (default: whatever this VM has)
+<a id="__codelineno-6-76" name="__codelineno-6-76" href="#__codelineno-6-76"></a>  -git-name string
+<a id="__codelineno-6-77" name="__codelineno-6-77" href="#__codelineno-6-77"></a>        git user.name written into the VM (default: whatever this VM has)
+<a id="__codelineno-6-78" name="__codelineno-6-78" href="#__codelineno-6-78"></a>  -hostname string
+<a id="__codelineno-6-79" name="__codelineno-6-79" href="#__codelineno-6-79"></a>        VM hostname (default: whatever this VM has)
+<a id="__codelineno-6-80" name="__codelineno-6-80" href="#__codelineno-6-80"></a>  -locale string
+<a id="__codelineno-6-81" name="__codelineno-6-81" href="#__codelineno-6-81"></a>        System locale (default: whatever this VM has)
+<a id="__codelineno-6-82" name="__codelineno-6-82" href="#__codelineno-6-82"></a>  -memory string
+<a id="__codelineno-6-83" name="__codelineno-6-83" href="#__codelineno-6-83"></a>        RAM, e.g. 8GiB (default: whatever this VM has)
+<a id="__codelineno-6-84" name="__codelineno-6-84" href="#__codelineno-6-84"></a>  -preserve PATH
+<a id="__codelineno-6-85" name="__codelineno-6-85" href="#__codelineno-6-85"></a>        Keep one more directory PATH inside the guest home (repeatable); run 'sandbar land NAME' to list this VM's checkouts
+<a id="__codelineno-6-86" name="__codelineno-6-86" href="#__codelineno-6-86"></a>  -preserve-agents
+<a id="__codelineno-6-87" name="__codelineno-6-87" href="#__codelineno-6-87"></a>        Keep settings and files for Claude Code, Codex, OpenCode, and Pi across the rebuild
+<a id="__codelineno-6-88" name="__codelineno-6-88" href="#__codelineno-6-88"></a>  -preserve-home
+<a id="__codelineno-6-89" name="__codelineno-6-89" href="#__codelineno-6-89"></a>        Keep the ENTIRE guest home directory across the rebuild (implies the other --preserve-* flags)
+<a id="__codelineno-6-90" name="__codelineno-6-90" href="#__codelineno-6-90"></a>  -preserve-project
+<a id="__codelineno-6-91" name="__codelineno-6-91" href="#__codelineno-6-91"></a>        Keep the cloned project's per-org directory (checkout + .env) across the rebuild
+<a id="__codelineno-6-92" name="__codelineno-6-92" href="#__codelineno-6-92"></a>  -profile string
+<a id="__codelineno-6-93" name="__codelineno-6-93" href="#__codelineno-6-93"></a>        Connection profile NAME lives on (only needed when NAME exists under more than one enabled profile)
+<a id="__codelineno-6-94" name="__codelineno-6-94" href="#__codelineno-6-94"></a>  -timezone string
+<a id="__codelineno-6-95" name="__codelineno-6-95" href="#__codelineno-6-95"></a>        IANA timezone for the guest (default: whatever this VM has)
+<a id="__codelineno-6-96" name="__codelineno-6-96" href="#__codelineno-6-96"></a>  -user string
+<a id="__codelineno-6-97" name="__codelineno-6-97" href="#__codelineno-6-97"></a>        Primary VM user (default: whatever this VM has)
 </code></pre></div>
 <h2 id="sandbar-updates-name"><code>sandbar updates NAME</code></h2>
 <p>Inspect the VM's base and setup revisions separately, including VMs created

@@ -1825,10 +1825,13 @@ delete and rebuild the VM rather than trust it after the fact.</p>
   Selecting them installs the CLI, without importing host authentication.
   Claude's session hooks remain Claude-specific; the image-only clipboard
   integration is shared by all four agents.</li>
-<li><strong>Credentials never touch argv.</strong> A <code>--clone-token</code> and every secret value
-  are streamed into the guest over stdin into tmpfs and removed via an exit
-  trap — never passed as a command-line argument — so they cannot appear in
-  a host or guest process listing.</li>
+<li><strong>Credentials never touch argv inside the guest.</strong> A clone token and every
+  secret value are streamed into the guest over stdin into tmpfs and removed
+  via an exit trap, so they cannot appear in a guest process listing. On your
+  workstation, <code>--clone-token VALUE</code> is part of the <code>sandbar</code> process's command
+  line, which other local users can read with <code>ps</code> for the length of the build.
+  Pass the token with <code>--clone-token-file</code> (a file only you can read, or <code>-</code>
+  for stdin) to keep it out of the host process listing.</li>
 <li><strong>Host-side secrets are stored unencrypted at <code>0600</code>.</strong> See
   <a href="../../reference/files-and-state/">Files and State</a> for the path and what deleting it
   costs. Treat that file as sensitive: anyone who can read your user
