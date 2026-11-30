@@ -1062,6 +1062,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-base-template-is-shared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The base template is shared
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-separate-pool-for-automated-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1876,6 +1887,17 @@
     <span class="md-ellipsis">
       
         How sandbar configures a VM's disk
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-base-template-is-shared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The base template is shared
       
     </span>
   </a>
@@ -2828,6 +2850,15 @@ committed and pushed to a remote repository.</p>
 <p>Existing VMs keep the disk settings they were created with. To apply these
 settings, rebuild the base template with <code>sandbar create --rebuild</code>, then reset
 or recreate the VM from it.</p>
+<h2 id="the-base-template-is-shared">The base template is shared</h2>
+<p>The base template belongs to the pool, not to one workstation. <code>sandbar</code> records the version it built the template from in the template's <em>Notes</em> field (<code>description</code> in the API), inside a block marked <code>sandbar:begin</code> and <code>sandbar:end</code>. Text you write in <em>Notes</em> stays as it is. <code>sandbar</code> does not add the <code>sandbar</code> tag, so the template never appears on the board.</p>
+<p>Every workstation that uses the pool reads that version on <code>sandbar create</code> and <code>sandbar reset</code>. It rebuilds the template only when the recorded version differs from the one it would build now, or when you pass <code>--rebuild</code>. Deleting the local state directory, or creating a VM from a second workstation, does not rebuild a current template.</p>
+<p>A template with no recorded version, such as one built by an older <code>sandbar</code>, is handled like this:</p>
+<ul>
+<li>If this workstation has a matching local stamp, <code>sandbar</code> copies the version into the template's <em>Notes</em>. The <code>SandbarProv</code> role from <a href="#step-2-create-the-minimum-privilege-role">Step 2</a> already allows this through <code>VM.Config.Options</code>.</li>
+<li>If this workstation has a local stamp that differs from the current version, <code>sandbar</code> rebuilds the template.</li>
+<li>If nothing records the version, <code>sandbar</code> uses the template as it is and prints that its version is unknown. VMs cloned from it have no recorded base version either. Run <code>sandbar create --rebuild</code> to refresh the template and record its version.</li>
+</ul>
 <h2 id="a-separate-pool-for-automated-tests">A separate pool for automated tests</h2>
 <p>If you run <code>sandbar</code>'s opt-in end-to-end test suite (or otherwise want a throwaway
 pool that can never touch your day-to-day VMs), set up a <strong>second</strong> pool and
