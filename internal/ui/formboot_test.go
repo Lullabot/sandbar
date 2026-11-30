@@ -49,8 +49,8 @@ func TestFormStartAtBootSelector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := cfg.StartAtBoot(); got != vm.StartAtBootAlways {
-		t.Fatalf("default mode = %q, want always", got)
+	if got := cfg.StartAtBoot(); got != vm.StartAtBootIfRunning {
+		t.Fatalf("default mode = %q, want if-running", got)
 	}
 
 	// Reached by walking the ring from Disk, it is the very next stop.
@@ -62,7 +62,7 @@ func TestFormStartAtBootSelector(t *testing.T) {
 	view := ansi.Strip(m.formView())
 	disk := strings.Index(view, "Disk:")
 	boot := strings.Index(view, "Start at boot:")
-	if disk < 0 || boot < disk || !strings.Contains(view, "< Always >") {
+	if disk < 0 || boot < disk || !strings.Contains(view, "< If running >") {
 		t.Fatalf("Start at boot is not drawn after Disk:\n%s", view)
 	}
 
@@ -73,10 +73,10 @@ func TestFormStartAtBootSelector(t *testing.T) {
 		want string
 		row  string
 	}{
-		{tea.KeyRight, vm.StartAtBootNever, "< Never >"},
-		{tea.KeySpace, vm.StartAtBootIfRunning, "< If running >"},
-		{tea.KeyLeft, vm.StartAtBootNever, "< Never >"},
+		{tea.KeyRight, vm.StartAtBootAlways, "< Always >"},
+		{tea.KeySpace, vm.StartAtBootNever, "< Never >"},
 		{tea.KeyRight, vm.StartAtBootIfRunning, "< If running >"},
+		{tea.KeyLeft, vm.StartAtBootNever, "< Never >"},
 	} {
 		focusField(t, &m, fStartAtBoot)
 		pressBoot(t, &m, tc.key)
@@ -110,7 +110,7 @@ func TestFormStartAtBootSelector(t *testing.T) {
 
 	// A new create form starts from the default, not the last VM's choice.
 	m.openForm()
-	if cfg, _ := m.buildConfig(); cfg.StartAtBoot() != vm.StartAtBootAlways {
+	if cfg, _ := m.buildConfig(); cfg.StartAtBoot() != vm.StartAtBootIfRunning {
 		t.Fatal("create form carried the previous choice forward")
 	}
 }
