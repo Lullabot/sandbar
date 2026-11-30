@@ -191,7 +191,7 @@ func TestResetCloneTokenFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	o.values.cloneToken = tok
-	cfg, err := resetConfigFor(seededRegistry(t), "web", registry.LocalScope, "work-base", explicit, o.values, "hostuser")
+	cfg, err := indexResetConfig(seededRegistry(t), "web", registry.LocalScope, "work-base", explicit, o.values, "hostuser")
 	if err != nil {
 		t.Fatal(err)
 	}
