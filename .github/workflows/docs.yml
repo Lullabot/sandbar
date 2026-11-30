@@ -1,7 +1,9 @@
 # Documentation site. Two behaviours:
 #
-#   * pull_request — `mkdocs build --strict` so a broken link or nav
-#     reference fails CI instead of reaching `main`.
+#   * pull_request / merge_group — `mkdocs build --strict` so a broken link
+#     or nav reference fails CI instead of reaching `main`. The merge queue
+#     needs the check on `merge_group` too, or it waits for one that never
+#     reports.
 #   * push to main / release tags — publish with `mike`, which commits and
 #     pushes the built site straight to the `gh-pages` branch. This is NOT
 #     the OIDC `actions/deploy-pages` flow: no `pages:` permission, no
@@ -22,6 +24,7 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -41,13 +44,17 @@ permissions:
 # cancels the rest — so opening a stack of seven PRs at once ran the strict docs
 # build on two of them and silently cancelled five. A cancelled run registers no
 # check, so those PRs looked green with the guard never having run.
+#
+# A merge-group run builds only, so it takes a per-ref group like a PR (its ref
+# is unique per queue entry) and must never land in `pages`, where it would
+# queue behind, or bump, a real deploy.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.ref) || 'pages' }}
+  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && format('docs-build-{0}', github.ref) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,8 +64,9 @@ jobs:
       - name: Strict docs build
         run: uvx --with-requirements docs/requirements.txt mkdocs build --strict
 
+  # An allowlist, not `!= 'pull_request'`: a merge-group run must never deploy.
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:

@@ -14,8 +14,13 @@ name: test
 
 # Feature and release PRs both run the full suite before merging. Main pushes
 # run release automation without repeating the tests after each merge.
+#
+# `merge_group` makes the suite run on the merge queue's candidate commit (the
+# PR merged onto the current queue head). Required checks must report on that
+# event too, or the queue waits for a check that never arrives.
 on:
   pull_request:
+  merge_group:
   workflow_dispatch:
   # Heavy, advisory jobs (mutation, molecule) run weekly, not per-PR, so the
   # fast unit gate is the only thing that blocks merges. See the `if:` guards
@@ -26,6 +31,9 @@ on:
 permissions:
   contents: read
 
+# A merge-group run's ref (`refs/heads/gh-readonly-queue/main/pr-N-<sha>`) is
+# unique per queue entry, so it never shares a group with another run. Only PR
+# runs cancel: when the queue drops a merge group, it ignores that run's result.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
