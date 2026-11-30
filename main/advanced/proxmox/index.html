@@ -2918,16 +2918,16 @@ token can't see the VM at all, which is the point.</p>
 </thead>
 <tbody>
 <tr>
-<td>Always (default)</td>
-<td><em>Always</em></td>
-<td><code>--start-at-boot always</code></td>
-<td>The VM starts.</td>
-</tr>
-<tr>
-<td>If running</td>
+<td>If running (default)</td>
 <td><em>If running</em></td>
 <td><code>--start-at-boot if-running</code></td>
 <td>The VM starts only if it was running before the host went down.</td>
+</tr>
+<tr>
+<td>Always</td>
+<td><em>Always</em></td>
+<td><code>--start-at-boot always</code></td>
+<td>The VM starts.</td>
 </tr>
 <tr>
 <td>Never</td>
@@ -2942,7 +2942,7 @@ token can't see the VM at all, which is the point.</p>
 <p>sandbar sets Proxmox's start-at-boot flag (<code>onboot</code>) on the VM. When sandbar starts the VM, it turns the flag on. When sandbar stops the VM, it turns the flag off.</p>
 <p>Only sandbar's own start and stop actions change the flag. A VM that you stop from the Proxmox web UI, or that shuts down from inside the guest, keeps the flag sandbar last set. If updating the flag fails, sandbar prints a warning and still completes the start or stop. The next start or stop retries the update. The token needs <code>VM.Config.Options</code>, which sandbar already requires to set <code>onboot</code>.</p>
 <h3 id="existing-vms">Existing VMs</h3>
-<p>A VM created before these modes existed uses <em>Always</em>, or <em>Never</em> if you turned off start at boot when you created it. sandbar reads the mode from the VM's saved settings, which only a create or reset writes, so reset the VM to change its mode.</p>
+<p>A new VM uses <em>If running</em> unless you choose another mode. A VM created before these modes existed uses <em>Always</em>, or <em>Never</em> if you turned off start at boot when you created it. sandbar reads the mode from the VM's saved settings, which only a create or reset writes, so reset the VM to change its mode.</p>
 
 
 
