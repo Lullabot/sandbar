@@ -118,7 +118,8 @@ Flags:
 	fs.StringVar(&cfg.DockerProxyHost, "docker-proxy-host", cfg.DockerProxyHost, "Docker registry pull-through proxy host (optional)")
 	fs.StringVar(&cfg.CloneURL, "clone-url", cfg.CloneURL, "HTTPS repo to clone into the VM (optional)")
 	fs.StringVar(&cfg.CloneForge, "clone-forge", "auto", "Git service: auto detects github.com and gitlab.com; choose gitlab for self-hosted GitLab")
-	fs.StringVar(&cfg.CloneToken, "clone-token", cfg.CloneToken, "Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab; never placed on guest argv)")
+	fs.StringVar(&cfg.CloneToken, "clone-token", cfg.CloneToken, "Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab); visible to other local users in the process list, so prefer --clone-token-file")
+	cloneTokenFile := fs.String("clone-token-file", "", "Read the clone token from `PATH` (mode 0600; - reads stdin) so it stays out of this process's argv; cannot be combined with --clone-token")
 	// DDEV, Go and Java ship in the published base image, so there is nothing to
 	// choose. The flags are still accepted (and ignored) so existing scripts and
 	// CI invocations keep working rather than failing on an unknown flag.
@@ -157,6 +158,12 @@ Flags:
 	// VM already was" rather than this flag set's default.
 	explicit := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
+
+	cloneToken, err := resolveCloneToken(cfg.CloneToken, *cloneTokenFile, explicit["clone-token"], explicit["clone-token-file"])
+	if err != nil {
+		return fmt.Errorf("sandbar create: %w", err)
+	}
+	cfg.CloneToken = cloneToken
 
 	// A recreate is a reset, and a reset never changes which project the VM has.
 	// The two settings mean opposite things — "rebuild this VM" and "make it a
@@ -279,6 +286,9 @@ Flags:
 	if err := checkBackendName(p, cfg.Name, *recreate); err != nil {
 		return fmt.Errorf("sandbar create: %w", err)
 	}
+	if err := checkBackendBaseName(p, cfg.BaseName, explicit["base-name"]); err != nil {
+		return fmt.Errorf("sandbar create: %w", err)
+	}
 
 	// Reconcile against the live instance list before acting, exactly like the
 	// TUI does on every list load — so a VM deleted outside sandbar isn't wrongly
@@ -314,8 +324,33 @@ Flags:
 	// wish. Which is also why that block runs AFTER this one: --base-name is
 	// adopted here, and the tool-set has to be read off the base this VM is
 	// really cloned from.
+	//
+	// The record is manage.Recorded's, the same one `sandbar reset` and the
+	// TUI's reset form read: the provenance marker first, then this machine's
+	// index. Reading the index alone rebuilt a VM another controller created
+	// (or one whose index entry was lost) from the flag defaults, project
+	// included, and then wrote that loss into its marker.
+	//
+	// A cancellable context lets ctrl+c abort the run mid-flight, killing the
+	// limactl subprocess it is currently blocked on — matching the TUI's cancel.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// p satisfies provider.Provenancer for every backend that has one today
+	// (local and remote Lima — see internal/provider/limaprovenance.go); the
+	// type assertion degrades to a nil Provenancer, not a panic, for a future
+	// backend that does not, in which case doHeadlessCreate's RecordSuccess
+	// call falls back to the registry-only behavior.
+	provenancer, _ := p.(provider.Provenancer)
+
+	var recorded manage.RecordedVM
 	if *recreate {
-		if rec, ok := reg.ConfigInScope(cfg.Name, scope); ok && rec.Name != "" {
+		var markerErr error
+		recorded, _, markerErr = manage.Recorded(ctx, reg, cfg.Name, scope, provenancer)
+		if markerErr != nil {
+			return fmt.Errorf("read VM configuration: %w", markerErr)
+		}
+		if rec := recorded.Config; recorded.HasConfig {
 			adoptRecordedConfig(&cfg, rec, explicit)
 			// The record was valid when it was written, but it is a file on disk
 			// and this is the last point anything checks it.
@@ -330,35 +365,11 @@ Flags:
 		}
 	}
 
-	// A cancellable context lets ctrl+c abort the run mid-flight, killing the
-	// limactl subprocess it is currently blocked on — matching the TUI's cancel.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	// p satisfies provider.Provenancer for every backend that has one today
-	// (local and remote Lima — see internal/provider/limaprovenance.go); the
-	// type assertion degrades to a nil Provenancer, not a panic, for a future
-	// backend that does not, in which case doHeadlessCreate's RecordSuccess
-	// call falls back to the registry-only behavior.
-	provenancer, _ := p.(provider.Provenancer)
-
-	// A VM's durable marker takes precedence over the host cache. Preserve its
-	// recorded agent choices on recreate, with explicit flags still winning.
-	previous, recorded := reg.ConfigInScope(cfg.Name, scope)
-	if *recreate && provenancer != nil {
-		marker, found, err := provenancer.ProvenanceOf(ctx, cfg.Name)
-		if err != nil {
-			return fmt.Errorf("read VM configuration: %w", err)
-		}
-		if found {
-			previous, recorded = marker.Config, true
-			if marker.Base != "" {
-				previous.BaseName = marker.Base
-			}
-		}
-	}
+	// Preserve the recorded agent choices on recreate (manage.Recorded puts
+	// the marker ahead of the host cache), with explicit flags still winning.
+	previous, hasPrevious := recorded.Config, recorded.HasConfig
 	migrationBase := cfg.BaseName
-	if *recreate && recorded && previous.BaseName != "" {
+	if *recreate && hasPrevious && previous.BaseName != "" {
 		migrationBase = previous.BaseName
 	}
 	selection, err := agentprefs.LoadOrMigrate(p.HostFiles(), migrationBase)
@@ -367,7 +378,7 @@ Flags:
 	}
 	defaults := vm.DefaultCreateConfig()
 	selection.Apply(&defaults)
-	if *recreate && recorded {
+	if *recreate && hasPrevious {
 		defaults = previous
 	}
 	for agent, selected := range cfg.AgentPtrs() {
@@ -526,6 +537,26 @@ func checkBackendName(p provider.Provider, name string, recreate bool) error {
 		return nil
 	}
 	return p.ValidateName(name)
+}
+
+// checkBackendBaseName applies the same backend rule to a --base-name the user
+// typed. The base name becomes an instance name too, and a path under the Lima
+// home: unchecked, `--base-name ..` reached a failed base build whose cleanup
+// removed the Lima home's parent, the user's home directory.
+//
+// Only a name given on the command line is checked, --recreate included: that
+// is a name the user is choosing now. A base name sandbar supplies (the
+// default, a template's instance, or the one recorded for a VM being
+// recreated) is left alone, for the reason checkBackendName exempts recreate:
+// a base that already exists was accepted by its backend when it was made.
+func checkBackendBaseName(p provider.Provider, base string, explicit bool) error {
+	if !explicit {
+		return nil
+	}
+	if err := p.ValidateName(base); err != nil {
+		return fmt.Errorf("base image name: %w", err)
+	}
+	return nil
 }
 
 // doHeadlessCreate drives the create/recreate/rebuild flow and then performs
