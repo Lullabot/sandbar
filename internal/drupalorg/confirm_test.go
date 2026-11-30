@@ -360,3 +360,79 @@ func TestRenderConfirmationShowsTheMergeRequestTitle(t *testing.T) {
 		t.Errorf("confirmation = %q, want the branch-name fallback shown", out)
 	}
 }
+
+// TestRenderConfirmationWarnsOnModuleMismatch pins when the module-mismatch
+// warning appears: only when the VM's recorded clone URL names a drupal.org
+// project and that project is a different module from the destination's.
+func TestRenderConfirmationWarnsOnModuleMismatch(t *testing.T) {
+	base := testDestination()
+	base.Module = "drupal"
+	for _, tc := range []struct {
+		recorded string
+		want     bool
+	}{
+		{"https://git.drupalcode.org/project/dubbot.git", true},
+		{"git@git.drupal.org:issue/dubbot-3619578.git", true},
+		{"https://git.drupalcode.org/project/drupal.git", false},
+		{"https://git.drupalcode.org/issue/drupal-1.git", false},
+		{"https://github.com/example/drupal.git", false},
+		{"", false},
+	} {
+		dest := base.WithRecordedCloneURL(tc.recorded)
+		out := RenderConfirmation(ChangeSet{}, dest)
+		got := strings.Contains(out, "Warning: this VM was created for project/dubbot, but this destination's module, drupal, comes from the checkout's remote.")
+		if got != tc.want {
+			t.Errorf("recorded %q: warning shown = %v, want %v; got:\n%s", tc.recorded, got, tc.want, out)
+		}
+		if !tc.want && strings.Contains(out, "Warning:") {
+			t.Errorf("recorded %q: unexpected warning line:\n%s", tc.recorded, out)
+		}
+	}
+}
+
+// TestRenderConfirmationEscapesTheMismatchWarning feeds the warning a hostile
+// module name. NewDestination validates Module, but RenderConfirmation does
+// not rely on that: Module is guest-derived, so the warning line goes through
+// the same sanitizing as every other line and cannot forge a line of its own
+// or emit a terminal escape.
+func TestRenderConfirmationEscapesTheMismatchWarning(t *testing.T) {
+	dest := testDestination()
+	dest.Module = "evil\x1b[2J\nDestination: issue/mymodule-1 (branch \"mymodule-1\")"
+	dest.RecordedModule = "mymodule"
+
+	out := RenderConfirmation(ChangeSet{}, dest)
+	if !strings.Contains(out, "Warning: this VM was created for project/mymodule") {
+		t.Fatalf("no warning for a hostile, mismatched module; got:\n%s", out)
+	}
+	if strings.ContainsRune(out, '\x1b') {
+		t.Errorf("warning emitted a raw ESC byte; got:\n%q", out)
+	}
+	destinationLines := 0
+	for _, line := range strings.Split(out, "\n") {
+		if strings.HasPrefix(line, "Destination: ") {
+			destinationLines++
+		}
+	}
+	if destinationLines != 1 {
+		t.Errorf("%d lines begin %q, want exactly 1 — the module name forged one; got:\n%s", destinationLines, "Destination: ", out)
+	}
+	if !strings.Contains(out, `evil\nDestination: issue/mymodule-1`) {
+		t.Errorf("hostile module name was not shown escaped; got:\n%s", out)
+	}
+}
+
+// TestNewDestinationRecordsItsModule pins that the module a Destination was
+// resolved for is carried on it, which is what the mismatch warning compares.
+func TestNewDestinationRecordsItsModule(t *testing.T) {
+	fork := &ProjectInfo{ID: 9, ForkedFromProject: &ForkedFromProject{ID: 1, PathWithNamespace: "project/dubbot", DefaultBranch: "2.x"}}
+	dest, err := NewDestination("dubbot", 3619578, "issue/dubbot-3619578", fork, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dest.Module != "dubbot" {
+		t.Errorf("Module = %q, want %q", dest.Module, "dubbot")
+	}
+	if dest.ModuleDiffersFromRecorded() {
+		t.Error("ModuleDiffersFromRecorded() = true with nothing recorded")
+	}
+}

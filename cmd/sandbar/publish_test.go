@@ -156,7 +156,7 @@ func TestDoPublishDeclinePathPublishesNothing(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false)
 	if err != nil {
 		t.Fatalf("doPublish: unexpected error on decline: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestDoPublishNonTTYRefusesWithoutYes(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false)
 	if err == nil {
 		t.Fatal("doPublish: want an error refusing to publish on a non-TTY without --yes")
 	}
@@ -207,7 +207,7 @@ func TestDoPublishYesFlagSkipsPromptAndPublishes(t *testing.T) {
 	var stdout strings.Builder
 	// tty=false here on purpose: --yes must be sufficient on its own, with
 	// no terminal at all, since it IS the non-interactive confirmation.
-	err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, true, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", true, false)
 	if err != nil {
 		t.Fatalf("doPublish: unexpected error with --yes: %v", err)
 	}
@@ -236,7 +236,7 @@ func TestDoPublishReportsPartialFailureFromResult(t *testing.T) {
 	}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, true, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", true, false)
 	if err == nil || !errors.Is(err, failErr) {
 		t.Fatalf("doPublish error = %v, want it to wrap %v", err, failErr)
 	}
@@ -269,7 +269,7 @@ func TestDoPublishNothingToPublishSkipsConfirmation(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader(""), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader(""), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false)
 	if err != nil {
 		t.Fatalf("doPublish: unexpected error with nothing to publish: %v", err)
 	}
@@ -295,7 +295,7 @@ func TestDoPublishCollectsAgainstBothBases(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination(), baseTip: "abc0123456789abcdef0123456789abcdef01234"}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, false, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, "", false, false); err != nil {
 		t.Fatalf("doPublish: %v", err)
 	}
 
@@ -327,7 +327,7 @@ func TestDoPublishStopsWhenBaseTipCannotBeResolved(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination(), baseTipErr: baseErr}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, "", false, false)
 	if err == nil || !errors.Is(err, baseErr) {
 		t.Fatalf("doPublish error = %v, want it to wrap %v", err, baseErr)
 	}
@@ -491,7 +491,7 @@ func TestDoPublishDerivesIssueFromForkRemote(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, "", false, false)
 	if err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
@@ -511,7 +511,7 @@ func TestDoPublishExplicitIssueOverridesForkRemote(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 999, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 999, "", false, false)
 	if err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
@@ -528,7 +528,7 @@ func TestDoPublishWithoutIssueOnCanonicalRemoteRefuses(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 0, "", false, false)
 	if err == nil {
 		t.Fatal("doPublish: want an error when neither the argument nor the remote names an issue")
 	}
@@ -552,7 +552,7 @@ func TestDoPublishOffersToAdoptPublishedCommits(t *testing.T) {
 
 	var stdout strings.Builder
 	// "y" confirms the publish; the second "y" accepts the adopt offer.
-	err := doPublish(context.Background(), &stdout, strings.NewReader("y\ny\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false)
+	err := doPublish(context.Background(), &stdout, strings.NewReader("y\ny\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false)
 	if err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
@@ -578,7 +578,7 @@ func TestDoPublishDeclinedAdoptLeavesCheckoutAlone(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\nn\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\nn\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false); err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
 	if coll.adoptCalls != 0 {
@@ -599,7 +599,7 @@ func TestDoPublishDoesNotOfferAdoptOnADirtyTree(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\ny\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\ny\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false); err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
 	if coll.adoptCalls != 0 {
@@ -619,7 +619,7 @@ func TestDoPublishDoesNotOfferAdoptWhenContentDiffers(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\ny\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\ny\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false); err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
 	if coll.adoptCalls != 0 {
@@ -635,7 +635,7 @@ func TestDoPublishNonTTYReportsButNeverAdopts(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, true, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader(""), false, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", true, false); err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
 	if coll.adoptCalls != 0 {
@@ -658,7 +658,7 @@ func TestDoPublishFetchFailureIsOnlyAWarning(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader("y\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false); err != nil {
 		t.Fatalf("doPublish: a fetch failure must not fail the command, got %v", err)
 	}
 	if !strings.Contains(stdout.String(), "warning") {
@@ -673,7 +673,7 @@ func TestDoPublishDeclineSkipsTheSyncEntirely(t *testing.T) {
 	dp := &fakeDestPublisher{dest: sampleDestination()}
 
 	var stdout strings.Builder
-	if err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, false, false); err != nil {
+	if err := doPublish(context.Background(), &stdout, strings.NewReader("n\n"), true, coll, dp, vm.VM{Name: "foo"}, "/path", 12345, "", false, false); err != nil {
 		t.Fatalf("doPublish: unexpected error: %v", err)
 	}
 	if coll.fetchCalls != 0 || coll.adoptCalls != 0 {

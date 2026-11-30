@@ -764,7 +764,18 @@ every bullet, not the constraint itself.
   clones and reads drupal.org anonymously, and produces an inert
   `drupalorg.ChangeSet` (commits, messages, file actions) that is
   structurally incapable of naming a destination — see the package doc
-  comment on `internal/drupalorg/payload.go`. Only the host, reading a
+  comment on `internal/drupalorg/payload.go`. The DESTINATION is still
+  guest-influenced: its module, and its issue when none is typed, come from
+  the checkout's origin remote (`TargetFromRemoteURL`), read in the guest
+  and rewritable by anything there. The human confirmation is the control
+  over it, so keep three things: `sandbar publish --yes` refuses without an
+  explicit ISSUE (`requireIssueForYes`, checked at the argv boundary and
+  again first thing in `doPublish`); the Landing pane has no way to skip its
+  `y`; and both surfaces render the module-mismatch warning from
+  `RenderConfirmation` (`Destination.WithRecordedCloneURL`, fed from the
+  registry, else the provenance marker). That warning must stay a warning:
+  a VM legitimately holds checkouts of other modules cloned later, which is
+  why the module is never taken from the recorded clone URL. Only the host, reading a
   personal access token from
   `${XDG_CONFIG_HOME:-~/.config}/sandbar/drupalorg.token` (`LoadToken` in
   `internal/drupalorg/token.go`, the single read site; never

@@ -921,6 +921,13 @@ the issue, so it is read from there. Give ISSUE explicitly to override that,
 or when the checkout's remote is the canonical "project/<module>" repository
 and so names no issue at all.
 
+--yes requires ISSUE. Without it, the module and the issue would both come
+from the checkout's remote, which anything in the VM can change, and nobody
+would see the destination before the write.
+
+The module always comes from the checkout's remote. When it differs from the
+drupal.org project the VM was created for, the confirmation says so.
+
 The named VM must already exist and be running (see 'sandbar' to list
 instances, or 'sandbar create' to make one). If NAME is managed under more than
 one connection profile, --profile picks which one to act on.
@@ -942,6 +949,11 @@ Pass `ISSUE` yourself to override that, or when the checkout was cloned from
 the canonical `project/<module>` repository — that remote names no issue, so
 there is nothing to derive and `sandbar publish` says so rather than guessing.
 
+The module always comes from the checkout's remote. When it differs from the
+drupal.org project recorded for the VM when it was created, the confirmation
+shows a `Warning:` line naming both. See
+[Where the issue number comes from](../advanced/drupalorg-publishing.md#where-the-issue-number-comes-from).
+
 `sandbar publish` refuses immediately, before touching the VM or drupal.org at
 all, if no workstation drupal.org PAT is on file — see
 [Setup](../advanced/drupalorg-publishing.md#setup) for where that file goes. Given a
@@ -953,7 +965,10 @@ publishing anything:
 - **`--yes`** confirms non-interactively. It is the only sanctioned
   non-interactive route, and it is never read from an environment variable
   — pass it only after you've reviewed the printed confirmation yourself.
-  Without it, a non-terminal `stdin` (a script or pipe) refuses outright
+  It requires an explicit `ISSUE`: `sandbar publish NAME PATH --yes` refuses
+  before reading the VM, because the destination would otherwise come
+  entirely from the checkout's remote, which anything in the VM can change.
+  Without `--yes`, a non-terminal `stdin` (a script or pipe) refuses outright
   rather than publishing silently; on a real terminal you're prompted
   `[y/N]` instead.
 - **`--allow-outside-issue-namespace`** is the only way to let the commit

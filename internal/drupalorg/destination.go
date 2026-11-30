@@ -16,10 +16,21 @@ const issueNamespacePrefix = "issue/"
 
 // Destination names where a publication lands: the project commits are
 // replayed onto, the branch on it those commits land on, and the canonical
-// parent project a merge request is opened against. Every field is derived
-// on the host, from module/issue/fork inputs that never touch guest-supplied
-// content — see NewDestination, whose signature is what enforces that.
+// parent project a merge request is opened against.
+//
+// It is built on the host and never from the payload — see NewDestination,
+// whose signature takes no ChangeSet. Its module and issue, however, are
+// normally derived from the targeted checkout's origin remote, which is read
+// inside the guest and which anything running there can rewrite. A
+// Destination is therefore not proof of where the developer meant to
+// publish: the confirmation that renders it is the control over it, which is
+// why that confirmation also warns when the module differs from the project
+// the VM was created for (see WithRecordedCloneURL).
 type Destination struct {
+	// Module is the module machine name the destination was resolved for,
+	// e.g. "dubbot". ForkPath and Branch embed it; it is kept separately so
+	// the confirmation can compare it with RecordedModule.
+	Module string
 	// ForkPath is the project path commits are replayed onto, e.g.
 	// "issue/<module>-<nid>". This is the field the issue/ guard checks.
 	ForkPath string
@@ -34,8 +45,9 @@ type Destination struct {
 	// here at all would forbid the one thing publication exists to do (see
 	// the package doc comment and the "Destination selection and
 	// confirmation" section of plan 21). ParentID/ParentPath/ParentBranch
-	// are also never guest-influenced: they are read anonymously from the
-	// fork's own forked_from_project, never supplied by a payload.
+	// are never supplied by a payload: they are read anonymously from the
+	// fork's own forked_from_project — though which fork that is depends on
+	// the module, which the checkout's remote supplies.
 	ParentID int
 	// ParentPath is the canonical parent's path, e.g. "project/<module>",
 	// read from forked_from_project.path_with_namespace. See ParentID for
@@ -58,6 +70,14 @@ type Destination struct {
 	// replaces it with the issue's OWN drupal.org title, which is
 	// host-fetched and equally out of the guest's reach.
 	MergeRequestTitle string
+	// RecordedModule is the module named by the clone URL the host recorded
+	// when it created this VM, or "" when that URL is not a drupal.org
+	// project or issue-fork URL (or nothing was recorded). It is host-side
+	// state the guest cannot rewrite, and it is used ONLY to warn in the
+	// confirmation when it differs from Module — never to choose or refuse a
+	// destination, since a VM legitimately holds checkouts of other modules
+	// cloned after it was created. See WithRecordedCloneURL.
+	RecordedModule string
 }
 
 // NewDestination builds a Destination from host-side inputs only: module and
@@ -143,6 +163,7 @@ func NewDestination(module string, issue int, forkPath string, fork *ProjectInfo
 	}
 
 	return Destination{
+		Module:       module,
 		ForkPath:     forkPath,
 		Branch:       branch,
 		ParentID:     parent.ID,
@@ -174,4 +195,35 @@ func (d Destination) WithMergeRequestTitle(title string) Destination {
 	}
 	d.MergeRequestTitle = title
 	return d
+}
+
+// WithRecordedCloneURL returns a copy of d carrying the module named by the
+// clone URL the host recorded for this VM when it created it (its registry
+// entry, else its provenance marker), so the confirmation can warn when the
+// destination's module is a different one. A URL that is not a drupal.org
+// project or issue-fork URL — a GitHub repository, an empty string — records
+// nothing, and produces no warning.
+//
+// This is a warning input, never a source for the module:
+// TargetFromRemoteURL's doc comment explains why a VM's create-time clone URL
+// must not decide which module a checkout publishes to. What it does provide
+// is the one host-held fact the guest cannot rewrite, so a checkout whose
+// remote was changed to name some other module's issue fork does not reach
+// the confirmation looking like the project the VM was made for.
+func (d Destination) WithRecordedCloneURL(cloneURL string) Destination {
+	d.RecordedModule = ""
+	if cloneURL == "" {
+		return d
+	}
+	if t, err := TargetFromRemoteURL(cloneURL); err == nil {
+		d.RecordedModule = t.Module
+	}
+	return d
+}
+
+// ModuleDiffersFromRecorded reports whether d's module differs from the
+// module this VM was created for. It is false when either is unknown: with no
+// recorded drupal.org project there is nothing to compare against.
+func (d Destination) ModuleDiffersFromRecorded() bool {
+	return d.RecordedModule != "" && d.Module != "" && d.Module != d.RecordedModule
 }

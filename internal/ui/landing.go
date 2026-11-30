@@ -1936,8 +1936,28 @@ func (m *model) handleLandingFork(msg landingForkMsg) tea.Cmd {
 	if err != nil {
 		return p.backToIssuePrompt(err.Error())
 	}
-	p.dest = dest.WithMergeRequestTitle(msg.mrTitle)
+	p.dest = dest.WithMergeRequestTitle(msg.mrTitle).WithRecordedCloneURL(m.landingRecordedCloneURL())
 	return collectCmd(p.stepContext(), m.provFor(m.landing.scope), m.landing.vm, p.checkout.Path, p.upstream, msg.baseTip, m.landingPublishEpoch)
+}
+
+// landingRecordedCloneURL is the clone URL the host recorded for the pane's VM
+// when it was created — the managed index, else the provenance marker the
+// member's last refresh already fetched — or "". It feeds only the
+// confirmation's module-mismatch warning, the same one `sandbar publish`
+// prints (cmd/sandbar's recordedCloneURL), and it reads no guest and makes no
+// call: this runs on the update loop.
+func (m *model) landingRecordedCloneURL() string {
+	if m.reg != nil {
+		if cfg, ok := m.reg.ConfigInScope(m.landing.vmName, m.landing.scope); ok && cfg.CloneURL != "" {
+			return cfg.CloneURL
+		}
+	}
+	if mem, ok := m.memberByScope(m.landing.scope); ok {
+		if marker, ok := mem.provenance[m.landing.vmName]; ok {
+			return marker.Config.CloneURL
+		}
+	}
+	return ""
 }
 
 // publishSyncTarget is what a dispatched publish job leaves behind so that

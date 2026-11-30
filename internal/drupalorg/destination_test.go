@@ -29,6 +29,7 @@ func TestNewDestination(t *testing.T) {
 	}
 
 	want := Destination{
+		Module:       "drupal",
 		ForkPath:     "issue/drupal-3181657",
 		Branch:       "drupal-3181657",
 		ParentID:     59858,
@@ -212,6 +213,7 @@ func TestNewDestination_AdversarialPayloadCannotInfluenceDestination(t *testing.
 	// The destination is exactly what module/issue/fork derive, and nothing
 	// else: an unexpected extra field would be a route a payload could take.
 	want := Destination{
+		Module:       "drupal",
 		ForkPath:     "issue/drupal-3181657",
 		Branch:       "drupal-3181657",
 		ParentID:     59858,
