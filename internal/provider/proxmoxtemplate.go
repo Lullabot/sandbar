@@ -136,6 +136,11 @@ func (p *proxmoxProvider) snapshotResult(ctx context.Context, source, templateNa
 		if cfg, err := p.client.GetConfig(ctx, templateVMID); err == nil {
 			marker.SchemaVersion = MarkerSchemaVersion
 			marker.Config.Name = templateName
+			// A clone of this template copies its description, marker included.
+			// The source VM's pinned host key must not travel with it: the clone
+			// records its own, and a stale one would only make its first
+			// connection fail as a mismatch.
+			marker.HostKeys = ""
 			payload, err := json.Marshal(marker)
 			if err == nil {
 				desc, _ := cfg["description"].(string)

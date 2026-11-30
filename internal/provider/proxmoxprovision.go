@@ -140,7 +140,7 @@ func (p *proxmoxProvider) provisionClone(ctx context.Context, cfg vm.CreateConfi
 	if err != nil {
 		return err
 	}
-	if err := p.finalizeClone(ctx, cloneVMID, cfg, out, finalizeCapture{FreshClone: opts.TemplateSource == "", OnSetupRevision: opts.OnSetupRevision}); err != nil {
+	if err := p.finalizeClone(ctx, cloneVMID, cfg, out, finalizeCapture{FreshClone: opts.TemplateSource == "", OnSetupRevision: opts.OnSetupRevision, SourceRevision: rev.source}); err != nil {
 		if keepFailedVM() {
 			reportKeptVM(cloneVMID, cfg.Name, out)
 			return fmt.Errorf("proxmox: creating %s (kept the partial VM, VMID %d, for inspection): %w", cfg.Name, cloneVMID, err)
@@ -753,6 +753,9 @@ func (p *proxmoxProvider) cloneFromTemplate(ctx context.Context, templateVMID in
 type finalizeCapture struct {
 	FreshClone      bool
 	OnSetupRevision func(string)
+	// SourceRevision is the clone source's revision, for the in-flight marker
+	// the host-key pin writes when the clone has none yet.
+	SourceRevision string
 }
 
 func (p *proxmoxProvider) finalizeClone(ctx context.Context, vmid int, cfg vm.CreateConfig, out io.Writer, capture ...finalizeCapture) error {
@@ -766,9 +769,16 @@ func (p *proxmoxProvider) finalizeClone(ctx context.Context, vmid int, cfg vm.Cr
 		return err
 	}
 	vars := provision.PreservationVars{}
+	var sourceRevision string
 	if len(capture) > 0 {
 		vars.FreshClone = capture[0].FreshClone
 		vars.OnSetupRevision = capture[0].OnSetupRevision
+		sourceRevision = capture[0].SourceRevision
+	}
+	// Pinned before the first command: from here on sandbar only talks to the
+	// host that holds this clone's key, wherever its agent says it is.
+	if err := p.pinFreshClone(ctx, cfg, sourceRevision, out); err != nil {
+		return err
 	}
 	return p.runPlaybookPhase(ctx, cfg.Name, cfg, "finalize", cfg.EffectiveHostname(), out, vars)
 }
@@ -1118,6 +1128,14 @@ func (p *proxmoxProvider) resetInstance(ctx context.Context, cfg vm.CreateConfig
 		p.cleanupVM(ctx, cloneVMID, cfg.Name, out)
 		return stage.Fail(err)
 	}
+	// The replacement's own host key, pinned before anything reaches it: the
+	// home restored next was written by the old guest, and nothing it contains
+	// may run before sandbar knows which machine it is talking to. The old VM's
+	// pin went with it; this is a new VM with new keys.
+	if err := p.pinFreshClone(ctx, cfg, "", out); err != nil {
+		p.cleanupVM(ctx, cloneVMID, cfg.Name, out)
+		return stage.Fail(err)
+	}
 
 	// 4. Restore what the playbook must land on top of, BEFORE finalize.
 	if err := provision.RestoreBeforeFinalize(ctx, p, cfg.Name, home, user, plan, stage, out); err != nil {
@@ -1294,12 +1312,12 @@ func parseSizeToBytes(size string) (int64, error) {
 // Best-effort, as on Lima: the VM is provisioned either way, so a failure is
 // reported and never fails the build.
 func (p *proxmoxProvider) renewGuestLogin(ctx context.Context, name string, out io.Writer) {
-	ip, err := p.guestIP(ctx, name)
+	h, _, err := p.guestConn(ctx, name)
 	if err != nil {
 		progress(out, "note: could not reset the ssh connection to %s (%v); if docker reports permission denied, restart the VM\n", name, err)
 		return
 	}
-	argv := p.sshHost(ip).StopMasterArgv()
+	argv := h.StopMasterArgv()
 	if argv == nil {
 		return // no multiplexing, so every shell is already a new login
 	}

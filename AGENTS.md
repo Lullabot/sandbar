@@ -32,7 +32,25 @@ it is not where prose belongs.
   then reuses the SSH transport for shells/copy, satisfies `HostFiles` with a
   local per-endpoint state dir (no "host where limactl runs" exists), and
   implements `Provenancer` via PVE tags + the description field rather than a
-  sidecar marker. `Provider.ForwardArgv(v, hostPort, guestPort)` returns
+  sidecar marker. **The guest-agent address authenticates nothing** (the agent
+  runs in the guest, which can report any address beside its own MAC), so
+  every Proxmox guest connection goes through `guestConn`
+  (`proxmoxhostkey.go`), which pins it to the SSH host key recorded in the
+  VM's marker (`host_keys`): strict checking against a known_hosts file
+  materialized from the marker, under a per-VM `HostKeyAlias` so a new lease
+  or a recycled address is not a mismatch. Create and reset record the key
+  (`pinFreshClone`) after the clone boots and before finalize or a restored
+  home touches it; a managed VM whose marker predates pinning is pinned on its
+  first connection (`pinOnFirstUse`) and says so through `provider.Noticer`.
+  A refused key is `hostKeyMismatch`, deliberately not an exit-255 transport
+  failure, so `manage.Reset` does not retry it. Do not add a guest connection
+  that builds its own `sshx.Conn`, and do not make `GuestPath` return a
+  resolved `user@ip:path` again: `Copy` needs the VM name to find the pin.
+  Pinning relies on each clone getting its own host keys; cloud-init
+  regenerates them whenever the instance-id changes, which differs per PVE
+  clone (measured with the published image), so `GeneralizeScript` does not
+  remove them. The base VM during a template build has no marker and keeps the
+  old unpinned posture. `Provider.ForwardArgv(v, hostPort, guestPort)` returns
   arguments for a process that forwards a guest loopback port to workstation
   loopback. The ports can differ. It returns nil when the backend already
   forwards ports: local Lima uses the same port on guest and workstation.
@@ -134,9 +152,19 @@ it is not where prose belongs.
   exists. Lima wraps its argv in `limactl shell` (`lima.AttachArgv`); Proxmox
   wraps the same argv in `ssh -t`. Never retype the expression in a backend.
 - `sshx` — the ssh/scp argv every backend runs, built and never executed
-  (`sshx.Conn`): remote-token quoting, identity selection, the throwaway-guest
-  host-key posture, keepalives, ControlMaster sharing and its `WithoutMux`
-  opt-out, the `SAND_SSH_DEBUG` log, and the `-N -L` port forward. It also
+  (`sshx.Conn`): remote-token quoting, identity selection, the host-key
+  posture (pinned via `KnownHostsFile`/`HostKeyAlias`, recording a pin via
+  `RecordHostKey`, or the throwaway `EphemeralHostKeys` for an unpinned
+  guest), the guest forwarding denial (`DenyForwarding`: `ForwardAgent=no`
+  and `ForwardX11=no`
+  everywhere and `ClearAllForwardings=yes` everywhere except `ForwardArgv`,
+  whose own `-L` it would discard; the Proxmox recording connection builds
+  its own `Config` and must keep setting it), keepalives, ControlMaster
+  sharing and its `WithoutMux`
+  opt-out, the `SAND_SSH_DEBUG` log, and the `-N -L` port forward. A pinned
+  connection's ControlPath carries a suffix derived from the pin, because a
+  client riding a live master skips host-key checking: never let a pinned
+  session share a socket with one verified against another pin, or none. It also
   holds `WaitDelay`/`SuccessDespiteHeldPipes`, which every executor of ssh or
   limactl must use together. `lima.SSHHost` wraps a `Conn` with the Lima half
   (the `LIMA_HOME=… limactl` prefix, instance files, the two-stage copy, the
@@ -893,10 +921,10 @@ no sync protocol.
 **Marker contract** (for future Proxmox/cloud implementers):
 - **Location:** `<LimaHome>/<name>/sandbar.json` on the host (Lima home directory).
 - **JSON schema** — `internal/provider/provenance.go`'s `Provenance` struct
-  (`provider.MarkerSchemaVersion`, currently **5**):
+  (`provider.MarkerSchemaVersion`, currently **6**):
   ```json
   {
-    "schema": 5,
+    "schema": 6,
     "base": "sandbar-base",
     "config": { /* vm.CreateConfig: name, BaseName, CPUs, Memory, Disk, etc. */ },
     "sandbar_version": "0.6.0",
@@ -905,7 +933,8 @@ no sync protocol.
     "progress": { "role": "user", "index": 3, "total": 9 },
     "base_revision": "…",
     "setup_revision": "…",
-    "rebuild_id": "…"
+    "rebuild_id": "…",
+    "host_keys": "ssh-ed25519 AAAA…"
   }
   ```
   Every version so far is additive, so an older marker decodes with the newer
@@ -924,7 +953,14 @@ no sync protocol.
   own half-built replacement and safe to delete. `MarkProgress` must carry it
   across, and `Ready()` keeps it. Do not substitute `created_at` or
   `provisioning`: the TUI's progress republisher rewrites the first, and the
-  board's abandoned-build healing clears the second. Bump
+  board's abandoned-build healing clears the second. `host_keys` (v6,
+  `omitempty`) is the guest's pinned SSH host key, Proxmox only; Lima backends
+  never set it. The Proxmox `markManagedUnlocked` carries a stored value across
+  any write that does not set one, so the ready flip (`RecordSuccess`,
+  `markCompleted`), `MarkProgress` and `Ready()` healing all keep it; only
+  `pinFreshClone`/`pinOnFirstUse` replace it. A golden template's copy of its
+  source's marker drops it (`snapshotResult`), because clones inherit the
+  description. Bump
   `registry.adoptSchemaVersion` with `MarkerSchemaVersion`; it is a mirror kept
   in step for an import-cycle reason. Build a marker with
   `provider.NewProvenance(cfg, provisioning)`

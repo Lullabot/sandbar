@@ -77,6 +77,7 @@ func TestProxmoxRenewGuestLoginIsBestEffort(t *testing.T) {
 	registerBaseBuild(m, &createRecorder{})
 	p := newCreateProvider(t, m)
 	p.runSSH = func(_ context.Context, argv []string, _ io.Reader, stdout, stderr io.Writer) error {
+		fakeRecordHostKey(argv, testHostKey)
 		if isStopMaster(argv) {
 			_, _ = io.WriteString(stderr, "Control socket connect: No such file or directory\n")
 			return errors.New("exit status 255")

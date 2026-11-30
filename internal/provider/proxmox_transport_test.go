@@ -60,12 +60,13 @@ func TestProxmoxGuestHomeAndUser(t *testing.T) {
 	}
 }
 
-func TestProxmoxGuestPathResolvedVsDeferred(t *testing.T) {
+func TestProxmoxGuestPathIsAlwaysDeferred(t *testing.T) {
 	_, p := withGuest(t) // caches web -> 192.168.1.50
 
-	// A cached address yields scp's own user@host:path form.
-	if got := p.GuestPath("web", "/home/dev/x"); got != "dev@192.168.1.50:/home/dev/x" {
-		t.Errorf("GuestPath(cached) = %q; want dev@192.168.1.50:/home/dev/x", got)
+	// Even a cached address yields the deferred form: Copy resolves it, by
+	// name, so it can check the guest's pinned host key.
+	if got := p.GuestPath("web", "/home/dev/x"); got != "web:/home/dev/x" {
+		t.Errorf("GuestPath(cached) = %q; want the deferred web:/home/dev/x", got)
 	}
 	// An unknown VM yields the deferred name:path form for Copy to resolve.
 	if got := p.GuestPath("api", "/home/dev/y"); got != "api:/home/dev/y" {
@@ -378,11 +379,16 @@ func TestProxmoxGuestTransportDeniesForwarding(t *testing.T) {
 		return false
 	}
 
+	h, err := p.sshHost("web", "192.168.1.50", "")
+	if err != nil {
+		t.Fatalf("sshHost: %v", err)
+	}
+
 	for name, argv := range map[string][]string{
 		"attach": p.AttachArgv(v),
 		"run":    p.RunArgv(v, "/home/dev", "git status"),
-		"copy":   p.sshHost("192.168.1.50").SCPArgv(false, "/a", "dev@192.168.1.50:/b"),
-		"exec":   p.sshHost("192.168.1.50").SSHArgv(false, "true"),
+		"copy":   h.SCPArgv(false, "/a", "dev@192.168.1.50:/b"),
+		"exec":   h.SSHArgv(false, "true"),
 	} {
 		for _, opt := range []string{"ForwardAgent=no", "ForwardX11=no", "ClearAllForwardings=yes"} {
 			if !has(argv, opt) {

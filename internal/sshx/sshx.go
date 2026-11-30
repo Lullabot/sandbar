@@ -1,7 +1,8 @@
 // Package sshx builds the ssh and scp argvs every sand backend runs, and runs
 // none of them. It holds what must be spelled identically for every ssh: the
-// shell quoting of each remote token, identity selection, the throwaway-guest
-// host-key posture, the unconditional keepalives, ControlMaster sharing and its
+// shell quoting of each remote token, identity selection, the host-key posture
+// (a pinned guest key, or the throwaway-guest posture for an unpinned one),
+// the unconditional keepalives, ControlMaster sharing and its
 // WithoutMux opt-out, and the SAND_SSH_DEBUG transport log. Each backend keeps
 // its own executor — a few lines around an argv, using WaitDelay and
 // SuccessDespiteHeldPipes — because a re-derived argv is a connection that hangs
@@ -19,6 +20,8 @@ package sshx
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -102,6 +105,34 @@ type Config struct {
 	// and sand runs only limactl there, which builds its own ssh config for the
 	// guest and does not forward the hop's agent onward.
 	DenyForwarding bool
+	// KnownHostsFile, when set, pins the destination's host key: ssh and scp
+	// check the host against THIS file alone, strictly, under HostKeyAlias, and
+	// EphemeralHostKeys is ignored. The file is the caller's to write; this
+	// package only names it, so building an argv stays free of I/O.
+	//
+	// It is for a guest whose address comes from something the guest itself
+	// controls (the Proxmox provider learns it from the QEMU guest agent). The
+	// address then authenticates nothing, so the host key has to: public-key
+	// authentication is bound to the session, so refusing every host that cannot
+	// prove possession of the pinned key means ssh never logs in to, or sends a
+	// byte of a command or its stdin to, a machine that is not the guest.
+	//
+	// The user's own known_hosts files and DNS (VerifyHostKeyDNS) are never
+	// consulted: either could vouch for a key the guest never had.
+	KnownHostsFile string
+	// HostKeyAlias is the name the pinned key is filed under in KnownHostsFile.
+	// ssh looks the key up by this name instead of by address, so a guest whose
+	// DHCP lease changes, or whose old address now belongs to another VM, is
+	// still recognised by its key rather than by where it answers.
+	HostKeyAlias string
+	// RecordHostKey turns a pinned connection into the one that records the pin:
+	// the host's key is accepted and written to KnownHostsFile (which should be
+	// empty) instead of being checked against it. Only the key the host proved
+	// it holds during the handshake is written; OpenSSH skips UpdateHostKeys for
+	// a host it has just accepted. Such a connection never uses or becomes a
+	// shared master, because anything that later rode it would inherit a trust
+	// decision made without a pin.
+	RecordHostKey bool
 }
 
 // Conn builds the ssh and scp argvs for one destination. It holds no network
@@ -262,14 +293,40 @@ func (c *Conn) Target() string {
 //     re-prompting. The master exits on its own once idle that long — nothing
 //     is left running indefinitely.
 func (c *Conn) muxFlags() []string {
+	if c.cfg.RecordHostKey {
+		return noMuxFlags()
+	}
 	if c.controlDir == "" {
 		return nil
 	}
 	return []string{
 		"-o", "ControlMaster=auto",
-		"-o", "ControlPath=" + filepath.Join(c.controlDir, "%C"),
+		"-o", "ControlPath=" + c.controlPath(),
 		"-o", "ControlPersist=600",
 	}
+}
+
+// noMuxFlags is the explicit opt-out from connection sharing: never use, and
+// never become, a master.
+func noMuxFlags() []string {
+	return []string{"-o", "ControlMaster=no", "-o", "ControlPath=none"}
+}
+
+// controlPath is the master socket for this connection. A client that finds a
+// live master at its ControlPath rides it WITHOUT any host-key check of its
+// own, so a pinned connection must never share a socket with a master that was
+// verified against a different pin, or against none. %C hashes the local host,
+// remote address, port and user, but not HostKeyAlias or the known-hosts file:
+// a recycled address would otherwise hand one VM's commands to the master
+// another VM authenticated. The suffix keys the socket to the pin as well,
+// and stays short because sockets have a hard path-length limit.
+func (c *Conn) controlPath() string {
+	name := "%C"
+	if c.cfg.KnownHostsFile != "" {
+		sum := sha256.Sum256([]byte(c.cfg.HostKeyAlias + "\x00" + c.cfg.KnownHostsFile))
+		name += "-" + hex.EncodeToString(sum[:4])
+	}
+	return filepath.Join(c.controlDir, name)
 }
 
 // sshBase is the ssh argv prefix up to and INCLUDING the target: `ssh [-t] [-p
@@ -306,14 +363,14 @@ func (c *Conn) sshBaseFwd(tty, mux, keepFwd bool, preTarget ...string) []string 
 		a = append(a, "-p", strconv.Itoa(c.cfg.Port))
 	}
 	a = append(a, c.identityFlags()...)
-	a = append(a, c.ephemeralHostKeyFlags()...)
+	a = append(a, c.hostKeyFlags()...)
 	a = append(a, keepaliveFlags()...)
 	a = append(a, c.forwardingFlags(keepFwd)...)
 	a = append(a, c.debugFlags()...)
 	if mux {
 		a = append(a, c.muxFlags()...)
 	} else {
-		a = append(a, "-o", "ControlMaster=no", "-o", "ControlPath=none")
+		a = append(a, noMuxFlags()...)
 	}
 	a = append(a, preTarget...)
 	return append(a, c.Target())
@@ -386,12 +443,45 @@ func (c *Conn) identityFlags() []string {
 	return a
 }
 
-// ephemeralHostKeyFlags returns the host-key options for a backend whose guests
-// are throwaway VMs on recycled IPs (see Config.EphemeralHostKeys), or nil
-// when the connection is to a persistent host that should keep the OpenSSH
-// trust-on-first-use default. Shared by sshBase and scpCommand so ssh and scp
-// treat the guest's key identically.
-func (c *Conn) ephemeralHostKeyFlags() []string {
+// hostKeyFlags returns the host-key options: a pinned check (or the recording
+// of a pin) when KnownHostsFile is set, the throwaway-guest posture for
+// EphemeralHostKeys, or nil when the connection is to a persistent host that
+// should keep the OpenSSH trust-on-first-use default. Shared by sshBase and
+// scpCommand so ssh and scp treat the guest's key identically.
+//
+// Every option a pinned connection sets is one a user's ssh_config could
+// otherwise supply to weaken it, and a command-line -o takes precedence over
+// any config file. GlobalKnownHostsFile and VerifyHostKeyDNS close the two
+// other sources ssh accepts a key from; CheckHostIP=no stops ssh from adding
+// or comparing an address entry, which is meaningless for a guest whose address
+// the guest reports; UpdateHostKeys=no keeps ssh from rewriting a file that is
+// derived from the pin and shared between connections. LogLevel=ERROR mutes the
+// "Permanently added" notice when a pin is recorded, while the error that
+// refuses a mismatched key is still printed.
+func (c *Conn) hostKeyFlags() []string {
+	if c.cfg.KnownHostsFile != "" {
+		check := "yes"
+		if c.cfg.RecordHostKey {
+			check = "accept-new"
+		}
+		a := []string{
+			"-o", "StrictHostKeyChecking=" + check,
+			"-o", "UserKnownHostsFile=" + c.cfg.KnownHostsFile,
+			"-o", "GlobalKnownHostsFile=/dev/null",
+		}
+		if c.cfg.HostKeyAlias != "" {
+			a = append(a, "-o", "HostKeyAlias="+c.cfg.HostKeyAlias)
+		}
+		return append(a,
+			"-o", "CheckHostIP=no",
+			"-o", "VerifyHostKeyDNS=no",
+			"-o", "UpdateHostKeys=no",
+			// Written entries must name the alias in clear: the caller reads the
+			// recorded key back from the file.
+			"-o", "HashKnownHosts=no",
+			"-o", "LogLevel=ERROR",
+		)
+	}
 	if !c.cfg.EphemeralHostKeys {
 		return nil
 	}
@@ -457,7 +547,7 @@ func (c *Conn) scpCommand(recursive bool, from, to string) []string {
 		a = append(a, "-P", strconv.Itoa(c.cfg.Port))
 	}
 	a = append(a, c.identityFlags()...)
-	a = append(a, c.ephemeralHostKeyFlags()...)
+	a = append(a, c.hostKeyFlags()...)
 	a = append(a, keepaliveFlags()...)
 	a = append(a, c.forwardingFlags(false)...)
 	a = append(a, c.muxFlags()...)
@@ -559,10 +649,11 @@ func (c *Conn) ForwardArgv(hostPort, guestPort int) []string {
 //
 // stop, not exit: the master stops accepting new sessions and removes its
 // socket, but sessions already riding it finish undisturbed, where exit would
-// cut them off. The argv is built with sshBase so the ControlPath's %C hash
-// covers the same host, port and user as every command that shares the master.
+// cut them off. The argv is built with sshBase so its ControlPath names the
+// same socket as every command that shares the master: the same host, port
+// and user, and the same pinned host key (see controlPath).
 func (c *Conn) StopMasterArgv() []string {
-	if c.controlDir == "" {
+	if c.controlDir == "" || c.cfg.RecordHostKey {
 		return nil
 	}
 	return c.sshBase(false, true, "-O", "stop")

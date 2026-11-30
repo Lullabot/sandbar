@@ -18,6 +18,10 @@ package provider
 //     knows. That address is discovered by MATCHING net0's MAC (see guestIP —
 //     the single most failure-prone piece here), cached, and dropped on every
 //     power transition, which is exactly when a DHCP lease can change hands.
+//     The agent runs inside the guest, so that address proves nothing: every
+//     connection is pinned to the host key recorded in the VM's marker
+//     (proxmoxhostkey.go), which is what keeps a guest from pointing sandbar
+//     at another machine.
 //   - A permission failure is PERMANENT. Every retry loop in this file aborts on
 //     one immediately, because the canonical failure in comparable tools was a
 //     readiness predicate swallowing a 403 as "not ready yet" and hanging
@@ -172,6 +176,16 @@ type proxmoxProvider struct {
 	// ips is name->reachable guest address, invalidated on every power
 	// transition.
 	ips map[string]string
+	// pins is name->what the marker says about the guest's SSH host key,
+	// read in the same config fetch as the address and dropped with it
+	// (proxmoxhostkey.go).
+	pins map[string]guestPin
+	// pinMu serializes recording host keys, so concurrent first connections to
+	// one VM record it once.
+	pinMu sync.Mutex
+	// notices and noticeOut hold the one-time messages Noticer delivers.
+	notices   []string
+	noticeOut io.Writer
 	// arch is the node's architecture ("x86_64"), cached because it cannot
 	// change under a running node and every VM on the board wants it. Empty
 	// means NOT YET KNOWN (or a token without Sys.Audit on the node), which the
@@ -304,6 +318,7 @@ func NewProxmox(cfg TargetConfig) (Provider, error) {
 		runSSH:          execSSH,
 		vmids:           map[string]int{},
 		ips:             map[string]string{},
+		pins:            map[string]guestPin{},
 	}, nil
 }
 
@@ -335,6 +350,26 @@ func (p *proxmoxProvider) setGuestIP(name, ip string) {
 	p.ips[name] = ip
 }
 
+// cachedGuest returns name's cached address together with what its marker
+// said about its host-key pin, read under one lock. Reading them separately
+// would let a concurrent invalidation drop the pin between the two reads, and
+// the address alone would then be connected to without one.
+func (p *proxmoxProvider) cachedGuest(name string) (string, guestPin, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	ip, ok := p.ips[name]
+	return ip, p.pins[name], ok
+}
+
+// setGuest caches an address and its pin together, for the reason
+// cachedGuest reads them together.
+func (p *proxmoxProvider) setGuest(name, ip string, pin guestPin) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.ips[name] = ip
+	p.pins[name] = pin
+}
+
 // invalidateGuest drops a cached address. Every power transition calls it: a VM
 // that stops and starts can come back on a different DHCP lease, and a cached
 // address that outlives the boot sends every guest command to whoever holds that
@@ -343,6 +378,7 @@ func (p *proxmoxProvider) invalidateGuest(name string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	delete(p.ips, name)
+	delete(p.pins, name)
 }
 
 // forget drops everything cached about a name, for use after a delete: the VMID
@@ -353,6 +389,7 @@ func (p *proxmoxProvider) forget(name string) {
 	p.mu.Lock()
 	delete(p.vmids, name)
 	delete(p.ips, name)
+	delete(p.pins, name)
 	p.mu.Unlock()
 	p.invalidateFleet()
 	p.clearAgentFailure(name)
@@ -373,6 +410,7 @@ func (p *proxmoxProvider) setIndex(index map[string]int) {
 	for name := range p.ips {
 		if _, ok := index[name]; !ok {
 			delete(p.ips, name)
+			delete(p.pins, name)
 		}
 	}
 }
@@ -917,11 +955,11 @@ func (p *proxmoxProvider) start(ctx context.Context, name string, out io.Writer)
 		return err
 	}
 	progress(out, "Resolving %s's address\n", name)
-	ip, err := p.waitGuestIP(ctx, vmid, name)
+	ip, pin, err := p.waitGuestIP(ctx, vmid, name)
 	if err != nil {
 		return err
 	}
-	p.setGuestIP(name, ip)
+	p.setGuest(name, ip, pin)
 	progress(out, "%s is up at %s\n", name, ip)
 	return nil
 }
@@ -1078,17 +1116,18 @@ func (p *proxmoxProvider) waitAgent(ctx context.Context, vmid int, name string, 
 // routinely BEFORE DHCP has handed the guest a lease, so treating a ping as
 // "ready" would return a VM whose address is still unknowable a moment later.
 // A permission failure aborts immediately here for the same reason it does there.
-func (p *proxmoxProvider) waitGuestIP(ctx context.Context, vmid int, name string) (string, error) {
+func (p *proxmoxProvider) waitGuestIP(ctx context.Context, vmid int, name string) (string, guestPin, error) {
 	var ip string
+	var pin guestPin
 	err := pollUntil(ctx, agentWaitTimeout, func(ctx context.Context) error {
 		var err error
-		ip, err = p.resolveGuestIP(ctx, vmid, name)
+		ip, pin, err = p.resolveGuestIP(ctx, vmid, name)
 		if err != nil && pve.IsPermission(err) {
 			return permanentFailure(err)
 		}
 		return err
 	})
-	return ip, err
+	return ip, pin, err
 }
 
 // --- guest address discovery ----------------------------------------------------
@@ -1108,30 +1147,37 @@ func (p *proxmoxProvider) waitGuestIP(ctx context.Context, vmid int, name string
 // user's shell for up to agentBackoffMax after the agent had come up. Every
 // lookup's result still feeds the backoff.
 func (p *proxmoxProvider) guestIP(ctx context.Context, name string) (string, error) {
-	ip, ok := p.cachedGuestIP(name)
+	ip, _, err := p.guestAddr(ctx, name)
+	return ip, err
+}
+
+// guestAddr is guestIP with the VM's host-key pin, resolved and cached
+// together with the address (see cachedGuest).
+func (p *proxmoxProvider) guestAddr(ctx context.Context, name string) (string, guestPin, error) {
+	ip, pin, ok := p.cachedGuest(name)
 	if !ok {
 		if isPoll(ctx) {
 			if err := p.agentBackoffErr(name); err != nil {
-				return "", err
+				return "", guestPin{}, err
 			}
 		}
 		vmid, _, err := p.resolve(ctx, name)
 		if err != nil {
-			return "", err
+			return "", guestPin{}, err
 		}
-		if ip, err = p.resolveGuestIP(ctx, vmid, name); err != nil {
+		if ip, pin, err = p.resolveGuestIP(ctx, vmid, name); err != nil {
 			if isAgentFailure(err) {
 				p.noteAgentFailure(name, err)
 			}
-			return "", err
+			return "", guestPin{}, err
 		}
 		p.clearAgentFailure(name)
-		p.setGuestIP(name, ip)
+		p.setGuest(name, ip, pin)
 	}
 	if err := p.guardSharedAddress(ctx, name, ip); err != nil {
-		return "", err
+		return "", guestPin{}, err
 	}
-	return ip, nil
+	return ip, pin, nil
 }
 
 // guardSharedAddress refuses to use an address that two VMs are BOTH claiming,
@@ -1161,12 +1207,12 @@ func (p *proxmoxProvider) guardSharedAddress(ctx context.Context, name, ip strin
 		p.invalidateGuest(other)
 		return nil
 	}
-	fresh, err := p.resolveGuestIP(ctx, vmid, other)
+	fresh, pin, err := p.resolveGuestIP(ctx, vmid, other)
 	if err != nil {
 		p.invalidateGuest(other)
 		return nil
 	}
-	p.setGuestIP(other, fresh)
+	p.setGuest(other, fresh, pin)
 	if fresh != ip {
 		return nil
 	}
@@ -1207,31 +1253,42 @@ func (p *proxmoxProvider) otherClaimant(name, ip string) string {
 // The MAC comes from the VM's own config, and the comparison is
 // case-insensitive: PVE renders it upper case in net0 while the guest agent
 // reports it lower case.
-func (p *proxmoxProvider) resolveGuestIP(ctx context.Context, vmid int, name string) (string, error) {
+//
+// None of this authenticates the address. The guest agent answers from inside
+// the guest, which can put its own MAC beside any address it likes, so the
+// result is only where to try: the host key pinned in the VM's marker, which
+// the same config read returns, is what decides whether the machine there is
+// the guest (proxmoxhostkey.go).
+func (p *proxmoxProvider) resolveGuestIP(ctx context.Context, vmid int, name string) (string, guestPin, error) {
 	cfg, err := p.client.GetConfig(ctx, vmid)
 	if err != nil {
-		return "", fmt.Errorf("proxmox: reading %s's network configuration: %w", name, err)
+		return "", guestPin{}, fmt.Errorf("proxmox: reading %s's network configuration: %w", name, err)
 	}
 	net0, _ := cfg["net0"].(string)
 	mac := net0MAC(net0)
 	if mac == "" {
-		return "", fmt.Errorf("proxmox: %s has no MAC address on net0 (net0=%q), so its guest interface cannot be identified", name, net0)
+		return "", guestPin{}, fmt.Errorf("proxmox: %s has no MAC address on net0 (net0=%q), so its guest interface cannot be identified", name, net0)
+	}
+	var pin guestPin
+	desc, _ := cfg["description"].(string)
+	if pv, ok := decodeProvenanceBlock(desc); ok {
+		pin = guestPin{managed: true, keys: pv.HostKeys}
 	}
 
 	ifaces, err := p.client.AgentNetworkGetInterfaces(ctx, vmid)
 	if err != nil {
-		return "", fmt.Errorf("proxmox: asking %s's guest agent for its network interfaces: %w", name, err)
+		return "", guestPin{}, fmt.Errorf("proxmox: asking %s's guest agent for its network interfaces: %w", name, err)
 	}
 	for _, ifc := range ifaces {
 		if !strings.EqualFold(ifc.HardwareAddress, mac) {
 			continue
 		}
 		if ip := firstRoutable(ifc.IPAddresses); ip != "" {
-			return ip, nil
+			return ip, pin, nil
 		}
-		return "", fmt.Errorf("proxmox: %s's net0 interface (%s) has no routable address yet", name, mac)
+		return "", guestPin{}, fmt.Errorf("proxmox: %s's net0 interface (%s) has no routable address yet", name, mac)
 	}
-	return "", fmt.Errorf("proxmox: %s's guest agent reports no interface with net0's MAC (%s)", name, mac)
+	return "", guestPin{}, fmt.Errorf("proxmox: %s's guest agent reports no interface with net0's MAC (%s)", name, mac)
 }
 
 // isMACAddress reports whether s is a colon-separated 48-bit MAC
@@ -1315,12 +1372,26 @@ func firstRoutable(addrs []pve.IPAddress) string {
 // constructed per call rather than cached because the host varies per VM (and
 // can change across a boot); that costs nothing meaningful, and OpenSSH
 // connection multiplexing still shares one authenticated channel per target
-// because the control socket is keyed by ssh's own hash of the target.
+// because the control socket is keyed by ssh's own hash of the target (and,
+// for a pinned guest, by the pin).
+//
+// keys is the guest's pinned host key (Provenance.HostKeys). With one, ssh
+// checks the host strictly against it and nothing else; see proxmoxhostkey.go.
+// Without one (the base VM while its template is built, or a VM with no
+// marker) the throwaway-guest posture below applies, as it always did.
 //
 // The port is deliberately not configurable: the guest's sshd is the one
 // cloud-init provisions, on 22. TargetConfig.Port belongs to the remote-Lima
 // provider's hop, which has no counterpart here.
-func (p *proxmoxProvider) sshHost(host string) *sshx.Conn {
+func (p *proxmoxProvider) sshHost(name, host, keys string) (*sshx.Conn, error) {
+	var knownHosts, alias string
+	if keys != "" {
+		var err error
+		if knownHosts, err = p.knownHostsFile(name, keys); err != nil {
+			return nil, err
+		}
+		alias = hostKeyAlias(name)
+	}
 	return sshx.New(sshx.Config{
 		Host:         host,
 		User:         p.ciUser,
@@ -1340,28 +1411,30 @@ func (p *proxmoxProvider) sshHost(host string) *sshx.Conn {
 		// OpenSSH's interactive host-key prompt (which the TUI cannot answer, so it
 		// hangs and then fails "Host key verification failed"), and a rebuilt VM on
 		// a recycled IP would trip the changed-key hard stop. See EphemeralHostKeys.
+		// A pinned guest ignores it: its key is checked by name, not address.
 		EphemeralHostKeys: true,
 		// The guest runs a coding agent, and the operator's ssh_config may say
 		// `ForwardAgent yes`; the guest's ~/.ssh/rc and tmux config would then hand
 		// that agent to every pane. See DenyForwarding.
 		DenyForwarding: true,
-	})
+		KnownHostsFile: knownHosts,
+		HostKeyAlias:   alias,
+	}), nil
 }
 
 // guestArgv builds the ssh argv that runs argv inside name's guest, and returns
-// the connection it was built for alongside it. The caller needs that handle to
-// annotate an ssh-level failure (see transportError) — it is the only thing that
-// knows whether a transport log was being written and where.
-func (p *proxmoxProvider) guestArgv(ctx context.Context, name string, tty bool, argv ...string) ([]string, *sshx.Conn, error) {
-	ip, err := p.guestIP(ctx, name)
+// the connection it was built for, and its address, alongside it. The caller
+// needs those to explain an ssh-level failure (see guestError): whether ssh
+// refused the host key, and whether a transport log was being written and where.
+func (p *proxmoxProvider) guestArgv(ctx context.Context, name string, tty bool, argv ...string) ([]string, *sshx.Conn, string, error) {
+	h, ip, err := p.guestConn(ctx, name)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
-	h := p.sshHost(ip)
 	// SSHArgvCtx, not SSHArgv: a caller that marked its context WithoutMux (the
 	// board's long-lived heartbeat and sweep) must get its own connection rather
 	// than share the control master every other guest command rides.
-	return h.SSHArgvCtx(ctx, tty, argv...), h, nil
+	return h.SSHArgvCtx(ctx, tty, argv...), h, ip, nil
 }
 
 // transportError annotates ssh's own 255 so a transport failure stops reading as
@@ -1396,24 +1469,28 @@ func transportError(err error, h *sshx.Conn) error {
 // reading. The one path that genuinely needs a terminal is the interactive
 // attach, which the caller execs against its own TTY (see AttachArgv).
 func (p *proxmoxProvider) Shell(ctx context.Context, name string, stdin io.Reader, out io.Writer, argv ...string) error {
-	full, h, err := p.guestArgv(ctx, name, false, argv...)
+	full, h, ip, err := p.guestArgv(ctx, name, false, argv...)
 	if err != nil {
 		return err
 	}
-	return transportError(p.runSSH(ctx, full, stdin, out, out), h)
+	stderr := &stderrWatch{w: out}
+	if err := p.runSSH(ctx, full, stdin, out, stderr); err != nil {
+		return p.guestError(err, h, name, ip, stderr.buf.Bytes())
+	}
+	return nil
 }
 
 // ShellStreamOut streams the guest command's stdout ONLY to out, keeping stderr
 // out of the payload (it is folded into the error) so a binary stream — a
 // `tar -czf -` piped into an archive — cannot be corrupted by a warning.
 func (p *proxmoxProvider) ShellStreamOut(ctx context.Context, name string, stdin io.Reader, out io.Writer, argv ...string) error {
-	full, h, err := p.guestArgv(ctx, name, false, argv...)
+	full, h, ip, err := p.guestArgv(ctx, name, false, argv...)
 	if err != nil {
 		return err
 	}
 	var stderr bytes.Buffer
 	if err := p.runSSH(ctx, full, stdin, out, &stderr); err != nil {
-		return foldStderr(transportError(err, h), stderr.Bytes())
+		return foldStderr(p.guestError(err, h, name, ip, stderr.Bytes()), stderr.Bytes())
 	}
 	return nil
 }
@@ -1421,13 +1498,13 @@ func (p *proxmoxProvider) ShellStreamOut(ctx context.Context, name string, stdin
 // ShellOut returns the guest command's stdout, with stderr kept separate for the
 // same reason ShellStreamOut does: every caller of this parses what it gets back.
 func (p *proxmoxProvider) ShellOut(ctx context.Context, name string, argv ...string) ([]byte, error) {
-	full, h, err := p.guestArgv(ctx, name, false, argv...)
+	full, h, ip, err := p.guestArgv(ctx, name, false, argv...)
 	if err != nil {
 		return nil, err
 	}
 	var stdout, stderr bytes.Buffer
 	if err := p.runSSH(ctx, full, nil, &stdout, &stderr); err != nil {
-		return stdout.Bytes(), foldStderr(transportError(err, h), stderr.Bytes())
+		return stdout.Bytes(), foldStderr(p.guestError(err, h, name, ip, stderr.Bytes()), stderr.Bytes())
 	}
 	return stdout.Bytes(), nil
 }
@@ -1451,64 +1528,75 @@ func (p *proxmoxProvider) ReclaimMemory(ctx context.Context, name string) error 
 // one this provider's GuestPath produced, in either of its two forms (see
 // GuestPath), and a plain host path passes through untouched.
 func (p *proxmoxProvider) Copy(ctx context.Context, out io.Writer, recursive bool, src, dst string) error {
-	src, srcIP, err := p.resolveEndpoint(ctx, src)
+	src, srcGuest, err := p.resolveEndpoint(ctx, src)
 	if err != nil {
 		return err
 	}
-	dst, dstIP, err := p.resolveEndpoint(ctx, dst)
+	dst, dstGuest, err := p.resolveEndpoint(ctx, dst)
 	if err != nil {
 		return err
 	}
-	guest := srcIP
-	if guest == "" {
-		guest = dstIP
+	guest := srcGuest
+	if guest.h == nil {
+		guest = dstGuest
 	}
 	// scp's endpoints carry their own targets, so this connection identity
-	// contributes only the flags (identity file, multiplexing) — which is why an
-	// already-resolved endpoint, whose address this provider never learned, is
-	// still copied correctly.
-	h := p.sshHost(guest)
-	return transportError(p.runSSH(ctx, h.SCPArgv(recursive, src, dst), nil, out, out), h)
+	// contributes only the flags (identity file, host-key pin, multiplexing).
+	// An endpoint that arrived already resolved names no VM, so it gets the
+	// unpinned flags; this provider's own GuestPath never produces one.
+	h := guest.h
+	if h == nil {
+		if h, err = p.sshHost("", "", ""); err != nil {
+			return err
+		}
+	}
+	stderr := &stderrWatch{w: out}
+	if err := p.runSSH(ctx, h.SCPArgv(recursive, src, dst), nil, out, stderr); err != nil {
+		return p.guestError(err, h, guest.name, guest.ip, stderr.buf.Bytes())
+	}
+	return nil
 }
 
-// GuestPath forms a transport endpoint for Copy. For an ssh transport that is
-// scp's own `user@host:path`, which is what it returns whenever the address is
-// already known.
+// copyGuest is the guest a Copy endpoint named, with the connection resolved
+// for it. A zero value means the endpoint was a host path or already resolved.
+type copyGuest struct {
+	name, ip string
+	h        *sshx.Conn
+}
+
+// GuestPath forms a transport endpoint for Copy: always the DEFERRED
+// `<name>:<path>` form, which Copy resolves.
 //
-// When it is not known, it returns the DEFERRED `<name>:<path>` form for Copy to
-// resolve, rather than looking the address up here. This method has no error
-// return and no context, and it is called on the TUI's update goroutine — an API
-// round trip in it would freeze the board, and a failure would have nowhere to
-// go but into a fabricated endpoint. Copy has both a context and an error, so
-// that is where the resolution belongs. The deferred form is also what the user
-// sees in the transfer log, and `web:/home/dev` reads exactly as it does today
-// for local Lima.
+// Deferring keeps the VM's identity attached to the endpoint. Copy needs the
+// name, not just an address, to check the guest's pinned host key; an endpoint
+// already rendered as scp's `user@host:path` would have lost it. It also keeps
+// the lookup off this method, which has no error return and no context and is
+// called on the TUI's update goroutine, where an API round trip would freeze
+// the board. The deferred form is also what the user sees in the transfer log,
+// and `web:/home/dev` reads exactly as it does for local Lima.
 func (p *proxmoxProvider) GuestPath(name, path string) string {
-	if ip, ok := p.cachedGuestIP(name); ok {
-		return guestEndpoint(p.ciUser, ip, path)
-	}
 	return name + ":" + path
 }
 
 // resolveEndpoint turns whichever endpoint form Copy was handed into one scp
-// understands, and reports the guest address it resolved (empty when the
-// endpoint was a host path or was already resolved).
+// understands, and reports the guest it resolved (zero when the endpoint was a
+// host path or was already resolved).
 //
 // The three cases are distinguished exactly as Lima's copy endpoints are: a
 // colon whose left side contains no slash is a guest endpoint, so an absolute
 // host path can never be mistaken for one. An '@' on that left side means the
 // endpoint already names a user and host.
-func (p *proxmoxProvider) resolveEndpoint(ctx context.Context, endpoint string) (string, string, error) {
+func (p *proxmoxProvider) resolveEndpoint(ctx context.Context, endpoint string) (string, copyGuest, error) {
 	i := strings.IndexByte(endpoint, ':')
 	if i <= 0 || strings.ContainsAny(endpoint[:i], "/@") {
-		return endpoint, "", nil
+		return endpoint, copyGuest{}, nil
 	}
 	name, path := endpoint[:i], endpoint[i+1:]
-	ip, err := p.guestIP(ctx, name)
+	h, ip, err := p.guestConn(ctx, name)
 	if err != nil {
-		return "", "", err
+		return "", copyGuest{}, err
 	}
-	return guestEndpoint(p.ciUser, ip, path), ip, nil
+	return guestEndpoint(p.ciUser, ip, path), copyGuest{name: name, ip: ip, h: h}, nil
 }
 
 // guestEndpoint renders scp's `user@host:path`, bracketing an IPv6 literal.
@@ -1583,11 +1671,11 @@ func (p *proxmoxProvider) attachArgvMode(v vm.VM, mode guestsh.AttachMode) []str
 	ctx, cancel := context.WithTimeout(context.Background(), attachResolveTimeout)
 	defer cancel()
 
-	ip, err := p.guestIP(ctx, v.Name)
+	h, _, err := p.guestConn(ctx, v.Name)
 	if err != nil {
 		return failArgv(fmt.Sprintf("sandbar: cannot attach to %q: %v", v.Name, err))
 	}
-	return p.sshHost(ip).SSHArgv(true, guestsh.AttachArgvMode(os.Getenv("COLORTERM"), mode)...)
+	return h.SSHArgv(true, guestsh.AttachArgvMode(os.Getenv("COLORTERM"), mode)...)
 }
 
 // RunArgv returns the full argv that runs ONE interactive guest command (expr)
@@ -1609,7 +1697,7 @@ func (p *proxmoxProvider) RunArgv(v vm.VM, workdir, expr string) []string {
 	ctx, cancel := context.WithTimeout(context.Background(), attachResolveTimeout)
 	defer cancel()
 
-	ip, err := p.guestIP(ctx, v.Name)
+	h, _, err := p.guestConn(ctx, v.Name)
 	if err != nil {
 		return failArgv(fmt.Sprintf("sandbar: cannot run in %q: %v", v.Name, err))
 	}
@@ -1620,7 +1708,7 @@ func (p *proxmoxProvider) RunArgv(v vm.VM, workdir, expr string) []string {
 [ -n "$2" ] && export COLORTERM="$2"
 shift 2
 ` + expr
-	return p.sshHost(ip).SSHArgv(true, "bash", "-c", script, "sand-run", workdir, os.Getenv("COLORTERM"))
+	return h.SSHArgv(true, "bash", "-c", script, "sand-run", workdir, os.Getenv("COLORTERM"))
 }
 
 // ForwardArgv returns the ssh -N -L argv that bridges hostPort on the
@@ -1641,11 +1729,11 @@ func (p *proxmoxProvider) ForwardArgv(v vm.VM, hostPort, guestPort int) []string
 	ctx, cancel := context.WithTimeout(context.Background(), attachResolveTimeout)
 	defer cancel()
 
-	ip, err := p.guestIP(ctx, v.Name)
+	h, _, err := p.guestConn(ctx, v.Name)
 	if err != nil {
 		return failArgv(fmt.Sprintf("sandbar: cannot forward to %q: %v", v.Name, err))
 	}
-	return p.sshHost(ip).ForwardArgv(hostPort, guestPort)
+	return h.ForwardArgv(hostPort, guestPort)
 }
 
 // failArgv is a real, runnable command that prints msg and exits non-zero — the

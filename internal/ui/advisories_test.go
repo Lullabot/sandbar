@@ -45,3 +45,33 @@ func TestBackendAdvisoryIsLoggedOnceFromPreflight(t *testing.T) {
 		}
 	}
 }
+
+// A backend notice (the Proxmox backend recording a VM's SSH host key on its
+// first connection) is collected on EVERY refresh, since it can happen during
+// any guest connection, and each one is logged once, as a plain message: it is
+// news, not a problem.
+func TestBackendNoticeIsLoggedOnEachRefresh(t *testing.T) {
+	pending := []string{"web: recorded its SSH host key on this first connection since upgrading"}
+	p := &providerfake.Provider{
+		ListFunc: func() ([]vm.VM, error) { return nil, nil },
+		NoticesFunc: func() []string {
+			n := pending
+			pending = nil
+			return n
+		},
+	}
+
+	m := newTestModel(t)
+	for i := 0; i < 3; i++ {
+		next, _ := m.Update(refreshCmd(registry.LocalScope, p, nil, false)())
+		m = next.(model)
+	}
+	if n := countMessages(m, "recorded its SSH host key"); n != 1 {
+		t.Fatalf("notice logged %d times, want once:\n%v", n, m.messages)
+	}
+	for _, e := range m.messages {
+		if strings.Contains(e.text, "SSH host key") && e.warn {
+			t.Fatalf("notice was logged as a warning, want a plain message: %q", e.text)
+		}
+	}
+}
