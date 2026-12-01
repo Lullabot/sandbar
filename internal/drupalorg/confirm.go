@@ -59,6 +59,15 @@ func RenderConfirmation(cs ChangeSet, dest Destination) string {
 	// more than one that merely happens not to be today.
 	fmt.Fprintf(&b, "Destination: %s (branch %q)\n", sanitizeLine(dest.ForkPath), sanitizeLine(dest.Branch))
 	fmt.Fprintf(&b, "Merge request target: %s (branch %q)\n", sanitizeLine(dest.ParentPath), sanitizeLine(dest.ParentBranch))
+	// The destination's module comes from the checkout's origin remote, which
+	// the guest can rewrite; the recorded module is host-held. A mismatch is
+	// legitimate for a checkout cloned after the VM was created, so this warns
+	// the human approving the write rather than refusing it. Both names are
+	// sanitized like every other line here: Module is guest-derived.
+	if dest.ModuleDiffersFromRecorded() {
+		fmt.Fprintf(&b, "Warning: this VM was created for project/%s, but this destination's module, %s, comes from the checkout's remote. Decline unless you meant to publish to %s.\n",
+			sanitizeLine(dest.RecordedModule), sanitizeLine(dest.Module), sanitizeLine(dest.Module))
+	}
 	// Shown because it is now something other than a restatement of the
 	// branch: it is normally the issue's own title, fetched from drupal.org,
 	// and it is what the world sees at the top of the proposal. A human

@@ -108,7 +108,7 @@ type destPublisher interface {
 func runPublish(args []string) error {
 	fs := flag.NewFlagSet("publish", flag.ContinueOnError)
 	profileFlag := fs.String("profile", "", "Connection profile NAME lives on (only needed when NAME exists under more than one enabled profile)")
-	yesFlag := fs.Bool("yes", false, "Confirm publication non-interactively — the non-interactive form of the human confirmation this command otherwise asks for on a terminal. Pass it only after you have reviewed the printed confirmation yourself; it is never read from an environment variable.")
+	yesFlag := fs.Bool("yes", false, "Confirm publication non-interactively — the non-interactive form of the human confirmation this command otherwise asks for on a terminal. Pass it only after you have reviewed the printed confirmation yourself; it is never read from an environment variable, and it requires an explicit ISSUE.")
 	allowOutsideNSFlag := fs.Bool("allow-outside-issue-namespace", false, "Allow the commit destination to fall outside the issue/<module>-<issue> fork namespace — the only way past the destination guard, and the only way to publish straight to a canonical drupal.org project")
 	fs.Usage = func() {
 		fmt.Fprintf(fs.Output(), `Usage: sandbar publish NAME PATH [ISSUE] [--yes] [--allow-outside-issue-namespace] [--profile <name>]
@@ -124,6 +124,13 @@ checkout's origin remote is "issue/<module>-<ISSUE>", which already names
 the issue, so it is read from there. Give ISSUE explicitly to override that,
 or when the checkout's remote is the canonical "project/<module>" repository
 and so names no issue at all.
+
+--yes requires ISSUE. Without it, the module and the issue would both come
+from the checkout's remote, which anything in the VM can change, and nobody
+would see the destination before the write.
+
+The module always comes from the checkout's remote. When it differs from the
+drupal.org project the VM was created for, the confirmation says so.
 
 The named VM must already exist and be running (see 'sandbar' to list
 instances, or 'sandbar create' to make one). If NAME is managed under more than
@@ -154,6 +161,12 @@ one connection profile, --profile picks which one to act on.
 		}
 		issue = n
 	}
+	// Refused here, at the argv boundary, before a VM is resolved or a guest
+	// is read: doPublish applies the same rule, but there is no reason to
+	// touch anything first.
+	if err := requireIssueForYes(issue, *yesFlag); err != nil {
+		return err
+	}
 
 	// Publication cannot complete without explicit human confirmation, and
 	// that gate is meaningless if a PAT never existed to publish with. So
@@ -178,7 +191,11 @@ one connection profile, --profile picks which one to act on.
 		fmt.Fprintln(os.Stderr, "warning:", loadErr)
 	}
 
-	p, err := resolveShellProvider(store, reg, name, *profileFlag)
+	target, err := resolveVMProfile(store, reg, name, *profileFlag)
+	if err != nil {
+		return fmt.Errorf("sandbar publish: %w", err)
+	}
+	p, scope, err := providerForProfile(target)
 	if err != nil {
 		return fmt.Errorf("sandbar publish: %w", err)
 	}
@@ -202,7 +219,39 @@ one connection profile, --profile picks which one to act on.
 		return fmt.Errorf("sandbar publish: %w", err)
 	}
 
-	return doPublish(ctx, os.Stdout, os.Stdin, isTerminal(os.Stdin), providerCollector{p: p}, dp, v, path, issue, *yesFlag, *allowOutsideNSFlag)
+	recorded := recordedCloneURL(ctx, reg, scope, p, name)
+	return doPublish(ctx, os.Stdout, os.Stdin, isTerminal(os.Stdin), providerCollector{p: p}, dp, v, path, issue, recorded, *yesFlag, *allowOutsideNSFlag)
+}
+
+// requireIssueForYes refuses --yes when ISSUE was not given. Without ISSUE,
+// both the module and the issue come from the checkout's origin remote,
+// which is read inside the guest and which anything running there can
+// rewrite; --yes would then let the guest alone choose where the host writes
+// with the account-wide token, with nobody looking at the confirmation. A
+// typed ISSUE is a host-side fact: the fork it names is issue/<module>-<ISSUE>,
+// so a rewritten remote can no longer point the write at an arbitrary fork.
+func requireIssueForYes(issue int, yes bool) error {
+	if yes && issue <= 0 {
+		return errors.New("sandbar publish: refusing --yes without an ISSUE: the destination would be read entirely from the checkout's remote, which the guest can change, and nobody would see it before publishing; pass the ISSUE number explicitly (sandbar publish NAME PATH ISSUE --yes), or run without --yes and review the confirmation")
+	}
+	return nil
+}
+
+// recordedCloneURL is the clone URL the host recorded for name when it
+// created it: the managed index first, then the provenance marker (which a VM
+// created by another controller carries without an index entry here). It is
+// used only for the confirmation's module-mismatch warning, so any failure to
+// read it means "nothing recorded" — no warning — rather than an error.
+func recordedCloneURL(ctx context.Context, reg *registry.Registry, scope registry.Scope, p provider.Provider, name string) string {
+	if cfg, ok := reg.ConfigInScope(name, scope); ok && cfg.CloneURL != "" {
+		return cfg.CloneURL
+	}
+	if pv, ok := p.(provider.Provenancer); ok {
+		if marker, found, err := pv.ProvenanceOf(ctx, name); err == nil && found {
+			return marker.Config.CloneURL
+		}
+	}
+	return ""
 }
 
 // rewordRequireRunningVMError re-prefixes a requireRunningVM error (land.go)
@@ -274,7 +323,19 @@ func reorderPublishFlags(args []string) []string {
 // derived value is announced when it is used, because a destination nobody
 // typed must still be a destination they can see before the confirmation
 // asks them to accept it.
-func doPublish(ctx context.Context, stdout io.Writer, stdin io.Reader, tty bool, coll collector, dp destPublisher, v vm.VM, path string, issue int, yes, allowOutsideNS bool) error {
+//
+// recordedCloneURL is the clone URL the host recorded for v at creation, or
+// "". It never chooses the destination; it only lets the confirmation warn
+// when the destination's module differs from it (see
+// drupalorg.Destination.WithRecordedCloneURL).
+func doPublish(ctx context.Context, stdout io.Writer, stdin io.Reader, tty bool, coll collector, dp destPublisher, v vm.VM, path string, issue int, recordedCloneURL string, yes, allowOutsideNS bool) error {
+	// First, before the guest is read or drupal.org is asked anything.
+	// runPublish has already refused this at the argv boundary; this keeps
+	// the rule with the function every caller goes through.
+	if err := requireIssueForYes(issue, yes); err != nil {
+		return err
+	}
+
 	// Resolution now runs BEFORE collection, which is a reordering rather
 	// than a reshuffle: collection excludes the canonical project's base
 	// branch as well as the fork branch, and the canonical project is only
@@ -302,6 +363,7 @@ func doPublish(ctx context.Context, stdout io.Writer, stdin io.Reader, tty bool,
 	if err != nil {
 		return err
 	}
+	dest = dest.WithRecordedCloneURL(recordedCloneURL)
 
 	projectBase, err := dp.ResolveBaseTip(ctx, dest)
 	if err != nil {

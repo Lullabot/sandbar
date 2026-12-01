@@ -1,13 +1,18 @@
 // Package drupalorg implements host-side publication of a guest's changes to
-// drupal.org, via GitLab's repository content API rather than git. The design
-// splits authority along one line: the guest decides WHAT changes — the
-// commits, their messages, and their file contents — and the host decides
-// WHERE they go — which fork, which branch, whether a merge request follows.
-// The guest never sees a credential, a project, a branch name, or a URL; it
-// only ever produces the payload type defined in this file, which is
+// drupal.org, via GitLab's repository content API rather than git. The guest
+// never holds a credential, and the payload it produces — the type defined in
+// this file: commits, their messages, and their file contents — is
 // structurally incapable of naming a destination. That is enforced by the
-// type itself, not by convention, so no amount of prompt injection or agent
-// compromise can make a payload smuggle in where it goes.
+// type itself, not by convention, so no payload can carry where it goes.
+//
+// The destination is nonetheless guest-influenced by another route: its
+// module, and its issue when the operator does not give one, are derived from
+// the targeted checkout's origin remote (TargetFromRemoteURL), which is read
+// inside the guest and which a compromised or prompt-injected agent can
+// rewrite. The control over the destination is the human confirmation
+// (RenderConfirmation), which names it in full and warns when its module
+// differs from the project the VM was created for. That is why `sandbar
+// publish --yes`, which skips the confirmation, requires an explicit issue.
 package drupalorg
 
 import (

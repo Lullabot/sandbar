@@ -15,6 +15,7 @@ import (
 	"github.com/lullabot/sandbar/internal/drupalorg"
 	"github.com/lullabot/sandbar/internal/landgh"
 	"github.com/lullabot/sandbar/internal/landreview"
+	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/vm"
 
@@ -1900,6 +1901,61 @@ func TestLandingPublishFallsBackToBranchTitle(t *testing.T) {
 	}
 	if !strings.Contains(m.landing.publish.text, "Merge request title: mod-1234") {
 		t.Errorf("confirmation text = %q, want the fallback title shown", m.landing.publish.text)
+	}
+}
+
+// TestLandingPublishWarnsWhenModuleDiffersFromRecordedProject pins the
+// pane's half of the module-mismatch warning `sandbar publish` also prints:
+// the destination's module ("mod", from the checkout's remote) is compared
+// with the drupal.org project the host recorded for the VM — from the managed
+// index, else the member's cached provenance marker — and only a recorded
+// drupal.org project that differs produces the warning.
+func TestLandingPublishWarnsWhenModuleDiffersFromRecordedProject(t *testing.T) {
+	const warning = "Warning: this VM was created for project/other_mod, but this destination's module, mod, comes from the checkout's remote."
+	for _, tc := range []struct {
+		name       string
+		registry   string // recorded CloneURL in the managed index, "" for none
+		marker     string // recorded CloneURL on the provenance marker, "" for none
+		wantWarned bool
+	}{
+		{name: "index names another module", registry: "https://git.drupalcode.org/project/other_mod.git", wantWarned: true},
+		{name: "marker names another module", marker: "https://git.drupalcode.org/project/other_mod.git", wantWarned: true},
+		{name: "index names the same module", registry: "https://git.drupalcode.org/project/mod.git"},
+		{name: "index names an issue fork of the same module", registry: "https://git.drupalcode.org/issue/mod-1234.git"},
+		{name: "recorded project is not on drupal.org", registry: "https://github.com/example/site.git"},
+		{name: "nothing recorded"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, v, _ := landingPublishForkFixture(t)
+			if tc.registry != "" {
+				if err := m.reg.AddScoped(vm.CreateConfig{Name: v.Name, CloneURL: tc.registry}, v.scope); err != nil {
+					t.Fatalf("record config: %v", err)
+				}
+			}
+			if tc.marker != "" {
+				m.members[0].provenance = map[string]provider.Provenance{
+					v.Name: {Config: vm.CreateConfig{Name: v.Name, CloneURL: tc.marker}},
+				}
+			}
+
+			m.openLandingPane(v)
+			next, cmd := m.updateLanding(runeKey('o'))
+			m = next.(model)
+			l := newTeaLoop(t, m)
+			l.exec(cmd)
+			l.pump("the publish flow to reach confirmation", func(m model) bool {
+				return m.landing.publish != nil && m.landing.publish.stage == publishConfirm
+			})
+			m = l.m
+
+			text := m.landing.publish.text
+			if got := strings.Contains(text, warning); got != tc.wantWarned {
+				t.Errorf("warning shown = %v, want %v; confirmation:\n%s", got, tc.wantWarned, text)
+			}
+			if !tc.wantWarned && strings.Contains(text, "Warning:") {
+				t.Errorf("unexpected warning line:\n%s", text)
+			}
+		})
 	}
 }
 

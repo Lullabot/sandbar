@@ -83,13 +83,17 @@ For a checkout `PATH`, publication:
    then every commit in order — its message, its
    author, and every file it touches, with the resulting content shown in
    full (large files are elided with a marked count, never silently
-   summarized). Nothing before this point has written anything, on the
-   guest or on drupal.org.
+   summarized). When the module differs from the drupal.org project the VM
+   was created for, it also shows a warning; see
+   [Where the issue number comes from](#where-the-issue-number-comes-from).
+   Nothing before this point has written anything, on the guest or on
+   drupal.org.
 5. Waits for an explicit **yes**. On the CLI this is a `y`/`N` prompt, or
    `--yes` after you've reviewed the printed confirmation yourself — never
    an environment variable, and a non-terminal `stdin` without `--yes`
-   refuses outright rather than guessing. In the TUI it's the pane's
-   `[y] yes [n] cancel` prompt. Declining publishes nothing.
+   refuses outright rather than guessing. `--yes` requires an explicit
+   `ISSUE`. In the TUI it's the pane's `[y] yes [n] cancel` prompt; the
+   Landing pane has no way to skip it. Declining publishes nothing.
 6. **Replays each commit as its own API call** onto the fork — see
    [Replay, not squash](#replay-not-squash-your-local-history-is-what-lands)
    — and then opens a merge request against the canonical parent, or reuses
@@ -123,12 +127,17 @@ is nothing to derive:
 - **`sandbar publish`** needs the `ISSUE` argument, and says so rather than
   guessing.
 
-Deriving the issue removes a **question**, never a **confirmation**. The
-destination it works out is still rendered in full, and still has to be
-accepted, before anything is written — see step 4 above. If the derived
-destination is not the one you want, decline: on the CLI, re-run with an
-explicit `ISSUE`; in the Landing pane, the prompt is seeded with the derived
-number whenever the flow returns to it, so you can edit it there.
+The remote is read inside the VM, and anything running there can change it. So the module, and the issue when you don't give one, come from a source the agent controls. The confirmation is your control over where the commits go: read its destination before you accept. If it isn't the one you want, decline. On the CLI, re-run with an explicit `ISSUE`. In the Landing pane, the prompt is seeded with the derived number whenever the flow returns to it, so you can edit it there.
+
+The confirmation adds a warning line when the destination's module differs from the drupal.org project the VM was created for:
+
+```
+Warning: this VM was created for project/mymodule, but this destination's module, other_module, comes from the checkout's remote. Decline unless you meant to publish to other_module.
+```
+
+A VM can hold checkouts of other modules that you cloned later, so a warning is not always a problem, and no warning is not proof of the right destination. A VM created without a drupal.org project URL never shows it.
+
+`sandbar publish --yes` requires an explicit `ISSUE`. With `--yes`, nobody reads the confirmation, so the issue must come from you and not from the remote. The fork is then `issue/<module>-<ISSUE>`, and a changed remote can only name a fork for the issue you typed.
 
 ## How the merge request is titled
 

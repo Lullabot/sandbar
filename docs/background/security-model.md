@@ -175,13 +175,10 @@ deliberately: it is read from the issue's own drupal.org page, never from the
 commits, so a compromised agent's prose cannot become the headline of a
 permanent public proposal — see
 [How the merge request is titled](../advanced/drupalorg-publishing.md#how-the-merge-request-is-titled).
-The guest never
-sees a drupal.org credential, a project, a branch name, or a URL; it only
-ever produces an inert payload of commits and file actions that is
-structurally incapable of naming a destination. That split is enforced by the
-payload type itself, not by convention — see `internal/drupalorg`'s package
-doc comment — so no amount of prompt injection or agent compromise can make
-a guest's output smuggle in where it lands.
+
+The guest never sees a drupal.org credential. The change set it produces, commits and file actions, cannot name a destination: the payload type has no field for one. The destination still comes from the guest, though, by another route. `sandbar` reads the module, and the issue when you don't give one, from the checkout's `origin` remote, which is read inside the VM. Anything running in the VM can change that remote, so a compromised agent can point a publish at a different module's issue fork.
+
+The control over the destination is the confirmation you read before anything is written. It names the fork, the branch and the merge request target, and it warns when the module differs from the drupal.org project the VM was created for. That warning can't tell an attack from a second module you cloned later, so read the destination every time. `sandbar publish --yes` skips the prompt, so it requires an explicit `ISSUE`: the fork is then `issue/<module>-<ISSUE>`, and a changed remote can only name a fork for the issue you typed.
 
 **No drupal.org credential ever enters a VM.** The guest clones and reads
 drupal.org anonymously — anonymous requests already cover the entire

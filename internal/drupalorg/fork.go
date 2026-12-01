@@ -110,7 +110,13 @@ type RemoteTarget struct {
 // CloneURL would silently resolve to the wrong fork whenever a later
 // checkout in the same VM is the one actually being published — and, now
 // that the issue is read from the remote too, would carry a stale issue
-// number along with it.
+// number along with it. (Destination.WithRecordedCloneURL does parse
+// CloneURL with this function, but only to warn in the confirmation when the
+// two modules differ, never to choose one.)
+//
+// The flip side is that raw is guest-controlled: anything in the VM can
+// rewrite a checkout's origin remote, so what this returns decides the
+// destination only subject to the human confirmation that renders it.
 func TargetFromRemoteURL(raw string) (RemoteTarget, error) {
 	path, err := repoPathFromRemoteURL(raw)
 	if err != nil {
