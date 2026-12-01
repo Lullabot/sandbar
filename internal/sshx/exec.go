@@ -1,6 +1,7 @@
 package sshx
 
 import (
+	"bytes"
 	"errors"
 	"os/exec"
 	"time"
@@ -76,4 +77,17 @@ const ExitTransport = 255
 func IsTransportFailure(err error) bool {
 	var ee *exec.ExitError
 	return errors.As(err, &ee) && ee.ExitCode() == ExitTransport
+}
+
+// hostKeyRejected is the line ssh prints whenever strict checking refuses the
+// remote host's key: a changed key and a key of a type the known-hosts file
+// has no entry for both end with it. It is printed even at LogLevel=ERROR.
+const hostKeyRejected = "Host key verification failed."
+
+// HostKeyRejected reports whether ssh's stderr says it refused the remote
+// host's key. ssh exits ExitTransport in that case too, so a caller that pins
+// host keys checks this first: a refused key is not a dropped connection to
+// wait out and retry, it is a host that is not the one sandbar trusts.
+func HostKeyRejected(stderr []byte) bool {
+	return bytes.Contains(stderr, []byte(hostKeyRejected))
 }

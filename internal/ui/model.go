@@ -1283,6 +1283,12 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.logWarn(a)
 			}
 		}
+		for _, n := range msg.notices {
+			if isRemoteProfile(mem.profile) {
+				n = mem.profile.Name + ": " + n
+			}
+			m.logMsg(n)
+		}
 		if msg.err != nil {
 			// A list that failed ONLY because another instance is being cloned or
 			// deleted is not a failure — it is lima-vm/lima#5236, and it is the normal

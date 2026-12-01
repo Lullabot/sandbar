@@ -1136,6 +1136,7 @@ func recordSSH(p *proxmoxProvider) *[][]string {
 	var argvs [][]string
 	p.runSSH = func(_ context.Context, argv []string, _ io.Reader, stdout, _ io.Writer) error {
 		argvs = append(argvs, argv)
+		fakeRecordHostKey(argv, testHostKey)
 		if stdout != nil {
 			_, _ = io.WriteString(stdout, "hello\n")
 		}
@@ -1221,14 +1222,14 @@ func TestProxmoxShellOutFoldsStderrIntoError(t *testing.T) {
 
 // TestProxmoxGuestPathAndCopy pins the endpoint round trip: GuestPath is called
 // on the TUI's Update goroutine, so it must never block on the network — it
-// answers from the cache and otherwise defers to Copy, which has a context and
-// an error to report with.
+// always defers to Copy, which has a context and an error to report with, and
+// which needs the VM's name, not just its address, to check its host key.
 func TestProxmoxGuestPathAndCopy(t *testing.T) {
 	m, p := withGuest(t)
 	argvs := recordSSH(p)
 
-	if got, want := p.GuestPath("web", "/home/dev"), "dev@192.168.1.50:/home/dev"; got != want {
-		t.Fatalf("GuestPath with a known IP = %q; want %q", got, want)
+	if got, want := p.GuestPath("web", "/home/dev"), "web:/home/dev"; got != want {
+		t.Fatalf("GuestPath with a known IP = %q; want the deferred %q", got, want)
 	}
 
 	// An unresolved VM yields the deferred form and, crucially, no network I/O.

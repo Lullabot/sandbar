@@ -82,6 +82,10 @@ type (
 		// collected only on a refresh that ran Preflight. The handler logs them
 		// once per member; see member.advisoriesWarned.
 		advisories []string
+		// notices are one-time events the backend reported since the last
+		// refresh (provider.Noticer), such as a VM's SSH host key being recorded
+		// on its first connection. Each arrives once, so each is logged.
+		notices []string
 	}
 	// actionDoneMsg reports a lifecycle action (start/stop/restart/delete). name
 	// is the affected instance, so the model can update the managed registry.
@@ -266,7 +270,7 @@ func refreshCmd(sc registry.Scope, prov provider.Provider, hf lima.HostFiles, pr
 			hostMem: mem, hostDiskFree: disk, hostCPUs: res.CPUs, hostUser: prov.HostUser(),
 			hostMemAvail: memAvail, hostDiskTotal: diskTotal,
 			provenance: provenance, provenanceErr: provenanceErr, updates: updates,
-			advisories: advisories,
+			advisories: advisories, notices: provider.Notices(prov),
 		}
 	}
 }

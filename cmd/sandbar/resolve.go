@@ -103,6 +103,9 @@ func providerForProfile(p profiles.Profile) (provider.Provider, registry.Scope, 
 		if err != nil {
 			return nil, registry.Scope{}, fmt.Errorf("profile %q: %w", p.Name, err)
 		}
+		// A one-shot command has a terminal to say things on as they happen,
+		// such as a VM's SSH host key being recorded on its first connection.
+		provider.SetNoticeWriter(prov, os.Stderr)
 		return prov, cfg.Scope(), nil
 	case profiles.TypeLocal:
 		prov, err := provider.NewDefault()

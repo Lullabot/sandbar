@@ -55,12 +55,7 @@ cluster access) as a full admin — usually `root@pam`.
   `sandbar` talks to guests over SSH once they boot (it discovers each VM's IP from
   the guest agent), so your workstation must be able to reach the addresses the
   VMs get on that bridge.
-- **An SSH key pair.** `sandbar` installs your public key into each guest via
-  cloud-init and then connects with the private key, so the profile's
-  `identity_path` must point to a private key whose `.pub` sits beside it
-  (`ssh-keygen -t ed25519` if you need one). Unlike a `remote-ssh` profile, a
-  Proxmox profile cannot fall back to the SSH agent — it needs the `.pub` file to
-  hand to cloud-init.
+- **An SSH key pair used only for `sandbar`.** `sandbar` installs the public key into each guest via cloud-init and then connects with the private key, so the profile's `identity_path` must point to a private key whose `.pub` sits beside it. We recommend a key you use for nothing else (`ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519`), because every guest connection presents it to a VM an agent has root in; see [Guests are offered only the `identity_path` key](../background/security-model.md#guests-are-offered-only-the-identity_path-key). Unlike a `remote-ssh` profile, a Proxmox profile cannot fall back to the SSH agent — it needs the `.pub` file to hand to cloud-init.
 - **The `qemu-guest-agent`** is installed by `sandbar`'s provisioning into the base
   image, so you don't need to prepare an image yourself — `sandbar` builds its base
   template from a cloud image the first time you create a VM.
@@ -331,7 +326,7 @@ profiles:
     #                             # project golden image (see note below)
     bridge: vmbr0                 # the Linux bridge
     token_file: ~/.config/sandbar/pve1.token
-    identity_path: ~/.ssh/id_ed25519   # REQUIRED: the SSH key sandbar installs + connects with
+    identity_path: ~/.ssh/sandbar_ed25519   # REQUIRED: a key used only for sandbar
     # user: dev                   # the guest login user; defaults to your host username
     # insecure: true              # only if the PVE cert is self-signed
     # ca_file: /etc/pve/pve-root-ca.pem   # or pin the CA instead
@@ -349,7 +344,7 @@ The profile fields:
 | `base_image` | Optional. URL of the cloud image the base template is built from. Defaults to the **project golden image** (Debian genericcloud with `qemu-guest-agent` preinstalled, checksum-verified). Override only to use your own image — which must also ship the agent (see below). The download filename is derived from the URL. |
 | `bridge` | **Required.** The Linux bridge `net0` attaches to. Omitting it does not mean "no network": QEMU falls back to user-mode NAT, so the guest boots and is simply unreachable over SSH. |
 | `token_file` | Path to a file holding `user@realm!tokenid=value`. |
-| `identity_path` | **Required.** Path to an SSH **private** key. `sandbar` installs the matching `<identity_path>.pub` into the guest via cloud-init and then connects over SSH with the private key — so the `.pub` must exist beside it. Generate one with `ssh-keygen -t ed25519` if you don't have it. |
+| `identity_path` | **Required.** Path to an SSH **private** key. `sandbar` installs the matching `<identity_path>.pub` into the guest via cloud-init and then connects over SSH with the private key — so the `.pub` must exist beside it. Use a key you use only for `sandbar`: `ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519`. |
 | `user` | Optional. The guest login user `sandbar`'s cloud-init creates (and SSHes in as). Defaults to your host username. |
 | `insecure` | Optional. Skip TLS verification (PVE ships a self-signed cert by default). |
 | `ca_file` | Optional. Pin a CA certificate instead of disabling verification. |
@@ -401,6 +396,14 @@ and does not change the VM's configured memory or balloon settings.
     `virt-sysprep` edits the disk offline (never boots the guest, so cloud-init's
     first-boot behaviour is untouched) and strips machine-specific state so clones
     stay independent.
+
+## SSH host keys
+
+`sandbar` records each VM's SSH host key when it creates or resets the VM, and refuses to connect to a host that does not present it. This is what stops a VM from pointing `sandbar` at another machine; [Guest SSH host keys are pinned per VM](../background/security-model.md#guest-ssh-host-keys-are-pinned-per-vm) explains why.
+
+A VM created before `sandbar` recorded host keys gets its key recorded on its next connection, and `sandbar` prints a note when that happens. Nothing else changes.
+
+If `sandbar` reports that the host answering at a VM's address is not that VM, it did not log in there or send anything. Find out why the address changed before you go on. If you rebuilt the VM outside `sandbar`, or something gave it new host keys, run `sandbar reset NAME` to build a new VM and record its key.
 
 ## MAC addresses survive a rebuild
 
@@ -512,7 +515,7 @@ export PROXMOX_E2E_STORAGE=local-lvm
 export PROXMOX_E2E_BRIDGE=vmbr0
 export PROXMOX_E2E_TOKEN_FILE=~/.config/sandbar/pve-test.token
 export PROXMOX_E2E_SSH_USER=debian            # the cloud-init guest login user
-export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/id_ed25519
+export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/sandbar_ed25519
 # export PROXMOX_E2E_IMAGE=https://…/my-base.qcow2   # optional; unset uses the
                                                      # default golden image, the
                                                      # only one with the guest

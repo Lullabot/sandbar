@@ -62,6 +62,7 @@ type Provider struct {
 
 	PreflightFunc     func() error
 	AdvisoriesFunc    func() []string
+	NoticesFunc       func() []string
 	ValidateNameFunc  func(name string) error
 	HostResourcesFunc func() provider.HostResources
 	HostUserFunc      func() string
@@ -278,6 +279,18 @@ func (f *Provider) Advisories() []string {
 	}
 	return nil
 }
+
+// Notices implements the optional provider.Noticer; it defaults to none.
+func (f *Provider) Notices() []string {
+	if f.NoticesFunc != nil {
+		return f.NoticesFunc()
+	}
+	return nil
+}
+
+// SetNoticeWriter implements the optional provider.Noticer. The double has no
+// notices of its own to print, so it records nothing.
+func (f *Provider) SetNoticeWriter(io.Writer) {}
 
 // ValidateName defaults to accepting every name: a consumer test that is not
 // about naming rules should never have its VM refused by the double, and the

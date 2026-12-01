@@ -56,7 +56,10 @@ var ErrNoInstance = errors.New("instance does not exist")
 // v5 added RebuildID, the token tying a reset's half-built replacement to the
 // backup it was being restored from. Older markers have none, so no backup
 // can claim them — the safe direction.
-const MarkerSchemaVersion = 5
+// v6 added HostKeys, the guest's pinned SSH host key. Only the Proxmox backend
+// records one. An older marker has none, and the Proxmox backend pins such a
+// VM on its next connection.
+const MarkerSchemaVersion = 6
 
 // Provenance is the marker payload a provider attaches to an instance it
 // created, mirroring the provenance-relevant subset of registry.Entry (Base,
@@ -115,6 +118,21 @@ type Provenance struct {
 	// the board's abandoned-build healing, which is why it is a field of its own
 	// rather than a timestamp either of those rewrites.
 	RebuildID string `json:"rebuild_id,omitempty"`
+	// HostKeys is the guest's SSH host public key as known_hosts key text
+	// ("ssh-ed25519 AAAA…"), one key per line. The Proxmox backend records it
+	// when a create or reset first reaches the fresh clone, and on the first
+	// connection to a VM whose marker predates it; from then on it connects
+	// only to a host that proves it holds that key (see proxmoxhostkey.go).
+	// Lima backends never set it: Lima reaches its guests through its own
+	// forwarded ssh, not at an address the guest reports.
+	//
+	// The marker is the right home because the guest cannot write it (it lives
+	// in the VM's PVE description) and every controller already reads it. Only a
+	// fresh recording replaces it: the Proxmox MarkManaged carries a stored
+	// value across any write that does not set one, which covers progress
+	// republishes, the ready flip and the board's abandoned-build healing. It is
+	// a string rather than a slice so Provenance stays comparable with ==.
+	HostKeys string `json:"host_keys,omitempty"`
 }
 
 // BuildProgress is a coarse position within an in-flight build: which role is

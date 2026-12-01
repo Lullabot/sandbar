@@ -79,7 +79,8 @@ func TestProxmoxBaseBuildUsesBakedToolsAndRunsFinalize(t *testing.T) {
 // argv to one slice, which is a data race when two Create goroutines drive the
 // transport at once — so the concurrency test uses this instead.
 func quietSSH(p *proxmoxProvider) {
-	p.runSSH = func(_ context.Context, _ []string, _ io.Reader, stdout, _ io.Writer) error {
+	p.runSSH = func(_ context.Context, argv []string, _ io.Reader, stdout, _ io.Writer) error {
+		fakeRecordHostKey(argv, testHostKey)
 		if stdout != nil {
 			_, _ = io.WriteString(stdout, "ok\n")
 		}

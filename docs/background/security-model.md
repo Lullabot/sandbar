@@ -290,22 +290,26 @@ to the token file (`token_file`), never the value, and `sandbar` refuses to read
 token file that is readable by group or other. The credential stays outside the
 config that's safe to share.
 
-### Guest SSH host keys are not pinned
+### Guest SSH host keys are pinned per VM
 
-`sandbar` reaches a Proxmox guest by SSH to the IP the guest's DHCP lease handed
-out — an address a prior, now-deleted VM very likely used before it. Those VMs
-are cattle: each is freshly created and presents a brand-new host key on an IP
-the last one already put a different key on. So the guest transport
-deliberately runs with `StrictHostKeyChecking=no` and
-`UserKnownHostsFile=/dev/null` — trust-on-first-use pinning would fail on the
-first reused IP, and the interactive prompt it falls back to cannot be answered
-from the TUI (it would just hang). The tradeoff is bounded to this backend: it
-means `sandbar`'s provisioning traffic to a guest is not protected against an
-on-path attacker *on the VM subnet* who can impersonate the guest's IP. The
-remote-Lima hop — SSH to a persistent host you configured — keeps host-key
-pinning on, because there the key is stable and a change is worth stopping for.
-Keep the VM subnet one you trust; it is the same network you must already trust
-to reach the guests at all.
+`sandbar` records each Proxmox VM's SSH host key when it creates or resets the VM, and from then on connects to that VM only if the machine at its address proves it holds that key. Every connection is checked: commands, secrets, copies, `sandbar shell`, the Landing pane's commit and push, and the review port forward.
+
+The pin is needed because of where the address comes from. `sandbar` learns a Proxmox guest's address from the QEMU guest agent, and the agent runs inside the VM. A guest with root, which an agent has, can report any address, including one that belongs to another machine. Without the pin, `sandbar` would log in there with your `identity_path` key and send it what it sends the VM: secrets, a provisioning run, your terminal.
+
+With the pin, a connection to any other machine fails before `sandbar` logs in, and that machine receives nothing. `sandbar` reports that the host at the guest-reported address is not the VM, and refuses to continue. `sandbar reset NAME` builds a new VM and records its key.
+
+`sandbar` stores the key in the VM's provenance marker, in the VM's Proxmox description. The guest cannot change it, and every controller connected to the Proxmox host reads the same one. The key is matched by VM, not by address, so a new DHCP lease, or an address a deleted VM used before, does not cause a mismatch.
+
+What the pin does not cover:
+
+- **The guest still chooses the address.** A guest can point `sandbar` at another machine. The connection then fails, so the guest can stop `sandbar` from reaching it, but cannot send `sandbar` anywhere else.
+- **The guest can copy its own host key.** Root in the guest can read the host private key and run an SSH server with it on another machine. That machine then receives what `sandbar` would have sent the VM, which the guest could read anyway. The pin protects other machines, not the VM's own data.
+- **VMs created before pinning are pinned on first use.** A VM whose marker has no key gets one on its next connection, and `sandbar` prints a note when it records it. That one connection trusts the reported address, as every connection did before. To avoid it, reset the VM: a reset records the key from a fresh clone.
+- **The key is recorded from a fresh clone.** `sandbar` trusts the address a new clone's agent reports on its first boot. For a clone of `sandbar`'s base template, that agent is the one in the published image. A clone of a golden template is only as trustworthy as the VM the template was made from.
+- **The base VM is not pinned.** While `sandbar` builds the base template, it reaches the base VM the way it reached every guest before: without checking its host key. The base VM is built from the published image and holds no secrets or project data.
+- **New host keys mean a reset.** If something gives the VM new host keys (for example, cloud-init running again because the VM's cloud-init settings changed), `sandbar` refuses the VM until you reset it.
+
+Lima VMs are not affected. Lima reaches its guests through its own SSH connection and forwarded port, not at an address the guest reports. The remote-Lima hop, SSH to a persistent host you configured, keeps OpenSSH's own trust-on-first-use pinning, because there the key is stable and a change is worth stopping for.
 
 ### Guests are offered only the `identity_path` key
 
@@ -327,3 +331,5 @@ The remote-Lima hop again keeps the opposite default: that host is a machine you
 configured and authenticate to on your own terms, so an agent key or an
 `ssh_config` `IdentityFile` is a legitimate way in, and `sandbar` does not restrict
 it.
+
+We recommend a key you use only for `sandbar`, not your everyday `~/.ssh/id_ed25519`. Every connection `sandbar` makes to a guest presents this key, and the agent in that guest has root. The host-key pin keeps those connections from reaching any machine except the VM; a dedicated key means that, if that check ever failed, the key would open nothing else you log in to. You can also replace it without touching your other logins.

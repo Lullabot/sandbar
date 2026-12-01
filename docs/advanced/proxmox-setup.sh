@@ -337,7 +337,8 @@ across profiles:
       image_storage: ${SAND_IMAGE_STORAGE}
       bridge: ${SAND_BRIDGE}
       token_file: ${token_file}
-      identity_path: ~/.ssh/id_ed25519   # the key sand installs and connects with
+      identity_path: ~/.ssh/sandbar_ed25519   # a key used only for sandbar:
+                                              # ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519
       # insecure: true                   # only if the PVE cert is self-signed
 
 If it is the isolated pool for the opt-in e2e suite, this is its environment:
@@ -351,7 +352,7 @@ If it is the isolated pool for the opt-in e2e suite, this is its environment:
   export PROXMOX_E2E_BRIDGE=${SAND_BRIDGE}
   export PROXMOX_E2E_TOKEN_FILE=${token_file}
   export PROXMOX_E2E_SSH_USER=debian
-  export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/id_ed25519
+  export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/sandbar_ed25519
 
 To build the OTHER one, run this again with a different pool name — same steps,
 same script, a scope that shares nothing with this one:

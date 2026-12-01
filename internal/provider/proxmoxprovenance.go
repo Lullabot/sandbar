@@ -351,13 +351,24 @@ func (p *proxmoxProvider) markManagedUnlocked(ctx context.Context, name string, 
 	if err != nil {
 		return fmt.Errorf("proxmox: reading %s's config to mark it managed: %w", name, err)
 	}
+	desc, _ := cfg["description"].(string)
+	tags, _ := cfg["tags"].(string)
+
+	// The pinned host key survives every write that does not record a new one.
+	// Most writers build a fresh Provenance (the ready flip, progress
+	// republishes, healing) and know nothing about the pin; dropping it there
+	// would quietly reopen the VM to trust-on-first-use on its next connection.
+	// Carrying it here, where the stored marker has just been read, covers every
+	// writer at once, including ones added later.
+	if pv.HostKeys == "" {
+		if stored, ok := decodeProvenanceBlock(desc); ok {
+			pv.HostKeys = stored.HostKeys
+		}
+	}
 	payload, err := json.Marshal(pv)
 	if err != nil {
 		return fmt.Errorf("proxmox: encoding provenance for %s: %w", name, err)
 	}
-
-	desc, _ := cfg["description"].(string)
-	tags, _ := cfg["tags"].(string)
 
 	// Description text travels as a normal form value; url.Values.Encode
 	// (inside SetConfigSync's request body) is the only escaping it ever
@@ -375,6 +386,7 @@ func (p *proxmoxProvider) markManagedUnlocked(ctx context.Context, name string, 
 	// just cloned (or adopted), whose disk the cached allocation and free
 	// space do not include yet; a build's progress writes leave both alone.
 	p.storeProvenance(vmid, name, pv, true)
+	p.setPinKeys(name, pv.HostKeys)
 	if merged != tags {
 		p.invalidateFleet()
 	} else {

@@ -279,6 +279,35 @@ func Advisories(p Provider) []string {
 	return nil
 }
 
+// Noticer is the optional capability for a backend with one-time events to
+// tell the user about that are neither errors nor advisories: the Proxmox
+// backend recording a VM's SSH host key on its first connection, for one.
+// They happen inside guest connections, which have no output of their own to
+// report through, so the backend holds them until asked (the TUI collects them
+// on each refresh) or, once given a writer, prints each as it happens (the
+// CLI's stderr).
+type Noticer interface {
+	Notices() []string
+	SetNoticeWriter(w io.Writer)
+}
+
+// Notices returns and clears p's pending notices, or nil when p does not
+// implement Noticer.
+func Notices(p Provider) []string {
+	if n, ok := p.(Noticer); ok {
+		return n.Notices()
+	}
+	return nil
+}
+
+// SetNoticeWriter makes p print its notices to w as they happen, when p
+// implements Noticer.
+func SetNoticeWriter(p Provider, w io.Writer) {
+	if n, ok := p.(Noticer); ok {
+		n.SetNoticeWriter(w)
+	}
+}
+
 // HostResources is the limactl host's own capacity, used for the board
 // header's denominators AND (DiskTotalBytes) the low-capacity warning feature's
 // free% arithmetic (see Provider.HostResources). A zero field means "unknown"
