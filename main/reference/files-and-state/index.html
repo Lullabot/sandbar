@@ -1798,8 +1798,8 @@ out; every other page links here instead of restating them.</p>
 </tr>
 <tr>
 <td><code>${XDG_STATE_HOME:-~/.local/state}/sandbar/proxmox/&lt;host&gt;-&lt;node&gt;-&lt;pool&gt;/</code></td>
-<td>For a <a href="../../advanced/proxmox/">Proxmox</a> profile only: <code>sandbar</code>'s local state <em>about</em> that endpoint's VMs: a cache of the base template's version stamp, and the lock that serializes base builds on this workstation. The template's own version record lives in its <em>Notes</em> field (<code>description</code> in the API) on the Proxmox host, so every workstation that uses the pool reads the same one. One directory per host/node/pool.</td>
-<td>Yes — <code>sandbar</code> reads the version back from the template on the next create. It does not rebuild the template. The VMs and the template on the Proxmox host are untouched.</td>
+<td>For a <a href="../../advanced/proxmox/">Proxmox</a> profile only: <code>sandbar</code>'s local state <em>about</em> that endpoint's VMs: a cache of the base template's version stamp, the lock that serializes base builds on this workstation, and <code>known_hosts/</code>: copies of each VM's pinned SSH host key, written from the key recorded in the VM's Proxmox description. The template's own version record lives in its <em>Notes</em> field (<code>description</code> in the API) on the Proxmox host, so every workstation that uses the pool reads the same one. One directory per host/node/pool.</td>
+<td>Yes — <code>sandbar</code> reads the version back from the template on the next create, and rewrites <code>known_hosts/</code> from the VMs' descriptions. It does not rebuild the template. The VMs and the template on the Proxmox host are untouched.</td>
 </tr>
 <tr>
 <td>Proxmox API <strong>token file</strong> (path you chose, e.g. <code>~/.config/sandbar/pve1.token</code>)</td>

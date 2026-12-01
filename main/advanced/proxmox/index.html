@@ -1029,6 +1029,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ssh-host-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSH host keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mac-addresses-survive-a-rebuild" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1861,6 +1872,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ssh-host-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SSH host keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#mac-addresses-survive-a-rebuild" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2033,12 +2055,7 @@ already lists), or point <code>image_storage</code> at another file-based storag
   <code>sandbar</code> talks to guests over SSH once they boot (it discovers each VM's IP from
   the guest agent), so your workstation must be able to reach the addresses the
   VMs get on that bridge.</li>
-<li><strong>An SSH key pair.</strong> <code>sandbar</code> installs your public key into each guest via
-  cloud-init and then connects with the private key, so the profile's
-  <code>identity_path</code> must point to a private key whose <code>.pub</code> sits beside it
-  (<code>ssh-keygen -t ed25519</code> if you need one). Unlike a <code>remote-ssh</code> profile, a
-  Proxmox profile cannot fall back to the SSH agent — it needs the <code>.pub</code> file to
-  hand to cloud-init.</li>
+<li><strong>An SSH key pair used only for <code>sandbar</code>.</strong> <code>sandbar</code> installs the public key into each guest via cloud-init and then connects with the private key, so the profile's <code>identity_path</code> must point to a private key whose <code>.pub</code> sits beside it. We recommend a key you use for nothing else (<code>ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519</code>), because every guest connection presents it to a VM an agent has root in; see <a href="../../background/security-model/#guests-are-offered-only-the-identity_path-key">Guests are offered only the <code>identity_path</code> key</a>. Unlike a <code>remote-ssh</code> profile, a Proxmox profile cannot fall back to the SSH agent — it needs the <code>.pub</code> file to hand to cloud-init.</li>
 <li><strong>The <code>qemu-guest-agent</code></strong> is installed by <code>sandbar</code>'s provisioning into the base
   image, so you don't need to prepare an image yourself — <code>sandbar</code> builds its base
   template from a cloud image the first time you create a VM.</li>
@@ -2414,27 +2431,28 @@ secret everywhere it is configured.</p>
 <a id="__codelineno-2-337" name="__codelineno-2-337" href="#__codelineno-2-337"></a><span class="s">      image_storage: ${SAND_IMAGE_STORAGE}</span>
 <a id="__codelineno-2-338" name="__codelineno-2-338" href="#__codelineno-2-338"></a><span class="s">      bridge: ${SAND_BRIDGE}</span>
 <a id="__codelineno-2-339" name="__codelineno-2-339" href="#__codelineno-2-339"></a><span class="s">      token_file: ${token_file}</span>
-<a id="__codelineno-2-340" name="__codelineno-2-340" href="#__codelineno-2-340"></a><span class="s">      identity_path: ~/.ssh/id_ed25519   # the key sand installs and connects with</span>
-<a id="__codelineno-2-341" name="__codelineno-2-341" href="#__codelineno-2-341"></a><span class="s">      # insecure: true                   # only if the PVE cert is self-signed</span>
-<a id="__codelineno-2-342" name="__codelineno-2-342" href="#__codelineno-2-342"></a>
-<a id="__codelineno-2-343" name="__codelineno-2-343" href="#__codelineno-2-343"></a><span class="s">If it is the isolated pool for the opt-in e2e suite, this is its environment:</span>
-<a id="__codelineno-2-344" name="__codelineno-2-344" href="#__codelineno-2-344"></a>
-<a id="__codelineno-2-345" name="__codelineno-2-345" href="#__codelineno-2-345"></a><span class="s">  export PROXMOX_E2E=1</span>
-<a id="__codelineno-2-346" name="__codelineno-2-346" href="#__codelineno-2-346"></a><span class="s">  export PROXMOX_E2E_HOST=$(hostname -f 2&gt;/dev/null || hostname)</span>
-<a id="__codelineno-2-347" name="__codelineno-2-347" href="#__codelineno-2-347"></a><span class="s">  export PROXMOX_E2E_NODE=${SAND_NODE}</span>
-<a id="__codelineno-2-348" name="__codelineno-2-348" href="#__codelineno-2-348"></a><span class="s">  export PROXMOX_E2E_POOL=${SAND_POOL}</span>
-<a id="__codelineno-2-349" name="__codelineno-2-349" href="#__codelineno-2-349"></a><span class="s">  export PROXMOX_E2E_STORAGE=${SAND_DISK_STORAGE}</span>
-<a id="__codelineno-2-350" name="__codelineno-2-350" href="#__codelineno-2-350"></a><span class="s">  export PROXMOX_E2E_IMAGE_STORAGE=${SAND_IMAGE_STORAGE}</span>
-<a id="__codelineno-2-351" name="__codelineno-2-351" href="#__codelineno-2-351"></a><span class="s">  export PROXMOX_E2E_BRIDGE=${SAND_BRIDGE}</span>
-<a id="__codelineno-2-352" name="__codelineno-2-352" href="#__codelineno-2-352"></a><span class="s">  export PROXMOX_E2E_TOKEN_FILE=${token_file}</span>
-<a id="__codelineno-2-353" name="__codelineno-2-353" href="#__codelineno-2-353"></a><span class="s">  export PROXMOX_E2E_SSH_USER=debian</span>
-<a id="__codelineno-2-354" name="__codelineno-2-354" href="#__codelineno-2-354"></a><span class="s">  export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/id_ed25519</span>
-<a id="__codelineno-2-355" name="__codelineno-2-355" href="#__codelineno-2-355"></a>
-<a id="__codelineno-2-356" name="__codelineno-2-356" href="#__codelineno-2-356"></a><span class="s">To build the OTHER one, run this again with a different pool name — same steps,</span>
-<a id="__codelineno-2-357" name="__codelineno-2-357" href="#__codelineno-2-357"></a><span class="s">same script, a scope that shares nothing with this one:</span>
-<a id="__codelineno-2-358" name="__codelineno-2-358" href="#__codelineno-2-358"></a>
-<a id="__codelineno-2-359" name="__codelineno-2-359" href="#__codelineno-2-359"></a><span class="s">  SAND_POOL=&lt;the other pool&gt; $0</span>
-<a id="__codelineno-2-360" name="__codelineno-2-360" href="#__codelineno-2-360"></a><span class="s">EOF</span>
+<a id="__codelineno-2-340" name="__codelineno-2-340" href="#__codelineno-2-340"></a><span class="s">      identity_path: ~/.ssh/sandbar_ed25519   # a key used only for sandbar:</span>
+<a id="__codelineno-2-341" name="__codelineno-2-341" href="#__codelineno-2-341"></a><span class="s">                                              # ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519</span>
+<a id="__codelineno-2-342" name="__codelineno-2-342" href="#__codelineno-2-342"></a><span class="s">      # insecure: true                   # only if the PVE cert is self-signed</span>
+<a id="__codelineno-2-343" name="__codelineno-2-343" href="#__codelineno-2-343"></a>
+<a id="__codelineno-2-344" name="__codelineno-2-344" href="#__codelineno-2-344"></a><span class="s">If it is the isolated pool for the opt-in e2e suite, this is its environment:</span>
+<a id="__codelineno-2-345" name="__codelineno-2-345" href="#__codelineno-2-345"></a>
+<a id="__codelineno-2-346" name="__codelineno-2-346" href="#__codelineno-2-346"></a><span class="s">  export PROXMOX_E2E=1</span>
+<a id="__codelineno-2-347" name="__codelineno-2-347" href="#__codelineno-2-347"></a><span class="s">  export PROXMOX_E2E_HOST=$(hostname -f 2&gt;/dev/null || hostname)</span>
+<a id="__codelineno-2-348" name="__codelineno-2-348" href="#__codelineno-2-348"></a><span class="s">  export PROXMOX_E2E_NODE=${SAND_NODE}</span>
+<a id="__codelineno-2-349" name="__codelineno-2-349" href="#__codelineno-2-349"></a><span class="s">  export PROXMOX_E2E_POOL=${SAND_POOL}</span>
+<a id="__codelineno-2-350" name="__codelineno-2-350" href="#__codelineno-2-350"></a><span class="s">  export PROXMOX_E2E_STORAGE=${SAND_DISK_STORAGE}</span>
+<a id="__codelineno-2-351" name="__codelineno-2-351" href="#__codelineno-2-351"></a><span class="s">  export PROXMOX_E2E_IMAGE_STORAGE=${SAND_IMAGE_STORAGE}</span>
+<a id="__codelineno-2-352" name="__codelineno-2-352" href="#__codelineno-2-352"></a><span class="s">  export PROXMOX_E2E_BRIDGE=${SAND_BRIDGE}</span>
+<a id="__codelineno-2-353" name="__codelineno-2-353" href="#__codelineno-2-353"></a><span class="s">  export PROXMOX_E2E_TOKEN_FILE=${token_file}</span>
+<a id="__codelineno-2-354" name="__codelineno-2-354" href="#__codelineno-2-354"></a><span class="s">  export PROXMOX_E2E_SSH_USER=debian</span>
+<a id="__codelineno-2-355" name="__codelineno-2-355" href="#__codelineno-2-355"></a><span class="s">  export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/sandbar_ed25519</span>
+<a id="__codelineno-2-356" name="__codelineno-2-356" href="#__codelineno-2-356"></a>
+<a id="__codelineno-2-357" name="__codelineno-2-357" href="#__codelineno-2-357"></a><span class="s">To build the OTHER one, run this again with a different pool name — same steps,</span>
+<a id="__codelineno-2-358" name="__codelineno-2-358" href="#__codelineno-2-358"></a><span class="s">same script, a scope that shares nothing with this one:</span>
+<a id="__codelineno-2-359" name="__codelineno-2-359" href="#__codelineno-2-359"></a>
+<a id="__codelineno-2-360" name="__codelineno-2-360" href="#__codelineno-2-360"></a><span class="s">  SAND_POOL=&lt;the other pool&gt; $0</span>
+<a id="__codelineno-2-361" name="__codelineno-2-361" href="#__codelineno-2-361"></a><span class="s">EOF</span>
 </code></pre></div>
 </details>
 <p>The rest of this page is the same setup done by hand, with the reasoning for
@@ -2673,7 +2691,7 @@ here — the YAML form is the reference and automation path.</p>
 <a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="c1">#                             # project golden image (see note below)</span>
 <a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">    </span><span class="nt">bridge</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vmbr0</span><span class="w">                 </span><span class="c1"># the Linux bridge</span>
 <a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">    </span><span class="nt">token_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/sandbar/pve1.token</span>
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">    </span><span class="nt">identity_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.ssh/id_ed25519</span><span class="w">   </span><span class="c1"># REQUIRED: the SSH key sandbar installs + connects with</span>
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">    </span><span class="nt">identity_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.ssh/sandbar_ed25519</span><span class="w">   </span><span class="c1"># REQUIRED: a key used only for sandbar</span>
 <a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a><span class="w">    </span><span class="c1"># user: dev                   # the guest login user; defaults to your host username</span>
 <a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="w">    </span><span class="c1"># insecure: true              # only if the PVE cert is self-signed</span>
 <a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a><span class="w">    </span><span class="c1"># ca_file: /etc/pve/pve-root-ca.pem   # or pin the CA instead</span>
@@ -2721,7 +2739,7 @@ here — the YAML form is the reference and automation path.</p>
 </tr>
 <tr>
 <td><code>identity_path</code></td>
-<td><strong>Required.</strong> Path to an SSH <strong>private</strong> key. <code>sandbar</code> installs the matching <code>&lt;identity_path&gt;.pub</code> into the guest via cloud-init and then connects over SSH with the private key — so the <code>.pub</code> must exist beside it. Generate one with <code>ssh-keygen -t ed25519</code> if you don't have it.</td>
+<td><strong>Required.</strong> Path to an SSH <strong>private</strong> key. <code>sandbar</code> installs the matching <code>&lt;identity_path&gt;.pub</code> into the guest via cloud-init and then connects over SSH with the private key — so the <code>.pub</code> must exist beside it. Use a key you use only for <code>sandbar</code>: <code>ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519</code>.</td>
 </tr>
 <tr>
 <td><code>user</code></td>
@@ -2781,6 +2799,10 @@ waiting for the agent. Bake it in offline on any Linux box with libguestfs'
 first-boot behaviour is untouched) and strips machine-specific state so clones
 stay independent.</p>
 </div>
+<h2 id="ssh-host-keys">SSH host keys</h2>
+<p><code>sandbar</code> records each VM's SSH host key when it creates or resets the VM, and refuses to connect to a host that does not present it. This is what stops a VM from pointing <code>sandbar</code> at another machine; <a href="../../background/security-model/#guest-ssh-host-keys-are-pinned-per-vm">Guest SSH host keys are pinned per VM</a> explains why.</p>
+<p>A VM created before <code>sandbar</code> recorded host keys gets its key recorded on its next connection, and <code>sandbar</code> prints a note when that happens. Nothing else changes.</p>
+<p>If <code>sandbar</code> reports that the host answering at a VM's address is not that VM, it did not log in there or send anything. Find out why the address changed before you go on. If you rebuilt the VM outside <code>sandbar</code>, or something gave it new host keys, run <code>sandbar reset NAME</code> to build a new VM and record its key.</p>
 <h2 id="mac-addresses-survive-a-rebuild">MAC addresses survive a rebuild</h2>
 <p>A reset (<code>sandbar reset NAME</code>, <code>sandbar create --recreate</code>, or <code>R</code> in the TUI)
 tries to keep the VM's network interface MAC addresses. <code>sandbar</code> reads them
@@ -2887,7 +2909,7 @@ from these environment variables (which mirror the profile fields above):</p>
 <a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_BRIDGE</span><span class="o">=</span>vmbr0
 <a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_TOKEN_FILE</span><span class="o">=</span>~/.config/sandbar/pve-test.token
 <a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_USER</span><span class="o">=</span>debian<span class="w">            </span><span class="c1"># the cloud-init guest login user</span>
-<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_IDENTITY</span><span class="o">=</span>~/.ssh/id_ed25519
+<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_IDENTITY</span><span class="o">=</span>~/.ssh/sandbar_ed25519
 <a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="c1"># export PROXMOX_E2E_IMAGE=https://…/my-base.qcow2   # optional; unset uses the</span>
 <a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="w">                                                     </span><span class="c1"># default golden image, the</span>
 <a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="w">                                                     </span><span class="c1"># only one with the guest</span>

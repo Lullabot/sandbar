@@ -1374,10 +1374,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#guest-ssh-host-keys-are-not-pinned" class="md-nav__link">
+  <a href="#guest-ssh-host-keys-are-pinned-per-vm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Guest SSH host keys are not pinned
+        Guest SSH host keys are pinned per VM
       
     </span>
   </a>
@@ -1696,10 +1696,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#guest-ssh-host-keys-are-not-pinned" class="md-nav__link">
+  <a href="#guest-ssh-host-keys-are-pinned-per-vm" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Guest SSH host keys are not pinned
+        Guest SSH host keys are pinned per VM
       
     </span>
   </a>
@@ -2045,21 +2045,21 @@ the <a href="../../reference/files-and-state/#host-paths"><code>profiles.yaml</c
 to the token file (<code>token_file</code>), never the value, and <code>sandbar</code> refuses to read a
 token file that is readable by group or other. The credential stays outside the
 config that's safe to share.</p>
-<h3 id="guest-ssh-host-keys-are-not-pinned">Guest SSH host keys are not pinned</h3>
-<p><code>sandbar</code> reaches a Proxmox guest by SSH to the IP the guest's DHCP lease handed
-out — an address a prior, now-deleted VM very likely used before it. Those VMs
-are cattle: each is freshly created and presents a brand-new host key on an IP
-the last one already put a different key on. So the guest transport
-deliberately runs with <code>StrictHostKeyChecking=no</code> and
-<code>UserKnownHostsFile=/dev/null</code> — trust-on-first-use pinning would fail on the
-first reused IP, and the interactive prompt it falls back to cannot be answered
-from the TUI (it would just hang). The tradeoff is bounded to this backend: it
-means <code>sandbar</code>'s provisioning traffic to a guest is not protected against an
-on-path attacker <em>on the VM subnet</em> who can impersonate the guest's IP. The
-remote-Lima hop — SSH to a persistent host you configured — keeps host-key
-pinning on, because there the key is stable and a change is worth stopping for.
-Keep the VM subnet one you trust; it is the same network you must already trust
-to reach the guests at all.</p>
+<h3 id="guest-ssh-host-keys-are-pinned-per-vm">Guest SSH host keys are pinned per VM</h3>
+<p><code>sandbar</code> records each Proxmox VM's SSH host key when it creates or resets the VM, and from then on connects to that VM only if the machine at its address proves it holds that key. Every connection is checked: commands, secrets, copies, <code>sandbar shell</code>, the Landing pane's commit and push, and the review port forward.</p>
+<p>The pin is needed because of where the address comes from. <code>sandbar</code> learns a Proxmox guest's address from the QEMU guest agent, and the agent runs inside the VM. A guest with root, which an agent has, can report any address, including one that belongs to another machine. Without the pin, <code>sandbar</code> would log in there with your <code>identity_path</code> key and send it what it sends the VM: secrets, a provisioning run, your terminal.</p>
+<p>With the pin, a connection to any other machine fails before <code>sandbar</code> logs in, and that machine receives nothing. <code>sandbar</code> reports that the host at the guest-reported address is not the VM, and refuses to continue. <code>sandbar reset NAME</code> builds a new VM and records its key.</p>
+<p><code>sandbar</code> stores the key in the VM's provenance marker, in the VM's Proxmox description. The guest cannot change it, and every controller connected to the Proxmox host reads the same one. The key is matched by VM, not by address, so a new DHCP lease, or an address a deleted VM used before, does not cause a mismatch.</p>
+<p>What the pin does not cover:</p>
+<ul>
+<li><strong>The guest still chooses the address.</strong> A guest can point <code>sandbar</code> at another machine. The connection then fails, so the guest can stop <code>sandbar</code> from reaching it, but cannot send <code>sandbar</code> anywhere else.</li>
+<li><strong>The guest can copy its own host key.</strong> Root in the guest can read the host private key and run an SSH server with it on another machine. That machine then receives what <code>sandbar</code> would have sent the VM, which the guest could read anyway. The pin protects other machines, not the VM's own data.</li>
+<li><strong>VMs created before pinning are pinned on first use.</strong> A VM whose marker has no key gets one on its next connection, and <code>sandbar</code> prints a note when it records it. That one connection trusts the reported address, as every connection did before. To avoid it, reset the VM: a reset records the key from a fresh clone.</li>
+<li><strong>The key is recorded from a fresh clone.</strong> <code>sandbar</code> trusts the address a new clone's agent reports on its first boot. For a clone of <code>sandbar</code>'s base template, that agent is the one in the published image. A clone of a golden template is only as trustworthy as the VM the template was made from.</li>
+<li><strong>The base VM is not pinned.</strong> While <code>sandbar</code> builds the base template, it reaches the base VM the way it reached every guest before: without checking its host key. The base VM is built from the published image and holds no secrets or project data.</li>
+<li><strong>New host keys mean a reset.</strong> If something gives the VM new host keys (for example, cloud-init running again because the VM's cloud-init settings changed), <code>sandbar</code> refuses the VM until you reset it.</li>
+</ul>
+<p>Lima VMs are not affected. Lima reaches its guests through its own SSH connection and forwarded port, not at an address the guest reports. The remote-Lima hop, SSH to a persistent host you configured, keeps OpenSSH's own trust-on-first-use pinning, because there the key is stable and a change is worth stopping for.</p>
 <h3 id="guests-are-offered-only-the-identity_path-key">Guests are offered only the <code>identity_path</code> key</h3>
 <p>The other half of the guest transport's SSH stance is which key it presents. A
 guest trusts exactly one: the public half of <code>identity_path</code>, which <code>sandbar</code> has
@@ -2077,6 +2077,7 @@ much more confusing <code>Too many authentication failures</code>.</p>
 configured and authenticate to on your own terms, so an agent key or an
 <code>ssh_config</code> <code>IdentityFile</code> is a legitimate way in, and <code>sandbar</code> does not restrict
 it.</p>
+<p>We recommend a key you use only for <code>sandbar</code>, not your everyday <code>~/.ssh/id_ed25519</code>. Every connection <code>sandbar</code> makes to a guest presents this key, and the agent in that guest has root. The host-key pin keeps those connections from reaching any machine except the VM; a dedicated key means that, if that check ever failed, the key would open nothing else you log in to. You can also replace it without touching your other logins.</p>
 
 
 
