@@ -3436,9 +3436,16 @@ the confirmation shows, and what to know before you rely on it.</p>
 <a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>or when the checkout's remote is the canonical "project/&lt;module&gt;" repository
 <a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>and so names no issue at all.
 <a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>
-<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>The named VM must already exist and be running (see 'sandbar' to list
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>instances, or 'sandbar create' to make one). If NAME is managed under more than
-<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>one connection profile, --profile picks which one to act on.
+<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>--yes requires ISSUE. Without it, the module and the issue would both come
+<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>from the checkout's remote, which anything in the VM can change, and nobody
+<a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>would see the destination before the write.
+<a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a>
+<a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a>The module always comes from the checkout's remote. When it differs from the
+<a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a>drupal.org project the VM was created for, the confirmation says so.
+<a id="__codelineno-12-21" name="__codelineno-12-21" href="#__codelineno-12-21"></a>
+<a id="__codelineno-12-22" name="__codelineno-12-22" href="#__codelineno-12-22"></a>The named VM must already exist and be running (see 'sandbar' to list
+<a id="__codelineno-12-23" name="__codelineno-12-23" href="#__codelineno-12-23"></a>instances, or 'sandbar create' to make one). If NAME is managed under more than
+<a id="__codelineno-12-24" name="__codelineno-12-24" href="#__codelineno-12-24"></a>one connection profile, --profile picks which one to act on.
 </code></pre></div>
 <p><code>ISSUE</code> is optional. If you cloned the issue fork — the normal way to work
 an issue — the checkout's own <code>origin</code> already spells the issue out
@@ -3452,6 +3459,10 @@ so you can see what it settled on:</p>
 <p>Pass <code>ISSUE</code> yourself to override that, or when the checkout was cloned from
 the canonical <code>project/&lt;module&gt;</code> repository — that remote names no issue, so
 there is nothing to derive and <code>sandbar publish</code> says so rather than guessing.</p>
+<p>The module always comes from the checkout's remote. When it differs from the
+drupal.org project recorded for the VM when it was created, the confirmation
+shows a <code>Warning:</code> line naming both. See
+<a href="../../advanced/drupalorg-publishing/#where-the-issue-number-comes-from">Where the issue number comes from</a>.</p>
 <p><code>sandbar publish</code> refuses immediately, before touching the VM or drupal.org at
 all, if no workstation drupal.org PAT is on file — see
 <a href="../../advanced/drupalorg-publishing/#setup">Setup</a> for where that file goes. Given a
@@ -3463,7 +3474,10 @@ publishing anything:</p>
 <li><strong><code>--yes</code></strong> confirms non-interactively. It is the only sanctioned
   non-interactive route, and it is never read from an environment variable
   — pass it only after you've reviewed the printed confirmation yourself.
-  Without it, a non-terminal <code>stdin</code> (a script or pipe) refuses outright
+  It requires an explicit <code>ISSUE</code>: <code>sandbar publish NAME PATH --yes</code> refuses
+  before reading the VM, because the destination would otherwise come
+  entirely from the checkout's remote, which anything in the VM can change.
+  Without <code>--yes</code>, a non-terminal <code>stdin</code> (a script or pipe) refuses outright
   rather than publishing silently; on a real terminal you're prompted
   <code>[y/N]</code> instead.</li>
 <li><strong><code>--allow-outside-issue-namespace</code></strong> is the only way to let the commit

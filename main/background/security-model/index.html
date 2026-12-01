@@ -1910,14 +1910,9 @@ follows at all). The merge request's title is on the host's side of that line
 deliberately: it is read from the issue's own drupal.org page, never from the
 commits, so a compromised agent's prose cannot become the headline of a
 permanent public proposal — see
-<a href="../../advanced/drupalorg-publishing/#how-the-merge-request-is-titled">How the merge request is titled</a>.
-The guest never
-sees a drupal.org credential, a project, a branch name, or a URL; it only
-ever produces an inert payload of commits and file actions that is
-structurally incapable of naming a destination. That split is enforced by the
-payload type itself, not by convention — see <code>internal/drupalorg</code>'s package
-doc comment — so no amount of prompt injection or agent compromise can make
-a guest's output smuggle in where it lands.</p>
+<a href="../../advanced/drupalorg-publishing/#how-the-merge-request-is-titled">How the merge request is titled</a>.</p>
+<p>The guest never sees a drupal.org credential. The change set it produces, commits and file actions, cannot name a destination: the payload type has no field for one. The destination still comes from the guest, though, by another route. <code>sandbar</code> reads the module, and the issue when you don't give one, from the checkout's <code>origin</code> remote, which is read inside the VM. Anything running in the VM can change that remote, so a compromised agent can point a publish at a different module's issue fork.</p>
+<p>The control over the destination is the confirmation you read before anything is written. It names the fork, the branch and the merge request target, and it warns when the module differs from the drupal.org project the VM was created for. That warning can't tell an attack from a second module you cloned later, so read the destination every time. <code>sandbar publish --yes</code> skips the prompt, so it requires an explicit <code>ISSUE</code>: the fork is then <code>issue/&lt;module&gt;-&lt;ISSUE&gt;</code>, and a changed remote can only name a fork for the issue you typed.</p>
 <p><strong>No drupal.org credential ever enters a VM.</strong> The guest clones and reads
 drupal.org anonymously — anonymous requests already cover the entire
 development loop, including CI results and merge-request feedback — and only

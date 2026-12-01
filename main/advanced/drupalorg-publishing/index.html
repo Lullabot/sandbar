@@ -2022,13 +2022,17 @@ you a narrower one.</p>
    then every commit in order — its message, its
    author, and every file it touches, with the resulting content shown in
    full (large files are elided with a marked count, never silently
-   summarized). Nothing before this point has written anything, on the
-   guest or on drupal.org.</li>
+   summarized). When the module differs from the drupal.org project the VM
+   was created for, it also shows a warning; see
+   <a href="#where-the-issue-number-comes-from">Where the issue number comes from</a>.
+   Nothing before this point has written anything, on the guest or on
+   drupal.org.</li>
 <li>Waits for an explicit <strong>yes</strong>. On the CLI this is a <code>y</code>/<code>N</code> prompt, or
    <code>--yes</code> after you've reviewed the printed confirmation yourself — never
    an environment variable, and a non-terminal <code>stdin</code> without <code>--yes</code>
-   refuses outright rather than guessing. In the TUI it's the pane's
-   <code>[y] yes [n] cancel</code> prompt. Declining publishes nothing.</li>
+   refuses outright rather than guessing. <code>--yes</code> requires an explicit
+   <code>ISSUE</code>. In the TUI it's the pane's <code>[y] yes [n] cancel</code> prompt; the
+   Landing pane has no way to skip it. Declining publishes nothing.</li>
 <li><strong>Replays each commit as its own API call</strong> onto the fork — see
    <a href="#replay-not-squash-your-local-history-is-what-lands">Replay, not squash</a>
    — and then opens a merge request against the canonical parent, or reuses
@@ -2061,16 +2065,16 @@ is nothing to derive:</p>
 <li><strong><code>sandbar publish</code></strong> needs the <code>ISSUE</code> argument, and says so rather than
   guessing.</li>
 </ul>
-<p>Deriving the issue removes a <strong>question</strong>, never a <strong>confirmation</strong>. The
-destination it works out is still rendered in full, and still has to be
-accepted, before anything is written — see step 4 above. If the derived
-destination is not the one you want, decline: on the CLI, re-run with an
-explicit <code>ISSUE</code>; in the Landing pane, the prompt is seeded with the derived
-number whenever the flow returns to it, so you can edit it there.</p>
+<p>The remote is read inside the VM, and anything running there can change it. So the module, and the issue when you don't give one, come from a source the agent controls. The confirmation is your control over where the commits go: read its destination before you accept. If it isn't the one you want, decline. On the CLI, re-run with an explicit <code>ISSUE</code>. In the Landing pane, the prompt is seeded with the derived number whenever the flow returns to it, so you can edit it there.</p>
+<p>The confirmation adds a warning line when the destination's module differs from the drupal.org project the VM was created for:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Warning: this VM was created for project/mymodule, but this destination's module, other_module, comes from the checkout's remote. Decline unless you meant to publish to other_module.
+</code></pre></div>
+<p>A VM can hold checkouts of other modules that you cloned later, so a warning is not always a problem, and no warning is not proof of the right destination. A VM created without a drupal.org project URL never shows it.</p>
+<p><code>sandbar publish --yes</code> requires an explicit <code>ISSUE</code>. With <code>--yes</code>, nobody reads the confirmation, so the issue must come from you and not from the remote. The fork is then <code>issue/&lt;module&gt;-&lt;ISSUE&gt;</code>, and a changed remote can only name a fork for the issue you typed.</p>
 <h2 id="how-the-merge-request-is-titled">How the merge request is titled</h2>
 <p>A merge request is titled after its <strong>issue</strong>, using drupal.org's own
 convention:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Issue #3619578: Fix very slow Overview page loads
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Issue #3619578: Fix very slow Overview page loads
 </code></pre></div>
 <p>The title is read from the issue node on drupal.org — an anonymous,
 credential-free lookup of a public page, on the same host you filed the issue
@@ -2109,11 +2113,11 @@ the usual way: <code>git log origin/&lt;branch&gt;</code> shows a stale picture,
 <code>git pull</code> merges the two histories into a pile of duplicated commits.</p>
 <p>So after every successful publish, <code>sandbar</code> <strong>fetches</strong> the fork branch in the
 guest and tells you where you stand:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>this checkout and the fork hold the same content under different commits
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>(3 local, 3 published) — publication replays commits rather than pushing
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>them, so the SHAs differ
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  published: 891e13e…
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>  local:     9c2d5f2…
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>this checkout and the fork hold the same content under different commits
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>(3 local, 3 published) — publication replays commits rather than pushing
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>them, so the SHAs differ
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  published: 891e13e…
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  local:     9c2d5f2…
 </code></pre></div>
 <p>The fetch is a read. It moves no branch and touches no file, so it happens
 without asking. Its value is that <code>git diff HEAD FETCH_HEAD</code> and <code>git log
@@ -2126,7 +2130,7 @@ origin/&lt;branch&gt;</code> now tell you the truth about what is public.</p>
 <li>your working tree is <strong>clean</strong>,</li>
 </ul>
 <p><code>sandbar</code> offers to reset your branch onto the published commits:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Reset this checkout onto the published commits? [y/N]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Reset this checkout onto the published commits? [y/N]
 </code></pre></div>
 <p>In the TUI this arrives as the usual <code>[y] yes  [n] cancel</code> confirmation, on
 whichever screen the finished publish left you on — the run's progress screen,
@@ -2166,8 +2170,8 @@ so there is no version of this that rewrites drupal.org to match you.</p>
 <p>Before your first publish, update an issue branch by rebasing onto the
 canonical project's base branch. Replace <code>&lt;module&gt;</code> and <code>2.x</code> below with
 your project and its base branch:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="gp">$ </span>git<span class="w"> </span>fetch<span class="w"> </span>https://git.drupalcode.org/project/&lt;module&gt;.git<span class="w"> </span><span class="m">2</span>.x
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="gp">$ </span>git<span class="w"> </span>rebase<span class="w"> </span>FETCH_HEAD
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="gp">$ </span>git<span class="w"> </span>fetch<span class="w"> </span>https://git.drupalcode.org/project/&lt;module&gt;.git<span class="w"> </span><span class="m">2</span>.x
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="gp">$ </span>git<span class="w"> </span>rebase<span class="w"> </span>FETCH_HEAD
 </code></pre></div>
 <p><code>sandbar publish</code> uses an API that creates commits from file changes and cannot
 represent a merge commit's second parent. If the commits to publish include
@@ -2244,7 +2248,7 @@ publish. Two recovery options are:</p>
 <p><strong>Force-push from your workstation</strong>, using your own Git and credentials.
   After checking which commit should be the branch's new tip, you can move
   the branch back to it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="gp">$ </span>git<span class="w"> </span>push<span class="w"> </span>--force<span class="w"> </span>&lt;fork-remote&gt;<span class="w"> </span>&lt;good-sha&gt;:refs/heads/&lt;module&gt;-&lt;nid&gt;
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="gp">$ </span>git<span class="w"> </span>push<span class="w"> </span>--force<span class="w"> </span>&lt;fork-remote&gt;<span class="w"> </span>&lt;good-sha&gt;:refs/heads/&lt;module&gt;-&lt;nid&gt;
 </code></pre></div>
 <p>This rewrites the branch while keeping the existing merge request and
 its discussion.</p>
