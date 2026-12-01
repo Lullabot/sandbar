@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.21.0](https://github.com/Lullabot/sandbar/compare/v0.20.0...v0.21.0) (2026-12-01)
+
+
+### Features
+
+* **baseimage:** update base-image-2026.12.01.061136 ([#422](https://github.com/Lullabot/sandbar/issues/422)) ([7155aa0](https://github.com/Lullabot/sandbar/commit/7155aa0b354674456e16a535b8a2fb258483394e))
+* **claude-code:** name new sessions after their task ([#413](https://github.com/Lullabot/sandbar/issues/413)) ([0568ab3](https://github.com/Lullabot/sandbar/commit/0568ab354b9d7214317de99d91fa06ac039cb8b6))
+* **cli:** read the clone token from a file or stdin ([#400](https://github.com/Lullabot/sandbar/issues/400)) ([6fb260d](https://github.com/Lullabot/sandbar/commit/6fb260d751b57bb789a4802b4212716563919600))
+* **proxmox:** default new VMs to start at boot only if running ([#412](https://github.com/Lullabot/sandbar/issues/412)) ([7f9e94f](https://github.com/Lullabot/sandbar/commit/7f9e94fa908b02a6516cf762781ca18a5456ccbd))
+
+
+### Bug Fixes
+
+* **checkouts:** refuse to save over an unreadable registry file ([#402](https://github.com/Lullabot/sandbar/issues/402)) ([614e761](https://github.com/Lullabot/sandbar/commit/614e761954c0a960036c8cb3df50314aa3fb35d7))
+* **deps:** update github.com/charmbracelet/x/exp/teatest/v2 digest to 8aab43e ([#393](https://github.com/Lullabot/sandbar/issues/393)) ([cc3e7c4](https://github.com/Lullabot/sandbar/commit/cc3e7c43b6ee7f6ab7a767f11a3b787bf25c40a3))
+* **deps:** update module charm.land/bubbletea/v2 to v2.1.3 ([#407](https://github.com/Lullabot/sandbar/issues/407)) ([bae5d67](https://github.com/Lullabot/sandbar/commit/bae5d67391bca88766e808dca99c9aa3b7d91c7e))
+* **deps:** update module charm.land/bubbletea/v2 to v2.2.0 ([#409](https://github.com/Lullabot/sandbar/issues/409)) ([d5b3e4a](https://github.com/Lullabot/sandbar/commit/d5b3e4a26b99cd57afef1ea5967e3eea31b07633))
+* **drupalorg:** require ISSUE with publish --yes and warn on module mismatch ([#415](https://github.com/Lullabot/sandbar/issues/415)) ([61ea1b8](https://github.com/Lullabot/sandbar/commit/61ea1b8555acd487a45012a66ca681099b7944d0))
+* **provision:** never clean up a VM another create made ([#403](https://github.com/Lullabot/sandbar/issues/403)) ([fddc164](https://github.com/Lullabot/sandbar/commit/fddc164c13f0a59e27c207a4c6ad17c3a8c9bea1))
+* **provision:** never remove a directory outside the Lima home ([#401](https://github.com/Lullabot/sandbar/issues/401)) ([e1be2be](https://github.com/Lullabot/sandbar/commit/e1be2be2d987103cf8de1d2aca6f1eff1b76db73))
+* **provision:** treat a failed status query as unknown, not absent ([#404](https://github.com/Lullabot/sandbar/issues/404)) ([2d086a5](https://github.com/Lullabot/sandbar/commit/2d086a5993f55d4f5cad2943adaaf484e7f13586))
+* **proxmox:** pin each guest's SSH host key ([#417](https://github.com/Lullabot/sandbar/issues/417)) ([eb32ff5](https://github.com/Lullabot/sandbar/commit/eb32ff597008c0aeee02226e9ac91e806af0e7f4))
+* **proxmox:** read the base template's version from the template itself ([#414](https://github.com/Lullabot/sandbar/issues/414)) ([7dcbd15](https://github.com/Lullabot/sandbar/commit/7dcbd15c02ed425806f4fa8d0c26e3cd84eee4c4))
+* **proxmox:** write the current SSH public key on every clone ([#405](https://github.com/Lullabot/sandbar/issues/405)) ([a18ed8a](https://github.com/Lullabot/sandbar/commit/a18ed8a40d822ef348f53e9bdd901b8cd2354725))
+* **reset:** rebuild a marker-only VM from its marker's config ([#399](https://github.com/Lullabot/sandbar/issues/399)) ([9440058](https://github.com/Lullabot/sandbar/commit/94400581a815dfa31fb9c13d29f146e421ab429b))
+* **sshx:** deny agent, X11 and port forwarding on guest connections ([#416](https://github.com/Lullabot/sandbar/issues/416)) ([f2607de](https://github.com/Lullabot/sandbar/commit/f2607dee5bcdf8dedd1c51a266004c721f0c4db0))
+* **ui:** bound a run's retained log and stop re-wrapping it per chunk ([#418](https://github.com/Lullabot/sandbar/issues/418)) ([6e08a96](https://github.com/Lullabot/sandbar/commit/6e08a960e71907c130f25556ac1fe76f83d94c14))
+* **ui:** escape guest-chosen text before drawing it in the terminal ([#420](https://github.com/Lullabot/sandbar/issues/420)) ([9f5dd5d](https://github.com/Lullabot/sandbar/commit/9f5dd5d8899d87b9d1431663f114c96c1d5fbe84))
+
 ## [0.20.0](https://github.com/Lullabot/sandbar/compare/v0.19.1...v0.20.0) (2026-11-24)
 
 
