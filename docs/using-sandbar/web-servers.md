@@ -28,8 +28,10 @@ automatically and goes away when the server stops.
 Two properties worth knowing:
 
 - **Loopback only.** Forwarded ports bind `127.0.0.1`, never a LAN
-  interface. Running a server in a VM does not expose it to your network —
-  see the [security model](../background/security-model.md).
+  interface. Running a server in a VM does not expose it to your network.
+  The guest chooses which ports are forwarded, and what it serves is
+  untrusted content in your browser. See the
+  [security model](../background/security-model.md).
 - **Privileged ports on Linux hosts.** Lima runs unprivileged, and on a
   Linux host an unprivileged process cannot bind ports below 1024 — a guest
   server on port 80 or 443 is silently skipped (Lima logs a warning in the
