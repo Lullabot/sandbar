@@ -318,15 +318,25 @@ func noMuxFlags() []string {
 // verified against a different pin, or against none. %C hashes the local host,
 // remote address, port and user, but not HostKeyAlias or the known-hosts file:
 // a recycled address would otherwise hand one VM's commands to the master
-// another VM authenticated. The suffix keys the socket to the pin as well,
-// and stays short because sockets have a hard path-length limit.
+// another VM authenticated. A pinned connection therefore names its socket
+// with its own hash of the destination AND the pin, instead of %C.
+//
+// That name replaces %C rather than extending it because of the AF_UNIX path
+// limit: 104 bytes including the NUL on macOS, and ssh appends a 17-byte
+// random suffix while it creates the master. Under macOS's
+// ~/Library/Caches/sandbar/ssh/, %C (40 hex) plus a pin suffix came to 107
+// bytes, and ssh refused to listen ("too long for Unix domain socket"). The
+// "p" prefix keeps these names apart from %C's, and 20 hex digits (80 bits)
+// is ample for the handful of sockets one user's cache directory holds.
 func (c *Conn) controlPath() string {
-	name := "%C"
-	if c.cfg.KnownHostsFile != "" {
-		sum := sha256.Sum256([]byte(c.cfg.HostKeyAlias + "\x00" + c.cfg.KnownHostsFile))
-		name += "-" + hex.EncodeToString(sum[:4])
+	if c.cfg.KnownHostsFile == "" {
+		return filepath.Join(c.controlDir, "%C")
 	}
-	return filepath.Join(c.controlDir, name)
+	sum := sha256.Sum256([]byte(strings.Join([]string{
+		c.cfg.Host, strconv.Itoa(c.cfg.Port), c.cfg.User,
+		c.cfg.HostKeyAlias, c.cfg.KnownHostsFile,
+	}, "\x00")))
+	return filepath.Join(c.controlDir, "p"+hex.EncodeToString(sum[:10]))
 }
 
 // sshBase is the ssh argv prefix up to and INCLUDING the target: `ssh [-t] [-p
