@@ -99,7 +99,7 @@ nav:
     - Reset or update a VM: using-sandbar/reset.md
   - Advanced setups:
     - Run VMs on another machine: advanced/connection-profiles.md
-    - Proxmox VE setup: advanced/proxmox.md
+    - Set up a Proxmox VE host: advanced/proxmox.md
     - Golden templates: advanced/templates.md
     - Publishing to drupal.org: advanced/drupalorg-publishing.md
   - Reference:

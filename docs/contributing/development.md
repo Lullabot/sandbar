@@ -74,9 +74,65 @@ behind a build tag, so plain `go test ./...` skips them:
   workflow, whose `lima-e2e` job runs them under QEMU+KVM.
 - `proxmoxe2e` — run these against a Proxmox host with a test pool set up.
   They also need `PROXMOX_E2E=1` and the other `PROXMOX_E2E_*` variables, and
-  skip without them. See [Proxmox VE
-  Setup](../advanced/proxmox.md#a-separate-pool-for-automated-tests) for
-  the pool and the full variable list.
+  skip without them. See [A separate pool for automated
+  tests](#a-separate-pool-for-automated-tests) for the pool and the full
+  variable list.
+
+### A separate pool for automated tests
+
+If you run `sandbar`'s opt-in end-to-end test suite (or otherwise want a throwaway
+pool that can never touch your day-to-day VMs), set up a **second** pool and
+token exactly as in [Set up a Proxmox VE host](../advanced/proxmox.md), but with different names — `sandbar-test`, its own user,
+and its own token. The two pools are fully isolated from each other, so
+automated runs create and destroy VMs freely in `sandbar-test` with no
+possibility of affecting the VMs in `sandbar`.
+
+[`proxmox-setup.sh`](../advanced/proxmox-setup.sh) does this for you — it is the same run
+you did for the everyday pool, with one variable changed:
+
+```bash
+SAND_POOL=sandbar-test ./proxmox-setup.sh
+```
+
+It derives the user (`sandbar-test@pve`) and every ACL from that name, so the
+second scope shares nothing with the first, and it prints the `PROXMOX_E2E_*`
+block below already filled in. If you override `SAND_USER` to a user that
+already owns another pool, the script's verification step says so rather than
+letting you build two pools one token can see.
+
+The test suite is gated
+behind the `proxmoxe2e` build tag and skips unless you configure it, and it reads its target
+from these environment variables (which mirror the [profile fields](../advanced/proxmox.md#in-profilesyaml)):
+
+```bash
+export PROXMOX_E2E=1
+export PROXMOX_E2E_HOST=pve1.example.com
+export PROXMOX_E2E_NODE=pve1
+export PROXMOX_E2E_POOL=sandbar-test          # the ISOLATED test pool
+export PROXMOX_E2E_STORAGE=local-lvm
+# export PROXMOX_E2E_IMAGE_STORAGE=local       # file-based; defaults to "local"
+export PROXMOX_E2E_BRIDGE=vmbr0
+export PROXMOX_E2E_TOKEN_FILE=~/.config/sandbar/pve-test.token
+export PROXMOX_E2E_SSH_USER=debian            # the cloud-init guest login user
+export PROXMOX_E2E_SSH_IDENTITY=~/.ssh/sandbar_ed25519
+# export PROXMOX_E2E_IMAGE=https://…/my-base.qcow2   # optional; unset uses the
+                                                     # default golden image, the
+                                                     # only one with the guest
+                                                     # agent the suite needs
+# export PROXMOX_E2E_INSECURE=1               # if the PVE cert is self-signed
+
+# Optional: a VMID OUTSIDE the test pool, to prove the token cannot touch it.
+# The isolation test never creates or deletes this VM — you own it.
+export PROXMOX_E2E_FOREIGN_VMID=100
+```
+
+Setting `PROXMOX_E2E_FOREIGN_VMID` enables the **pool-isolation test**, which
+takes a VMID *outside* the test pool and asserts that the pool-scoped token is
+refused (with a permission error) when it tries to read, stop, or delete it —
+the live proof of the pool-scoped token's isolation guarantee. To confirm the
+other half by hand — that the foreign VM is *unchanged* afterward — check its
+status as an admin before and after; the test deliberately can't, because its
+token can't see the VM at all, which is the point.
 
 ## Docs
 
