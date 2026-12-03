@@ -115,7 +115,7 @@ func newResetFlagSet(o *resetOptions) *flag.FlagSet {
 	fs.StringVar(&o.values.gitName, "git-name", "", "git user.name written into the VM (default: whatever this VM has)")
 	fs.StringVar(&o.values.gitEmail, "git-email", "", "git user.email written into the VM (default: whatever this VM has)")
 	fs.StringVar(&o.values.memory, "memory", "", "RAM, e.g. 8GiB (default: whatever this VM has)")
-	fs.StringVar(&o.values.disk, "disk", "", "Disk size, e.g. 100GiB (default: whatever this VM has; a clone's disk can grow but never shrink)")
+	fs.StringVar(&o.values.disk, "disk", "", "Disk size, e.g. 100GiB (default: whatever this VM has; at least "+vm.BaseDiskFloor+". A reset rebuilds the disk, so it can be smaller than before)")
 	fs.StringVar(&o.values.locale, "locale", "", "System locale (default: whatever this VM has)")
 	fs.StringVar(&o.values.timezone, "timezone", "", "IANA timezone for the guest (default: whatever this VM has)")
 	fs.StringVar(&o.values.domain, "domain", "", "Domain suffix (default: whatever this VM has)")
