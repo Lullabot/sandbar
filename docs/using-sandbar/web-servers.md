@@ -121,5 +121,5 @@ The other machine runs Linux, so Lima there can't forward ports below 1024 eithe
 ## Related
 
 - [Quickstart: a Drupal site with DDEV](../getting-started/quickstart.md): a DDEV site in your browser, step by step.
-- [Where VMs run](../advanced/connection-profiles.md): VMs on another machine or on Proxmox VE.
+- [Run VMs on another machine](../advanced/connection-profiles.md): VMs on another machine or on Proxmox VE.
 - [Security model](../background/security-model.md): which ports a VM exposes, and to whom.
