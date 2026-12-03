@@ -101,7 +101,7 @@ nav:
     - Run VMs on another machine: advanced/connection-profiles.md
     - Set up a Proxmox VE host: advanced/proxmox.md
     - Save a VM as a template: advanced/templates.md
-    - Publishing to drupal.org: advanced/drupalorg-publishing.md
+    - Publish to a drupal.org issue fork: advanced/drupalorg-publishing.md
   - Reference:
     - Troubleshooting: reference/troubleshooting.md
     - The board (TUI): reference/board.md
