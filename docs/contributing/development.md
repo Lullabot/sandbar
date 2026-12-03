@@ -174,6 +174,7 @@ for f in /tmp/docshots/*.ansi; do
   name=$(basename "$f" .ansi)
   case "$name" in
     manage-vms-*|files-*|secrets-*|landing-*|reset-*) out=docs/images/using-sandbar/$name.png ;;
+    profiles-*|templates-*) out=docs/images/advanced/$name.png ;;
     *) out=docs/images/getting-started/$name.png ;;
   esac
   rm -f "$out"  # freeze asks before overwriting
