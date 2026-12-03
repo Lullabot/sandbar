@@ -1,284 +1,149 @@
-# Reviewing changes in a browser
+# Review changes in a browser
 
-Use `sandbar land NAME PATH --review` to review a checkout's diff in your
-browser, including uncommitted and unpushed changes. The review server runs
-inside the VM. Your browser displays the diff, and your comments are saved
-back into the checkout for the agent to read.
+sandbar has built-in tools to make it easier to review an agent's changes while they're still in the VM, including work it hasn't committed or pushed. You can leave comments for the agent, which can read them and make the changes. This page covers checking an agent's work before it leaves the VM. It covers:
 
-The browser interface comes from [`@self-review/serve`][serve], part of the
-[self-review][upstream] project. `sandbar` starts the server, forwards its port,
-opens your browser, and stops the session when you finish.
+- Opening a review of a checkout.
+- Reviewing only part of a branch.
+- Finishing a review, and picking it up again later.
+- Having the agent draft a review, or apply yours.
 
-[serve]: https://www.npmjs.com/package/@self-review/serve
-[upstream]: https://github.com/e0ipso/self-review
+The sandbar review workflow runs [self-review](https://github.com/e0ipso/self-review) inside the VM. sandbar starts it, connects your browser to it, and stops it when you finish. Your code stays in the VM: only the diff and your comments travel between the VM and your browser. The page comes from the VM, so treat it as untrusted content. See the [security model](../background/security-model.md).
 
-## Getting a VM that has it
+!!! note "sandbar and self-review"
+    The review itself, including the diff, comments and `review.xml`, is self-review's. sandbar adds what it takes to run it in a VM: it starts the review tool in the VM and connects your browser to it, picks where the review starts, opens a review from the board or `sandbar land`, and installs self-review's skills for coding agents in your checkouts. This page covers sandbar's part. For how the review tool itself works, see the [self-review documentation](https://github.com/e0ipso/self-review#readme).
 
-The review tool is included in every base image and runs only when you open
-a review. There is no installation flag to enable.
+## Before you start
 
-New VMs inherit the tool version in the published base image. Upgrades arrive
-when a new base image is published; changing the source pin alone does not
-update that image. Existing VMs need to be reset from an updated base or
-replaced to get the newer tool.
+- The VM is running.
+- The checkout appears in the *Landing* pane, or in the list `sandbar land NAME` prints. See [Push your work and open a pull request](landing.md).
 
-## Opening a review
+A review doesn't need a pushed branch, a remote or `gh`. Every VM has the review tool; there's nothing to install.
 
-The VM must be running. Run `sandbar land NAME` to list its known checkouts,
-then use a path from that list:
+!!! tip "Ask the agent to start a review"
+    You can ask the agent in the VM to start a review for you, for example "open a browser review of your changes". sandbar tells agents how. The agent starts the review tool in the checkout and gives you its URL to open. When you click *Finish Review*, it can read your comments straight away.
 
-```sh
-sandbar land NAME PATH --review
+    This works for a VM on your machine, where the review's port is forwarded to your workstation. For a VM on another machine or on Proxmox VE, the agent gives you the `sandbar land` command to run on your workstation instead.
+
+## Open a review
+
+On the board, press `l` on the VM's tile to open the *Landing* pane, select the checkout, and press `v`. The row shows *reviewing…*, then the review's URL once it's ready, and your browser opens on it.
+
+You can also open a review from a terminal:
+
+```console
+$ sandbar land NAME PATH --review
 ```
 
-In the TUI, press `l` on the VM's tile to open the
-[Landing pane](shells.md#landing), select a checkout, and press `v`.
-The CLI keeps the terminal occupied until the review ends. The TUI marks the
-row `reviewing…` and adds the URL when the server is ready.
+`PATH` is a path from the list `sandbar land NAME` prints. The command keeps the terminal until you finish the review.
 
-A review does not require a pushed branch, a configured remote, or `gh`.
+By default, the review covers everything the branch has that isn't pushed anywhere, plus uncommitted and untracked files. sandbar picks the starting commit, for example `everything since 6ac1f20b1e77 (2026-09-18, 5 commits, 12 files)`. If it can't find one, it uses where the branch left `main`, `master` or the repository's default branch, and failing that, the review tool's own default.
 
-1. `sandbar` chooses the diff's base commit. It uses the parent of the oldest
-   commit absent from all remote-tracking branches in the guest. If it
-   cannot use that parent, it tries the nearest common ancestor with `main`,
-   `master`, or the checkout's recorded default branch. If neither method
-   finds a base, the review server uses its default range. The diff also
-   includes uncommitted and untracked files.
+If you open the review yourself, use the whole URL, including the `#cap=…` at the end: that's the session key the review requires. The page removes it from the address bar after it loads, so to open the review again, use the URL sandbar printed.
 
-    Before starting the server, `sandbar` prints the base commit, its date,
-    and the number of commits and files to review. For example:
-    `everything since 6ac1f20b1e77 (2026-09-18, 5 commits, 12 files)`.
-    If the range is too large for the review tool, `sandbar` stops and names
-    the base commit so you can check it.
-2. `sandbar` starts the server in the checkout. The server chooses a free port
-   inside the VM. `sandbar` makes that port reachable from your workstation
-   (see [Reachability](#reachability)), waits for a response, and opens your
-   default browser.
-3. The browser displays the checkout's file tree and diff.
+The board runs one review at a time. The command line can run several.
 
-If no browser opens, open the printed URL yourself. The review stays running.
+## Review part of a branch
 
-With self-review 2.x, use the complete URL, including `/#cap=…`. That fragment
-contains the session key the browser needs to load the review. The page removes
-it from the address bar after loading; to reopen the review, use the original
-URL shown by `sandbar`. Existing VMs with self-review 1.x also work.
+To choose what to review, give `git diff` arguments after `--`:
 
-You can run multiple CLI reviews at once, on the same VM or different VMs.
-The **TUI runs one review at a time**. Trying to review another checkout
-while a session is running or still shutting down leaves a message in the
-session log.
-
-## Reviewing only part of a branch
-
-By default, `sandbar` chooses a base commit for the review and includes all
-changes since that commit plus any uncommitted work. You can instead review
-just the commits or staged changes you specify, with precise control over the
-reviewed range.
-
-### From the CLI
-
-Add `--` followed by `git diff` arguments after the `--review` flag:
-
-```sh
-sandbar land NAME PATH --review -- HEAD~2
+```console
+$ sandbar land NAME PATH --review -- HEAD~2
 ```
 
-This reviews the working tree against the last two commits (equivalent to
-`git diff HEAD~2`). Other examples:
+| Arguments | What you review |
+| --- | --- |
+| `-- HEAD~2` | The last two commits and uncommitted work |
+| `-- HEAD~2...HEAD` | Only the last two commits |
+| `-- --staged` | Only staged changes |
 
-| Command | What it reviews |
-| ------- | --------------- |
-| `sandbar land NAME PATH --review -- HEAD~2...HEAD` | Only the last two commits, no uncommitted changes |
-| `sandbar land NAME PATH --review -- --staged` | Only the changes you have staged for commit |
-| `sandbar land NAME PATH --review -- HEAD~10` | The last ten commits plus uncommitted work |
+On the board, select the checkout and press `R`. Type the same arguments, such as `HEAD~2...HEAD`, and press `enter`. Arguments are split on spaces, with no quoting. Leave the prompt blank to review the whole branch, as `v` does. Press `esc` to cancel.
 
-When you provide a range, `sandbar` skips its automatic base selection and the
-file-count guard. A saved review is still carried in, so comments you wrote
-earlier are there to keep, edit, or drop, and `--clean` still discards it
-first.
+Giving a range is also the way past sandbar's refusal to open a review that covers too many files: sandbar doesn't apply that limit to a range you choose.
 
-### From the TUI
+## Finish a review
 
-Press `R` (capital R) on the Landing pane's checkout row to open a one-line
-prompt. Type your git diff arguments exactly as you would on the command line:
+Leave your comments in the browser, then click *Finish Review*. The review tool saves them as `review.xml` in the checkout and stops. The command line prints where it saved them:
 
-```
-HEAD~2
-HEAD~2...HEAD
---staged
+```text
+review written to /home/you/github.com/acme/mysite/review.xml in mysite
 ```
 
-Arguments are split on spaces with no quoting support — git revisions and
-flags don't need it. Leaving the prompt blank is the same as pressing `v` and
-reviews the whole branch with the automatic base selection.
+Closing the browser tab doesn't finish the review or save your comments. You have to click *Finish Review* to save them. `ctrl+c` in the command line stops the review without saving them.
 
-You can cancel the prompt with `esc`. Once you submit, the review follows the
-same rules as the `v` key: it carries in any saved comments and clears the
-`reviewing…` state when you finish.
+On the board, the review keeps running when you leave the *Landing* pane, so you can open a shell or move to another VM. To cancel it, select the checkout again and press `v` (*cancel review*). Quitting sandbar also stops it.
 
-## Finishing a review
+## Pick up where you left off
 
-Leave comments in the browser, then click **Finish Review**. The server
-writes `review.xml` into the checkout inside the VM and exits. The CLI
-reports the path and returns control of your terminal; the TUI clears the
-row's `reviewing…` state.
+When you open a review of a checkout that already has a `review.xml`, sandbar loads its comments and the files you marked as viewed so you can pick up where you left off. Then click *Finish Review* to save the result.
 
-```
-review written to /home/claude/checkouts/my-repo/review.xml in myvm
-```
+To start over instead, delete the saved review first:
 
-Closing the browser tab does **not** finish the review or save your comments.
-Comments stay in the page until you submit them. Pressing Ctrl-C in the CLI
-stops the session without saving them.
+- On the board, select the checkout and press `V` (*clean review*), then confirm.
+- From the command line, add `--clean`: `sandbar land NAME PATH --review --clean`.
 
-In the TUI, **leaving the Landing pane does not end the review**. You can
-press `esc`, open a shell with `S`, or visit another VM while the browser
-review stays open. To cancel, return to the checkout's row and press `v`;
-the footer reads `v cancel review`. Quitting `sandbar` also stops the review,
-with a confirmation naming the checkout.
+Both delete `review.xml` and `review.guide.xml`.
 
-## Picking up where you left off
+If your project's `.self-review.yaml`, or your own `~/.config/self-review/config.yaml`, saves reviews somewhere other than `review.xml`, sandbar doesn't load the saved review or delete it for you.
 
-A finished review leaves `review.xml` in the checkout. When you open another
-review there, `sandbar` loads the saved comments and viewed-file markers:
+<a id="the-assistant-skills"></a>
 
-```
-carrying in the comments already in review.xml
-[serve] Resumed 7 comments and 4 viewed files from /home/claude/…/review.xml
-```
+## Use the review skills
 
-You can keep, edit, or delete the comments. **Finish Review** overwrites the
-same file with the result.
-
-To discard the saved review and start over:
-
-| Where | How |
-| ----- | --- |
-| TUI's Landing pane | Press `V` (shift-V) on the checkout's row, labelled `clean review` in the footer. |
-| CLI | Run `sandbar land NAME PATH --review --clean`. |
-
-Both delete `review.xml` and the accompanying `review.guide.xml` before
-starting the server. The TUI asks for confirmation, even if neither file
-exists. The CLI deletes them without a prompt.
-
-## The assistant skills
-
-When provisioning includes an initial project clone, `sandbar` installs three
-self-review skills into that checkout before you start an agent session:
+The repository sandbar clones when it creates a VM gets three self-review skills for coding agents:
 
 | Skill | What it does |
-| ----- | ------------ |
-| `self-review-critique` | Drafts review comments for you to check and edit. |
-| `self-review-guide` | Writes a `review.guide.xml` walkthrough that groups files in reading order. |
-| `self-review-apply` | Reads a finished `review.xml`, prioritises the comments, and makes the changes. |
+| --- | --- |
+| `self-review-critique` | Drafts review comments for you to check and change |
+| `self-review-guide` | Writes `review.guide.xml`, a walkthrough that puts the files in reading order |
+| `self-review-apply` | Reads a finished `review.xml` and makes the changes |
 
-The skills go in `.agents/skills/` inside the checkout, with links under
-`.claude/skills/` so Claude Code discovers the same copies. Their instructions
-refer to schema files under `.agents/skills/`. They are included in the base
-image and match the review server's version, so installing them needs no
-network access.
+A typical loop:
 
-For a repository you clone later, run the installer inside the VM:
+1. In the agent, run `/self-review-critique` to draft a review.
+2. Open the review with `v`, and check, change or add to the comments.
+3. Click *Finish Review*.
+4. In the agent, run `/self-review-apply review.xml`.
 
-```sh
-self-review-install-skills /path/to/repository
+The skills live in `.agents/skills/` in the checkout, with links in `.claude/skills/` for Claude Code. A reset updates them in the checkouts it restores. If your repository tracks its own copy of the skills in Git, sandbar leaves it alone.
+
+For a repository you clone yourself, install the skills from the VM's shell:
+
+```console
+$ self-review-install-skills ~/github.com/acme/other
 ```
-
-The command installs or refreshes the skills and Claude Code links, then adds
-the review artifacts, skill directories, and links to your active global Git
-excludes file. It leaves a path unchanged when the repository tracks its own
-copy.
-
-A typical workflow inside the guest:
-
-```
-/self-review-critique --staged     # in the agent: draft a review
-```
-
-Press `v` in the Landing pane to review and edit those comments, then run:
-
-```
-/self-review-apply review.xml      # in the agent: apply the saved feedback
-```
-
-!!! note "Skills tracked by your project are kept"
-
-    If the repository already tracks its own `.agents/skills/self-review-*` or
-    `.claude/skills/self-review-*` files in Git, `sandbar` leaves those paths
-    unchanged.
 
 <a id="none-of-it-shows-up-in-git-status"></a>
 
 ### Keeping review files out of commits
 
-`self-review-install-skills` adds `review.xml`, `review.guide.xml`, and the
-three skill directories and their Claude Code links to the guest user's active
-global Git excludes file. That is `~/.config/git/ignore` by default, or the
-path selected by `core.excludesFile`. It does not change your project's
-`.gitignore`.
+`self-review-install-skills` adds `review.xml`, `review.guide.xml` and the skills to your global Git ignore file in the VM, `~/.config/git/ignore` unless you set `core.excludesFile`. It doesn't change your project's `.gitignore`. Files Git already tracks aren't ignored.
 
-Ignore rules do not hide files that Git already tracks.
+<a id="reachability"></a>
 
-## Feeding it back to the agent
+## Who can see a review
 
-Tell the agent to read `review.xml` in the checkout, or use
-`/self-review-apply review.xml`. The saved feedback is already inside the VM,
-where the agent is working. You do not need to download or copy it.
+The review tool listens on `127.0.0.1` in the VM, and sandbar connects your browser to it:
 
-## Reachability
+- **A VM on your machine:** Lima forwards the port to `127.0.0.1` on your workstation.
+- **A VM on another machine over SSH:** Lima forwards the port to `127.0.0.1` on that machine, and sandbar runs an SSH tunnel from your workstation to it.
+- **A VM on Proxmox VE:** sandbar runs an SSH tunnel straight to the VM.
 
-The server listens on the VM's loopback address, `127.0.0.1`. `sandbar` makes
-it reachable at a loopback address on your workstation:
+The tunnel and the review tool stop when you finish or cancel the review.
 
-- **Local Lima** automatically forwards the guest port to the same port
-  on your workstation. See [Web Servers and Ports](web-servers.md).
-- **Remote Lima** uses a temporary SSH tunnel from your workstation to the
-  remote host's loopback port, where Lima has forwarded the guest port.
-- **Proxmox** uses a temporary SSH tunnel directly to the guest's loopback
-  port.
+The review tool requires the session key in the review's URL. Anyone else logged in to the machine the port is forwarded to can reach the port, but can't open the review without the key. A VM whose review tool is older than session keys has no key. On a shared machine, reset that VM to get the current review tool before you review.
 
-The guest server and any SSH tunnel stop when you finish or cancel the
-review. The diff and your comments travel between the VM and your browser.
-`sandbar` does not copy a checkout onto your workstation or push it to a forge.
+## If something goes wrong
 
-The page comes from the VM, so your browser treats it as untrusted content
-served from loopback. See
-[the security model](../background/security-model.md).
+### The review never opens
 
-!!! warning "Other users of a shared remote Lima host can read the review"
+On a VM on your machine, the review uses the same port number in the VM and on your workstation. If another program on your workstation already uses that port, the review times out and sandbar names the port. Open the review again: the review tool picks a new port each time.
 
-    Lima forwards the review port to `127.0.0.1` on the host running the VM.
-    Anyone logged into that host can access the review while it is open,
-    including the full diff and uncommitted work. The server does not require
-    authentication.
+### Settings the review tool refuses
 
-    For local Lima, that host is your workstation. Proxmox connects directly
-    to the guest, with no review port on the Proxmox host. If other users of
-    a remote Lima host should not see your work, review it on a host you do
-    not share.
+A project's `.self-review.yaml` can't save reviews outside the checkout, and its `default-diff-args` can't use `--output`, `--ext-diff` or `--textconv`.
 
-### If the review never becomes reachable
+## Related
 
-Local Lima must use the same port number on the guest and workstation. If
-another application on your workstation already uses the port the guest
-selected, forwarding fails and the review times out. `sandbar` reports the
-port. Run the review again to select another port; the review server has no
-option to request a specific one.
-
-## Limits
-
-Automatic resumption uses only the default `review.xml` path. If you set
-`output-file` in `.self-review.yaml` or
-`~/.config/self-review/config.yaml`, `sandbar` does not load the saved review
-automatically. A clean review also deletes only the default `review.xml`
-and `review.guide.xml` files.
-
-Self-review 2.x requires a project's `.self-review.yaml` `output-file` to stay
-inside the checkout directory where the review starts. An output path in your
-user-level `~/.config/self-review/config.yaml` can still point elsewhere.
-Project-configured `default-diff-args` cannot use `--output`, `--ext-diff`, or
-`--textconv`.
-
-The browser uses self-review's interface, including extra context around
-changes, image and attachment previews, suggestions, and walkthroughs from
-`review.guide.xml` beside the output file.
+- [Your first pull request](../getting-started/first-pull-request.md): review, apply and push, step by step.
+- [Push your work and open a pull request](landing.md): what to do once the review is done.
+- [`sandbar land`](../reference/cli.md#sandbar-land-name): every flag.

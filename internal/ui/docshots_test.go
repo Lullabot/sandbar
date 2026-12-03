@@ -26,9 +26,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/lullabot/sandbar/internal/checkouts"
 	"github.com/lullabot/sandbar/internal/landgh"
+	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/registry"
 	"github.com/lullabot/sandbar/internal/vm"
@@ -179,6 +181,209 @@ func TestGenerateDocShots(t *testing.T) {
 	m = docShotUpdate(t, m, landingPRStateMsg{scope: registry.LocalScope, vm: "drupal", path: checkout.Path,
 		pr: &landgh.PR{Number: 12, URL: "https://github.com/acme/mysite/pull/12", State: "OPEN", Draft: true}})
 	write("pull-request-landing-pr-open", m)
+
+	// Push your work and open a pull request: the same pane with several
+	// checkouts, one in each common state, so the page can show its rows side
+	// by side. The sweep and the pull request lookups are answered as above.
+	repo := func(name, branch string, state checkouts.PushState, dirty int) checkouts.Checkout {
+		return checkouts.Checkout{
+			Path: "/home/alex/github.com/acme/" + name, Kind: checkouts.KindRepo,
+			Branch: branch, Forge: "github.com", OrgRepo: "acme/" + name,
+			DefaultBranch: "main", PushState: state, Dirty: dirty,
+		}
+	}
+	several := []checkouts.Checkout{
+		repo("mysite", "fix-search", checkouts.PushStateNever, 2),
+		repo("api", "add-rate-limit", checkouts.PushStatePushed, 0),
+		repo("theme", "new-header", checkouts.PushStatePushed, 0),
+		repo("docs", "main", checkouts.PushStatePushed, 0),
+	}
+	m = docShotUpdate(t, m, landRefreshMsg{scope: registry.LocalScope, vm: "drupal",
+		vc: checkouts.VMCheckouts{Checkouts: several, SweptAt: time.Now().Add(-2 * time.Minute)}})
+	for _, c := range several[1:] {
+		msg := landingPRStateMsg{scope: registry.LocalScope, vm: "drupal", path: c.Path}
+		if c.Branch == "new-header" {
+			msg.pr = &landgh.PR{Number: 12, URL: "https://github.com/acme/theme/pull/12", State: "OPEN", Draft: true}
+		}
+		m = docShotUpdate(t, m, msg)
+	}
+	write("landing-several-checkouts", m)
+
+	// Create and manage VMs: a board with a running VM and a stopped one, so the
+	// page can show both kinds of tile. A fresh board, started after both VMs
+	// are recorded as managed (as their own earlier builds would have done),
+	// with Lima listing both and the running one's heartbeat landed.
+	seedManagedIndex(t, "nextjs-app")
+	b := New(singleFleet(&providerfake.Provider{}, registry.LocalScope)).(model)
+	b = resized(b, docShotWidth, docShotHeight)
+	running := vm.VM{
+		Name:     "drupal",
+		Status:   "Running",
+		CPUs:     4,
+		Memory:   strconv.FormatInt(8*gib, 10),
+		Disk:     strconv.FormatInt(100*gib, 10),
+		DiskUsed: strconv.FormatInt(9*gib, 10),
+		Arch:     "aarch64",
+		UpSince:  time.Now().Add(-3*time.Hour - 42*time.Minute),
+	}
+	b = docShotUpdate(t, b, vmsLoadedMsg{scope: registry.LocalScope, vms: []vm.VM{running, {
+		Name:     "nextjs-app",
+		Status:   "Stopped",
+		CPUs:     2,
+		Memory:   strconv.FormatInt(4*gib, 10),
+		Disk:     strconv.FormatInt(50*gib, 10),
+		DiskUsed: strconv.FormatInt(12*gib, 10),
+		Arch:     "aarch64",
+		LastUsed: time.Now().Add(-60 * time.Hour), // inside the "2d ago" bucket
+	}}})
+	b.heartbeats.beats[vmHandle{Scope: registry.LocalScope, Name: "drupal"}] = &heartbeat{
+		seen:   true,
+		cancel: func() {},
+		last: guestSample{
+			CPUPct: 12, HasCPU: true,
+			MemUsed: uint64(3 * gib), MemTotal: uint64(8 * gib),
+			Cache: uint64(gib), HasCache: true,
+			HostMemUsed: uint64(34 * gib / 10), HasHostMem: true,
+			DiskUsed: uint64(9 * gib), DiskTotal: uint64(98 * gib),
+		},
+	}
+	// The Messages strip, with lines the board itself writes for a start, a
+	// secrets save and a shell, oldest first.
+	b.logMsg("starting drupal…")
+	b.logMsg("secrets saved for drupal — applying to the running VM…")
+	b.logMsg("opened drupal in a new tmux window")
+	write("manage-vms-board", b)
+
+	// Copy files and paste images: an upload, from the same board. `u` opens the
+	// host file browser in the directory sandbar was started from, so the scene
+	// starts from a temporary directory holding the files a reader would upload;
+	// the browser shows names, never that directory's path.
+	uploads := t.TempDir()
+	for _, f := range []string{"mysite.sql.gz", "notes.txt"} {
+		if err := os.WriteFile(filepath.Join(uploads, f), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(uploads, "fixtures"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(uploads)
+	b, cmd = press(t, b, runeKey('u'))
+	if b.view != viewBrowse {
+		t.Fatalf("u should open the upload browser, view = %v", b.view)
+	}
+	b = docShotUpdate(t, b, cmd()) // the directory listing the browser asked for
+	for range 5 {
+		if strings.Contains(ansi.Strip(b.browser.View()), "│ mysite.sql.gz") {
+			break
+		}
+		b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+	if !strings.Contains(ansi.Strip(b.browser.View()), "│ mysite.sql.gz") {
+		t.Fatalf("could not highlight mysite.sql.gz:\n%s", b.browser.View())
+	}
+	write("files-upload-browse", b)
+
+	// enter on a file chooses it and moves on to the destination, which sandbar
+	// fills in with the VM's project folder.
+	b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeyEnter})
+	if b.view != viewDest {
+		t.Fatalf("enter on a file should open the destination step, view = %v", b.view)
+	}
+	write("files-upload-destination", b)
+
+	// Give a VM tokens and secrets: the secrets editor, opened with `e` on the
+	// same tile. esc twice backs out of the upload the way a reader does. The
+	// store holds the page's example, as if saved earlier; the values are
+	// placeholders, never anything resembling a real key.
+	b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeyEscape}) // destination → browser
+	b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeyEscape}) // browser → board
+	if b.view != viewBoard {
+		t.Fatalf("esc twice should return to the board, view = %v", b.view)
+	}
+	if err := b.sec.SetAll("drupal", registry.LocalScope, map[string]map[string]string{
+		"":                       {"OPENAI_API_KEY": "sk-..."},
+		"github.com/acme/mysite": {"STRIPE_TEST_KEY": "sk_test_..."},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = press(t, b, runeKey('e'))
+	if b.view != viewSecrets {
+		t.Fatalf("e should open the secrets editor, view = %v", b.view)
+	}
+	write("secrets-editor", b)
+
+	// Reset or update a VM: the Reset VM form, moved down to its preserve
+	// options with the whole home folder checked, so the rows it covers show as
+	// locked. esc leaves the secrets editor; `R` on the tile opens the form,
+	// and the arrow keys and space are what a reader presses. The checkout
+	// rows come from the sweep the Landing scene recorded.
+	b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeyEscape})
+	if b.view != viewBoard {
+		t.Fatalf("esc should leave the secrets editor, view = %v", b.view)
+	}
+	b, cmd = press(t, b, runeKey('R'))
+	if cmd != nil {
+		deliverToolsetLoad(t, &b, cmd)
+	}
+	if b.view != viewForm {
+		t.Fatalf("R should open the Reset VM form, view = %v", b.view)
+	}
+	for range 40 {
+		if b.toggleFocus >= 0 && b.toggles()[b.toggleFocus].label == "Preserve the entire home directory" {
+			break
+		}
+		b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+	b, _ = press(t, b, tea.KeyPressMsg{Code: tea.KeySpace})
+	if !b.preserveHome {
+		t.Fatal("space on Preserve the entire home directory did not check it")
+	}
+	// Pinned like the New VM form's: the form warns against this machine's own
+	// free disk, which would otherwise end up in the image. The help under the
+	// form is capped at three lines, so this scene is wider than the others to
+	// let the focused option's help show in full.
+	b.hostDiskFree = 200 << 30
+	b = resized(b, 120, docShotHeight)
+	write("reset-preserve-options", b)
+
+	// Reset or update a VM: an update notice. A fresh board like the one above,
+	// where Lima's listing also reports that nextjs-app's base image has an
+	// update, as the refresh would after checking its marker. The right arrow
+	// moves the focus ring onto it, so the notice is on the selected tile.
+	u := New(singleFleet(&providerfake.Provider{}, registry.LocalScope)).(model)
+	u = resized(u, docShotWidth, docShotHeight)
+	u = docShotUpdate(t, u, vmsLoadedMsg{scope: registry.LocalScope,
+		vms: []vm.VM{running, {
+			Name:     "nextjs-app",
+			Status:   "Stopped",
+			CPUs:     2,
+			Memory:   strconv.FormatInt(4*gib, 10),
+			Disk:     strconv.FormatInt(50*gib, 10),
+			DiskUsed: strconv.FormatInt(12*gib, 10),
+			Arch:     "aarch64",
+			LastUsed: time.Now().Add(-60 * time.Hour),
+		}},
+		updates: map[string]provider.UpdateStatus{
+			"nextjs-app": {Base: provider.UpdateAvailable, Setup: provider.UpdateCurrent},
+		},
+	})
+	u.heartbeats.beats[vmHandle{Scope: registry.LocalScope, Name: "drupal"}] = &heartbeat{
+		seen:   true,
+		cancel: func() {},
+		last: guestSample{
+			CPUPct: 12, HasCPU: true,
+			MemUsed: uint64(3 * gib), MemTotal: uint64(8 * gib),
+			Cache: uint64(gib), HasCache: true,
+			HostMemUsed: uint64(34 * gib / 10), HasHostMem: true,
+			DiskUsed: uint64(9 * gib), DiskTotal: uint64(98 * gib),
+		},
+	}
+	u, _ = press(t, u, tea.KeyPressMsg{Code: tea.KeyRight})
+	if v, ok := u.focusedVM(); !ok || v.Name != "nextjs-app" {
+		t.Fatalf("right arrow should focus nextjs-app")
+	}
+	write("reset-update-notice", u)
 }
 
 // docShotUpdate delivers one message through the real Update path. The

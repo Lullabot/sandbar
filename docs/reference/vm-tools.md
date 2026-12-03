@@ -12,7 +12,7 @@ inside that individual VM, including on reset.
 - [cloudflared](https://github.com/cloudflare/cloudflared)
 - [mkcert](https://github.com/FiloSottile/mkcert)
 
-Running a web server with these? [Web Servers and Ports](../using-sandbar/web-servers.md)
+Running a web server with these? [Open a web server in your browser](../using-sandbar/web-servers.md)
 covers how to reach it from your browser — locally and on a remote profile.
 
 ## Language runtimes
@@ -28,22 +28,7 @@ Claude Code, OpenAI Codex, OpenCode and Pi, as selected for each VM. See [Sign i
 
 ### Claude Code terminal notifications
 
-When creating or resetting a VM with Claude Code selected, sandbar detects the
-workstation terminal and sets Claude's native notification channel for iTerm2,
-Kitty, or Ghostty. Detection also checks terminal identifiers retained inside
-host tmux and its saved `TERM_PROGRAM`. If sandbar cannot identify a supported
-terminal, it leaves your existing notification preference unchanged.
-
-The guest tmux configuration enables notification passthrough. If you also run
-sandbar inside **host tmux**, enable `set -g allow-passthrough on` in the host's
-`~/.tmux.conf` and reload it with `tmux source-file ~/.tmux.conf`.
-iTerm2 additionally needs **Notification Center Alerts** and **Send escape
-sequence-generated alerts** enabled under its profile's Terminal settings.
-See [Claude's terminal notification guide](https://code.claude.com/docs/en/terminal-config#get-a-terminal-bell-or-notification).
-
-The channel reflects the terminal used during provisioning. If you later
-connect from a different terminal, change `preferredNotifChannel` in the guest's
-`~/.claude/settings.json` to match it.
+See [Get Claude Code notifications](../using-sandbar/shells.md#get-claude-code-notifications).
 
 ### Lullabot agent-environment marker
 
@@ -71,7 +56,7 @@ Every base image includes [`@self-review/serve`](https://www.npmjs.com/package/@
 Run `sandbar land NAME PATH --review` to review a checkout's diff in your browser
 and save comments where the agent can read them. The server runs inside the
 VM and starts only when you open a review. See
-[Reviewing changes in a browser](../using-sandbar/review.md).
+[Review changes in a browser](../using-sandbar/review.md).
 
 An initial repository cloned during provisioning receives the matching agent
 skills automatically. For repositories cloned later, run

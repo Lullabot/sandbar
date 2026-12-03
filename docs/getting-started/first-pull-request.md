@@ -91,7 +91,7 @@ Press `enter`. Sandbar runs `git push` inside the VM, using the VM's token, and 
 
 Press `enter` again. Sandbar creates a draft pull request on GitHub with your workstation's `gh`, and shows its number and link.
 
-Note: The VM's token can push branches, but with the [recommended permissions](../background/security-model.md#a-least-privilege-token-reasonable-agent-access) it can't open or merge pull requests. Opening one happens on your workstation, with your own `gh`, so an agent can push its work but only you decide what becomes a pull request.
+Note: The VM's token can push branches, but with the [recommended permissions](../using-sandbar/secrets.md#create-a-github-token) it can't open or merge pull requests. Opening one happens on your workstation, with your own `gh`, so an agent can push its work but only you decide what becomes a pull request.
 
 Back on the pane, the row offers *open in browser*. If it doesn't yet, press `r`.
 
@@ -108,5 +108,5 @@ Next time, skip the tutorial branch name and ask Claude Code for real work. For 
 ## Next steps
 
 - [Review changes in a browser](../using-sandbar/review.md): review part of a branch, or pick up a review you left.
-- [Landing](../using-sandbar/shells.md#landing): every state a checkout can be in, and what to do when `gh` isn't usable.
+- [Push your work and open a pull request](../using-sandbar/landing.md): every state a checkout can be in, and what to do when `gh` isn't usable.
 - [Security model](../background/security-model.md): why the VM pushes and your workstation opens the pull request.

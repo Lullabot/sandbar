@@ -190,7 +190,7 @@ Three things are worth knowing:
 
 - **Interactive shells** (`sandbar shell NAME` and `S` on a tile) wrap the guest
   tmux attach with `ssh -t` automatically; detaching still leaves the session
-  running, exactly as with a local VM (see [Files and Shells](../using-sandbar/shells.md)).
+  running, exactly as with a local VM (see [Open a shell](../using-sandbar/shells.md)).
 - **File transfer** works in both directions, but the route differs. On a
   `remote-ssh` profile the remote `limactl copy` can't see your local
   filesystem, so `sandbar` stages the file through the remote host and preserves
@@ -200,8 +200,8 @@ Three things are worth knowing:
   `remote-ssh` profile, Lima forwards the guest's ports to the *remote host's*
   loopback, not yours, so they aren't reachable from your machine without a
   tunnel. On a `proxmox` profile the guest has its own address on your
-  network, so you connect to it directly. See [Web Servers and
-  Ports](../using-sandbar/web-servers.md).
+  network, so you connect to it directly. See [Open a web server in your
+  browser](../using-sandbar/web-servers.md).
 
 **Isolation.** VMs created on a profile are tagged with that profile's
 connection in the [managed-VM index](../reference/files-and-state.md), so

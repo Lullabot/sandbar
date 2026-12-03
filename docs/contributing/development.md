@@ -171,7 +171,11 @@ go install github.com/charmbracelet/freeze@v0.2.2
 DOC_SHOTS_DIR=/tmp/docshots go test ./internal/ui/ -run TestGenerateDocShots -count=1
 font="$(go env GOMODCACHE)"/github.com/charmbracelet/freeze@v0.2.2/font/JetBrainsMono-Regular.ttf
 for f in /tmp/docshots/*.ansi; do
-  out=docs/images/getting-started/$(basename "$f" .ansi).png
+  name=$(basename "$f" .ansi)
+  case "$name" in
+    manage-vms-*|files-*|secrets-*|landing-*|reset-*) out=docs/images/using-sandbar/$name.png ;;
+    *) out=docs/images/getting-started/$name.png ;;
+  esac
   rm -f "$out"  # freeze asks before overwriting
   freeze "$f" -o "$out" --font.file "$font" \
     --font.family "JetBrains Mono" --font.size 20 --line-height 1.6 \

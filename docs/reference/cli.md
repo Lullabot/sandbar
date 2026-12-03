@@ -104,24 +104,7 @@ so `sandbar reset NAME` continues cloning from the same template.
 
 ### VM names
 
-Lima and Proxmox accept different VM names:
-
-| Name | Lima (local or remote) | Proxmox |
-|---|---|---|
-| `dev-box` | Allowed | Allowed |
-| `test_vm` | Allowed | Rejected: underscores are not allowed in DNS names. |
-| `web--1` | Rejected: separators must be single characters. | Allowed |
-| `-web`, `web-` | Rejected | Rejected |
-| `my vm` | Rejected | Rejected |
-
-For a name accepted by both, use ASCII letters and digits separated by
-single hyphens, with a letter or digit at each end and no more than 63
-characters. For example: `dev-box`.
-
-`sandbar create` and the TUI create form check the name before building and
-explain any invalid character or format. Reset operations keep the existing
-name and skip this check, so a VM created under older naming rules can
-still be rebuilt.
+Lima and Proxmox VE accept different VM names. See [VM names](../using-sandbar/manage-vms.md#vm-names).
 
 ### There is no `--ref` flag
 
@@ -249,7 +232,7 @@ Lima's Debian image role supports Samba-based host-home sharing, and its own
 Ansible defaults may say otherwise, but `sandbar` forces
 `samba_enabled: false` for every VM it creates (`internal/provision/vars.go`)
 — there is no host-home mount to share in the first place (see
-[Files & shells](../using-sandbar/shells.md)). If you see `samba_enabled` mentioned
+[Get your code and data in and out](../using-sandbar/code-and-data.md#why-theres-no-shared-folder)). If you see `samba_enabled` mentioned
 anywhere in the underlying role's defaults, it does not apply to anything
 `sandbar create` does.
 
@@ -364,7 +347,7 @@ above.)
 Rebuild a VM managed by `sandbar` from its base image. The name, project URL,
 and recorded settings are kept; **guest files are deleted unless you choose
 a preserve option**. This is the CLI equivalent of `R` in the TUI
-([Resetting a VM](board.md#resetting-a-vm)).
+([Reset or update a VM](../using-sandbar/reset.md)).
 
 ```sh
 sandbar reset web                                    # clean rebuild, same settings
@@ -376,83 +359,11 @@ sandbar reset web --cpus 8 --memory 16GiB            # change CPU and memory
 sandbar reset web --with-pi --with-codex=false       # change installed agents
 ```
 
-`sandbar` refuses to reset a VM it does not manage. It checks the VM's ownership
-marker first, then the managed index. You can reset a VM created by another
-`sandbar` controller on the same host.
-
-| Flag | What survives |
-|---|---|
-| `--preserve-agents` | Settings and files for Claude Code, Codex, OpenCode, and Pi. |
-| `--preserve-project` | The project's organisation directory, including the checkout, uncommitted work, and `.env`. Skips cloning again if the checkout is present, so a private repository needs no clone token. |
-| `--preserve PATH` | A directory inside the guest home, including a Git checkout or linked worktree. Repeat for more directories. |
-| `--preserve-home` | The guest home, including everything above, except `~/.ssh/authorized_keys`. |
-
-`--preserve` accepts an absolute guest path (`/home/you/src/app`), a quoted
-tilde path (`'~/src/app'`), or a home-relative path (`src/app`). Quote `~`
-so your workstation's shell does not expand it to your host home directory.
-Run [`sandbar land NAME`](#sandbar-land-name) to list cached checkout paths. Paths
-outside the guest home are rejected before the VM is deleted.
-
-Restored checkouts that already have sandbar-installed
-[self-review skills](../using-sandbar/review.md#the-assistant-skills) get them refreshed to
-match the rebuilt VM's review server. Checkouts without them, and copies your
-repository tracks in Git, are left alone; a failed refresh is a warning, not
-a failed reset.
-
-Use `--preserve-home` to keep your files while updating a working VM. The
-home is copied back before the provisioning playbook runs. Sandbar replaces a
-provisioned home file only when it still matches the recorded baseline.
-Edited, untracked, deleted, or symlinked destination files stay as the user left them;
-new defaults are [saved separately](files-and-state.md#guest-paths).
-A symlink in a parent directory prevents a safe write, so the reset fails
-and retains its recovery archives.
-A reset without a preserve option
-deliberately deletes guest files. The rebuilt VM keeps its new
-`~/.ssh/authorized_keys` so `sandbar` can still connect. Preserving the whole
-home copies more data than preserving individual directories.
-
-Before it backs up or deletes anything, a reset makes sure the base image is
-ready: it downloads a replacement when the local one is stale or missing. If
-that fails, for example because you are offline, `sandbar` stops with the VM and
-its data untouched, and a stale base is kept rather than deleted. Only then
-does it back up and delete the VM.
-
-Preserved data passes through a private (`0700`) directory on your
-workstation. After a successful reset, `sandbar` removes that copy. If the
-reset fails before attempting to delete the VM, it also removes the copy:
-the original VM still has the data. If deletion has been attempted, `sandbar`
-keeps the archives and prints their path for recovery. See
-[If a reset fails after the VM was deleted](#if-a-reset-fails-after-the-vm-was-deleted).
-
-**Do not preserve data from a VM you suspect is compromised.** The copy can
-include credentials and anything an agent wrote in the selected directories.
-See [Security Model](../background/security-model.md).
-
-Files outside the directories you preserve are deleted. Nothing outside the
-guest home, such as `/srv` or `/opt`, can be preserved by these options.
+`sandbar` refuses to reset a VM it does not manage. For what each preserve option keeps and what happens during a reset, see [Reset or update a VM](../using-sandbar/reset.md).
 
 ### If the connection drops during a reset
 
-A reset runs over SSH for several minutes, so a dropped connection is the
-most likely way for one to fail. A common cause is locking your workstation:
-SSH agents such as 1Password's lock with the screen, and any new SSH
-connection then fails to authenticate.
-
-`sandbar` waits instead of failing. When SSH itself fails (exit status 255,
-never a failure inside the VM), the reset prints a message and checks the
-connection every 30 seconds for up to two hours. When the connection works
-again, the reset continues automatically:
-
-- If the VM was already deleted and a backup staged, it resumes from the
-  backup, as `--from-backup` does.
-- Otherwise it runs the same reset again.
-
-Press Ctrl-C to stop waiting. The usual error and recovery command follow.
-
-While a create or reset runs, `sandbar` also asks your workstation not to
-sleep when idle. This keeps the connection open while you are away. The
-screen still locks, and closing the lid still sleeps. macOS and Linux desktop
-sessions support this. Elsewhere, the request quietly does nothing.
+See [The connection drops](../using-sandbar/reset.md#the-connection-drops).
 
 ### If a reset fails after the VM was deleted
 
@@ -495,30 +406,6 @@ directory is kept and you can retry.
 
 The TUI reports the same error and path. Finish the reset from a terminal with
 the command above.
-
-### Watching a copy run
-
-Large directories can take several minutes to back up and restore. `sandbar`
-reports progress in the CLI output, the TUI progress log, and the VM tile:
-
-```
-==> Backing up home…
-==> Backing up home: 910 MB, 76 MB/s
-==> Backed up home: 1.6 GB in 24s, 68 MB/s
-…
-==> Restoring home: 59% of 1.6 GB, 82 MB/s
-==> Restored home: 1.6 GB in 21s, 78 MB/s
-```
-
-Backup progress shows bytes copied and transfer rate. Restore progress also
-shows a percentage, because the completed archive's size is known. Copies
-that finish before the first reporting interval have no progress updates.
-
-Archives are compressed inside the source VM using `zstd` when available,
-or the slower `gzip` otherwise. `sandbar` reports when it falls back to gzip.
-An older source VM may lack zstd; refreshing the base image affects future
-clones, not the VM being backed up. `sandbar create --rebuild` rebuilds the base
-before creating a VM.
 
 ### Flags
 
@@ -683,16 +570,7 @@ sandbar updates web
 sandbar updates web --profile work --json
 ```
 
-Each field is `current`, `update_available`, or `unknown` in JSON. The text
-view says “update available” or “version unknown” and offers an explicit
-`sandbar reset NAME --profile PROFILE --preserve-home` command. Reset rebuilds
-the VM; it never runs merely because an update was detected. If the VM was
-cloned from a golden template, reset uses that same template, so refresh the
-template before resetting to receive a newer base. `current` means the
-recorded source or setup recipe matches this build. It does not mean user
-files are unchanged or that upstream packages and agents have their latest
-releases. Setup can be current even when a preserved-home reset kept your
-edits and saved new defaults separately for review.
+Each field is `current`, `update_available`, or `unknown` in JSON. For what the states mean and how to apply an update, see [Act on an update notice](../using-sandbar/reset.md#act-on-an-update-notice).
 
 | Flag | Meaning |
 | --- | --- |
@@ -761,7 +639,7 @@ not exist or is not running.
 `--cc` attaches in tmux control mode, so a terminal that speaks the protocol
 renders the guest's tmux windows as native tabs. It refuses when `$TMUX` is
 set, because a host tmux pane strips the handshake control mode needs — see
-[Native terminal tabs with `tmux -CC`](../using-sandbar/shells.md#native-terminal-tabs-with-tmux-cc)
+[Show tmux windows as terminal tabs](../using-sandbar/shells.md#show-tmux-windows-as-terminal-tabs)
 for both ways to get native tabs and why you can only have one of them at a
 time.
 
@@ -808,19 +686,7 @@ before or after `NAME`. The command requires a running VM. If the host
 clipboard contains only text or is empty, it reports "no image on clipboard"
 and exits with a non-zero status.
 
-### How it works
-
-When you run `sandbar paste-image`, sandbar reads the clipboard **image only** on
-the machine running `sandbar` (your workstation), verifying an image type is
-advertised before fetching any bytes. The image is then written into the guest
-at a single-slot path in one step. Read-only `xclip` and `wl-paste` shims serve
-agents that invoke clipboard commands; a private headless X display serves
-agents such as Codex that use the X11 clipboard API directly.
-
-**Security:** The feature is structured to prevent clipboard **text** from
-leaking into the guest. It never reads clipboard text; it gates the clipboard
-read on an advertised `image/*` type, and the guest shims have no text-serving
-path at all.
+It sends images only, never clipboard text. See [Paste an image into a coding agent](../using-sandbar/files.md#paste-an-image-into-a-coding-agent).
 
 ### Cross-profile resolution for `sandbar paste-image`
 
@@ -832,7 +698,7 @@ you mean using the same logic described above under `sandbar shell`'s
 
 List `NAME`'s git checkouts and their branch/push/PR state, or act on one.
 This is the same detection and the same `gh` actions the TUI's `l` (Land)
-key uses — see [Landing](../using-sandbar/shells.md#landing).
+key uses — see [Push your work and open a pull request](../using-sandbar/landing.md).
 
 ```
 Usage: sandbar land NAME [PATH] [--pr | --web | --review [--clean]] [--profile <name>]
@@ -886,34 +752,9 @@ listing, and are mutually exclusive. `--clean` modifies `--review`: it
 discards any review already saved in that checkout before starting, and is
 refused (rather than ignored) alongside any other action.
 
-- **`--pr`** and **`--web`** both refuse a checkout that isn't pushed or has
-  no recognized remote — there's nothing to open a PR or browser page
-  against yet.
-- **`--pr`** opens a one-shot **draft PR** via the workstation's own `gh`.
-  Without `gh` installed, it instead prints the branch's compare URL: on a
-  real terminal it offers to open that URL in a browser (`y`/`N` prompt); in
-  a script or pipe (no terminal) it does not prompt — it exits non-zero with
-  the compare URL as the only text on stderr, so automation can capture and
-  act on it.
-- **`--web`** is **gh-free by construction**: it never calls `gh` at all. It
-  opens a constructed GitHub compare URL in a browser, which GitHub's own
-  routing redirects to an existing open PR for that branch when one exists.
-- **`--review`** has no pushed-branch or remote precondition at all —
-  reviewing uncommitted or unpushed work is the point. See
-  [Reviewing changes in a browser](../using-sandbar/review.md) for the full workflow.
+`--pr` and `--web` refuse a checkout that isn't pushed or has no recognized remote. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
 
-`sandbar land` does not commit or push. With `--pr`, it reads the guest's
-metadata and calls `gh` on the workstation. With `--review`, the server runs
-inside the VM and sends the diff to your browser over a loopback connection.
-It does not copy a checkout onto your workstation. See
-[Reachability](../using-sandbar/review.md#reachability).
-
-Submitting a review saves `review.xml` in the guest checkout, or at the
-`output-file` path configured for self-review. The agent can read that file
-directly. `self-review-install-skills` adds the default review files and
-installed skills to the guest user's active global Git excludes file. See
-[Keeping review files out of commits](../using-sandbar/review.md#keeping-review-files-out-of-commits)
-if the repository already tracks those files.
+For finishing, resuming and applying a review, see [Review changes in a browser](../using-sandbar/review.md).
 
 ## `sandbar publish NAME PATH [ISSUE]`
 
