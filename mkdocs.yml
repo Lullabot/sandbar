@@ -108,6 +108,7 @@ nav:
     - CLI reference: reference/cli.md
     - Available tools: reference/vm-tools.md
     - Connection profile fields: reference/profiles.md
+    - Proxmox VE details: reference/proxmox.md
     - Files and state: reference/files-and-state.md
   - Background:
     - Why sandbar: background/why.md
