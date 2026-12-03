@@ -65,7 +65,7 @@ Below the fields is a checkbox for each coding agent, such as *Install Claude Co
 Above *Name* are two rows you reach by moving up from *Name*:
 
 - *Profile*: where the VM runs. It's your own machine unless you've added another. See [Run VMs on another machine](../advanced/connection-profiles.md).
-- *Source*: what sandbar builds the VM from. Choose `base`, sandbar's published base image, or a template you saved. See [Golden templates](../advanced/templates.md).
+- *Source*: what sandbar builds the VM from. Choose `base`, sandbar's published base image, or a template you saved. See [Save a VM as a template](../advanced/templates.md).
 
 Press `ctrl+s` to create the VM. A tile for it appears with a progress bar. The VM is ready when its tile shows *● Running*.
 
@@ -154,4 +154,4 @@ If sandbar knows the VM has commits or changes that exist only in the VM, the co
 - [The board](../reference/board.md): every key on the board.
 - [Command line](../reference/cli.md): every `sandbar` command and flag.
 - [Run VMs on another machine](../advanced/connection-profiles.md): create VMs on another machine.
-- [Golden templates](../advanced/templates.md): create VMs from a saved setup.
+- [Save a VM as a template](../advanced/templates.md): create VMs from a saved setup.

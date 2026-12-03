@@ -100,7 +100,7 @@ nav:
   - Advanced setups:
     - Run VMs on another machine: advanced/connection-profiles.md
     - Set up a Proxmox VE host: advanced/proxmox.md
-    - Golden templates: advanced/templates.md
+    - Save a VM as a template: advanced/templates.md
     - Publishing to drupal.org: advanced/drupalorg-publishing.md
   - Reference:
     - Troubleshooting: reference/troubleshooting.md
