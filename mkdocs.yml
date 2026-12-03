@@ -41,6 +41,8 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
+  - pymdownx.tasklist:
+      custom_checkbox: true
   - pymdownx.details
   - pymdownx.snippets:
       # Snippet paths are relative to the repo root (where mkdocs runs), and a
@@ -91,6 +93,7 @@ nav:
     - Create and manage VMs: using-sandbar/manage-vms.md
     - Open a shell: using-sandbar/shells.md
     - Get your code and data in and out: using-sandbar/code-and-data.md
+    - Prepare a Drupal project for sandbar: using-sandbar/prepare-a-drupal-project.md
     - Copy files and paste images: using-sandbar/files.md
     - Open a web server in your browser: using-sandbar/web-servers.md
     - Give a VM tokens and secrets: using-sandbar/secrets.md
