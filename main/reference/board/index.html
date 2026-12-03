@@ -270,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -662,6 +662,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -669,7 +697,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -697,7 +781,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -725,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -753,7 +837,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -1222,23 +1362,6 @@
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Resetting a VM">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#choosing-what-survives" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Choosing what survives
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1837,23 +1960,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Resetting a VM">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#choosing-what-survives" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Choosing what survives
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
     </ul>
@@ -1900,8 +2006,7 @@ From the <code>?</code> help screen, press <code>o</code> to reopen it. Its inst
 and feature or bug request links can be clicked in terminals that support OSC 8
 hyperlinks, or opened with <code>n</code> and <code>r</code> respectively using your default browser.
 The screen also explains the persistent tmux shell; see
-<a href="../../using-sandbar/shells/">Files and Shells</a> for the full tmux and file-transfer
-guide. When sandbar detects Warp (<code>TERM_PROGRAM=WarpTerminal</code>), onboarding warns
+<a href="../../using-sandbar/shells/">Open a shell</a> for the full tmux guide. When sandbar detects Warp (<code>TERM_PROGRAM=WarpTerminal</code>), onboarding warns
 that Sandbar and Claude Code can have terminal compatibility issues there.</p>
 <p>Sandbar checks GitHub for a newer stable release in the background, at most once
 per 24 hours. A newer release adds a clickable <code>(Update available!)</code> link
@@ -2038,7 +2143,7 @@ require the VM to be running.</p>
 <tr>
 <td><code>R</code></td>
 <td>Reset</td>
-<td>Delete this VM and clone it fresh from its base image, keeping its name and sizing. Everything inside the guest is lost; the create form opens pre-filled so you can change the settings first. Only offered for VMs sandbar created.</td>
+<td>Delete this VM and clone it fresh from its base image, keeping its name and sizing. Everything inside the guest is lost unless you preserve it; the <em>Reset VM</em> form opens pre-filled so you can change the settings first. Only offered for VMs sandbar created. See <a href="../../using-sandbar/reset/">Reset or update a VM</a>.</td>
 </tr>
 <tr>
 <td><code>t</code></td>
@@ -2048,7 +2153,7 @@ require the VM to be running.</p>
 <tr>
 <td><code>S</code></td>
 <td>Shell</td>
-<td>Attach a shell to the guest's persistent tmux session. Work keeps running after you detach (<code>C-a d</code>) or close the terminal. Inside a host tmux session this opens a new window and leaves the board live; otherwise it suspends the board until you detach. See <a href="../../using-sandbar/shells/">Files and Shells</a>.</td>
+<td>Attach a shell to the guest's persistent tmux session. Work keeps running after you detach (<code>C-a d</code>) or close the terminal. Inside a host tmux session this opens a new window and leaves the board live; otherwise it suspends the board until you detach. See <a href="../../using-sandbar/shells/">Open a shell</a>.</td>
 </tr>
 <tr>
 <td><code>v</code></td>
@@ -2063,12 +2168,12 @@ require the VM to be running.</p>
 <tr>
 <td><code>u</code></td>
 <td>Upload</td>
-<td>Copy a file or directory from this machine into the guest. You pick the source, then the destination directory. See <a href="../../using-sandbar/shells/">Files and Shells</a>.</td>
+<td>Copy a file or directory from this machine into the guest. You pick the source, then the destination directory. See <a href="../../using-sandbar/files/">Copy files and paste images</a>.</td>
 </tr>
 <tr>
 <td><code>g</code></td>
 <td>Download</td>
-<td>Copy a file or directory out of the guest onto this machine. See <a href="../../using-sandbar/shells/">Files and Shells</a>.</td>
+<td>Copy a file or directory out of the guest onto this machine. See <a href="../../using-sandbar/files/">Copy files and paste images</a>.</td>
 </tr>
 <tr>
 <td><code>e</code></td>
@@ -2078,7 +2183,7 @@ require the VM to be running.</p>
 <tr>
 <td><code>l</code></td>
 <td>Land</td>
-<td>Open the Landing pane: list this VM's git checkouts and their branch/push/PR state, and open a one-shot draft PR, the branch's page in a browser, or — for a checkout on a drupal.org remote (<code>git.drupalcode.org</code> or <code>git.drupal.org</code>) — publish its local commits to drupal.org. See <a href="../../using-sandbar/shells/#landing">Landing</a> and <a href="../../advanced/drupalorg-publishing/">Publishing to drupal.org</a>.</td>
+<td>Open the Landing pane: list this VM's git checkouts and their branch/push/PR state, and open a one-shot draft PR, the branch's page in a browser, or — for a checkout on a drupal.org remote (<code>git.drupalcode.org</code> or <code>git.drupal.org</code>) — publish its local commits to drupal.org. See <a href="../../using-sandbar/landing/">Push your work and open a pull request</a> and <a href="../../advanced/drupalorg-publishing/">Publishing to drupal.org</a>.</td>
 </tr>
 <tr>
 <td><code>L</code></td>
@@ -2087,14 +2192,7 @@ require the VM to be running.</p>
 </tr>
 </tbody>
 </table>
-<p>The create form includes a clone-source row. Choose the shared base or a
-template in the selected profile; template rows show their size, age, and
-staleness. A template-sourced reset keeps using that same template.</p>
-<p>For an initial checkout, enter its HTTPS <code>Repository URL</code>. The <code>Git service</code>
-row detects GitHub and GitLab.com automatically. Focus it and press <code>space</code>
-or <code>←</code>/<code>→</code> to choose GitLab for a self-hosted instance; <code>enter</code> advances to
-the masked <code>Clone token</code> field. The token help follows the selected service.
-See <a href="../../using-sandbar/secrets/#github-and-gitlab-tokens">Secrets</a> for token permissions.</p>
+<p>To create a VM and fill in the <em>New VM</em> form, see <a href="../../using-sandbar/manage-vms/">Create and manage VMs</a>.</p>
 <p><code>d</code> is always delete, on every screen — the most destructive key never
 changes meaning under your fingers. Download deliberately does <strong>not</strong> use
 <code>d</code>; it's bound to <code>g</code> instead.</p>
@@ -2146,87 +2244,8 @@ selector when more than one profile is enabled, so you pick which profile a
 new VM is created on without leaving the TUI. See
 <a href="../../advanced/connection-profiles/">Connection Profiles</a> for the full model.</p>
 <h2 id="resetting-a-vm">Resetting a VM</h2>
-<p>The create and reset forms both have independent <strong>Install Claude Code</strong>,
-<strong>Install OpenAI Codex</strong>, <strong>Install OpenCode</strong>, and <strong>Install Pi</strong> checkboxes.
-New VMs start with your last submitted choices (initially all off). The reset
-form starts with the choices recorded for that VM; change them to add or
-remove agents in the rebuilt VM. A reset does not change the choices new VMs
-start with.</p>
-<p>Press <code>R</code> on a managed VM's tile to open the <em>Reset VM</em> form, filled with
-its recorded settings. Change resources or settings as needed, then press
-<code>ctrl+s</code> to delete and rebuild the VM. The next reset uses the new settings.</p>
-<p><code>Name</code> and <code>Repository URL</code> are locked: a reset keeps the VM's identity and
-project. Press <code>n</code> to create another VM for a different repository. The
-<code>Git service</code> selection is retained, and the <code>Clone token</code> field stays
-editable because cloning a private repository again requires a token. GitHub
-and GitLab.com are detected from their hostnames; a self-hosted GitLab choice
-is recorded when the VM is created.</p>
-<p>The CLI equivalent is <a href="../cli/#sandbar-reset-name"><code>sandbar reset NAME</code></a>.</p>
-<p>Each settled VM tile can show <strong>base update available</strong>, <strong>setup update
-available</strong>, or <strong>version unknown</strong>. Base and setup are checked separately, so
-both notices can appear together. Missing history on an older VM remains
-unknown. These are notices only: sandbar keeps the VM running as it is and never
-reruns provisioning automatically. Press <code>R</code> for an explicit reset, and choose
-what to preserve. <a href="../cli/#sandbar-updates-name"><code>sandbar updates NAME</code></a>
-reports the same states from the CLI. A VM cloned from a golden template keeps
-using that template on reset; refresh the template first if its base is old.
-“Current” compares recorded revisions with this build, not user edits or
-upstream package versions.</p>
-<h3 id="choosing-what-survives">Choosing what survives</h3>
-<p>Preserve options follow the settings. <strong>All default off.</strong> Press space or
-enter to toggle the focused option; its help text describes what it copies.</p>
-<ul>
-<li><strong>Preserve the entire home directory</strong> keeps your files while updating the
-  VM. The home is restored before the playbook runs. Provisioned home files
-  are replaced only when they still match sandbar's recorded baseline. Edited,
-  untracked, deleted, or symlinked destination files are kept; new defaults are
-  <a href="../files-and-state/#guest-paths">saved separately</a>. It includes the
-  options below, which appear
-  checked and locked while this option is on. It copies the most data and
-  excludes <code>~/.ssh/authorized_keys</code>, so the rebuilt VM keeps its new access
-  key. Directories named <code>.cache</code> are also left behind and rebuilt in the new
-  VM. A symlink in a parent directory stops the reset and retains the recovery
-  archives.</li>
-<li><strong>Preserve agent settings and files</strong> keeps settings, credentials, sessions,
-  and history for Claude Code, Codex, OpenCode, and Pi together, including
-  state from manual installs. Selected agents are installed fresh; restored
-  configuration files are retained. See the
-  <a href="../files-and-state/#preserved-agent-state">preserved paths</a>.</li>
-<li><strong>Preserve ~/&lt;host&gt;/&lt;org&gt;</strong> keeps the organisation directory for
-  the VM's cloned project, including the checkout, uncommitted work, and the
-  <code>.env</code> beside it. If the checkout is present, the reset skips cloning it
-  again, so a private repository needs no clone token. This option appears
-  only when the VM has a configured project.</li>
-<li><strong>Preserve a checkout</strong>, such as <code>Preserve ~/src/app</code>, keeps one checkout
-  found by the background sweep. This includes linked worktrees. The help
-  text shows the branch and when it was last seen. Checkouts within the
-  project's organisation directory are covered by that directory's option
-  and have no separate row. A VM with no cached sweep has no checkout rows;
-  use the whole-home option if you need to keep its files.</li>
-</ul>
-<p>After restoring them, the reset refreshes the
-<a href="../../using-sandbar/review/#the-assistant-skills">self-review skills</a> in any restored checkout
-that already has sandbar-installed copies, so they match the rebuilt VM's
-review server. Checkouts without them, and copies your repository tracks in
-Git, are left alone. If the refresh fails, the reset still succeeds and prints
-the <code>self-review-install-skills</code> command to run by hand.</p>
-<p>Preserved data passes through a private directory on your workstation.
-<code>sandbar</code> removes the copy after a successful reset. If a reset fails after
-attempting to delete the VM, it keeps the archives and prints their path
-for recovery, along with the <code>sandbar reset NAME --from-backup DIR</code> command that
-finishes the reset from a terminal. See
-<a href="../cli/#if-a-reset-fails-after-the-vm-was-deleted"><code>sandbar reset</code></a>.
-A reset that only lost its SSH connection, for example because your SSH agent
-locked with the screen, waits for the connection and finishes on its own. See
-<a href="../cli/#if-the-connection-drops-during-a-reset">If the connection drops during a reset</a>.</p>
-<p><strong>Do not preserve data if you suspect the VM is compromised.</strong> It can
-include credentials and files written by an agent. See
-<a href="../../background/security-model/">Security Model</a>.</p>
-<p>Only directories inside the guest home can be preserved. Paths outside it,
-such as <code>/srv</code> or <code>/opt</code>, are rejected before the VM is deleted.
-Directories named <code>.cache</code> are excluded from every preserved tree. This covers
-the standard cache directory name used by the default <code>XDG_CACHE_HOME</code>; a
-custom cache path with another name is preserved.</p>
+<p><a id="choosing-what-survives"></a></p>
+<p><code>R</code> opens the <em>Reset VM</em> form. A settled VM's tile can also show an update notice, such as <em>base update available · R reset</em>. See <a href="../../using-sandbar/reset/">Reset or update a VM</a>.</p>
 
 
 

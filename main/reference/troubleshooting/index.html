@@ -270,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -662,6 +662,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -669,7 +697,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -697,7 +781,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -725,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -753,7 +837,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -1963,7 +2103,7 @@ to a coin flip.</p>
 templatizing, and the old template is recognized as stale automatically — the
 next <code>sandbar create</code> rebuilds it. Existing VMs keep the old identity. Reset them from the updated base with
 <code>sandbar reset NAME</code> or <code>R</code> on the tile. A reset deletes guest files unless you
-<a href="../board/#choosing-what-survives">choose what to preserve</a>.
+<a href="../../using-sandbar/reset/#choose-what-to-keep">choose what to preserve</a>.
 Alternatively, fix each VM in place:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sudo<span class="w"> </span>truncate<span class="w"> </span>-s<span class="w"> </span><span class="m">0</span><span class="w"> </span>/etc/machine-id<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>reboot
 </code></pre></div>

@@ -272,7 +272,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -808,6 +808,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -815,7 +843,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -843,7 +927,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -871,7 +955,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -899,7 +983,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -1789,7 +1929,7 @@
 <h2 id="upgrade">Upgrade</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>brew<span class="w"> </span>upgrade<span class="w"> </span>lullabot/sandbar/sandbar
 </code></pre></div>
-<p>The board's header shows <em>Update available!</em> next to the version when a newer release is out. Upgrading doesn't change your VMs, profiles or secrets. A VM built with an older release may show an update notice on its tile; you apply it by resetting that VM (<code>R</code> on its tile, see <a href="../../reference/board/#resetting-a-vm">Resetting a VM</a>).</p>
+<p>The board's header shows <em>Update available!</em> next to the version when a newer release is out. Upgrading doesn't change your VMs, profiles or secrets. A VM built with an older release may show an update notice on its tile; you apply it by resetting that VM (<code>R</code> on its tile, see <a href="../../using-sandbar/reset/">Reset or update a VM</a>).</p>
 <h3 id="if-you-used-the-sand-command">If you used the <code>sand</code> command</h3>
 <p>Sandbar was named <code>sand</code>. Releases still include a <code>sand</code> link that runs <code>sandbar</code> and prints a warning. It will be removed in a future release, so change your scripts to call <code>sandbar</code>. Your VMs, profiles, secrets and other state carry over.</p>
 <p>If you installed the old <code>sand</code> Homebrew formula, switch it to <code>sandbar</code>. Homebrew 6 won't apply the rename until you trust the new formula, so <code>brew upgrade</code> alone stays on <code>sand</code>. Run this once:</p>

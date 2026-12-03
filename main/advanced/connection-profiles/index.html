@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://lullabot.github.io/sandbar/main/advanced/connection-profiles/">
       
       
-        <link rel="prev" href="../../using-sandbar/review/">
+        <link rel="prev" href="../../using-sandbar/reset/">
       
       
         <link rel="next" href="../proxmox/">
@@ -270,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -662,6 +662,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -669,7 +697,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -697,7 +781,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -725,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -753,7 +837,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -2009,7 +2149,7 @@ Three things are worth knowing:</p>
 <ul>
 <li><strong>Interactive shells</strong> (<code>sandbar shell NAME</code> and <code>S</code> on a tile) wrap the guest
   tmux attach with <code>ssh -t</code> automatically; detaching still leaves the session
-  running, exactly as with a local VM (see <a href="../../using-sandbar/shells/">Files and Shells</a>).</li>
+  running, exactly as with a local VM (see <a href="../../using-sandbar/shells/">Open a shell</a>).</li>
 <li><strong>File transfer</strong> works in both directions, but the route differs. On a
   <code>remote-ssh</code> profile the remote <code>limactl copy</code> can't see your local
   filesystem, so <code>sandbar</code> stages the file through the remote host and preserves
@@ -2019,8 +2159,8 @@ Three things are worth knowing:</p>
   <code>remote-ssh</code> profile, Lima forwards the guest's ports to the <em>remote host's</em>
   loopback, not yours, so they aren't reachable from your machine without a
   tunnel. On a <code>proxmox</code> profile the guest has its own address on your
-  network, so you connect to it directly. See <a href="../../using-sandbar/web-servers/">Web Servers and
-  Ports</a>.</li>
+  network, so you connect to it directly. See <a href="../../using-sandbar/web-servers/">Open a web server in your
+  browser</a>.</li>
 </ul>
 <p><strong>Isolation.</strong> VMs created on a profile are tagged with that profile's
 connection in the <a href="../../reference/files-and-state/">managed-VM index</a>, so

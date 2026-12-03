@@ -270,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -662,6 +662,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -669,7 +697,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -697,7 +781,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -725,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -753,7 +837,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -1776,7 +1916,7 @@ inside that individual VM, including on reset.</p>
 <li><a href="https://github.com/cloudflare/cloudflared">cloudflared</a></li>
 <li><a href="https://github.com/FiloSottile/mkcert">mkcert</a></li>
 </ul>
-<p>Running a web server with these? <a href="../../using-sandbar/web-servers/">Web Servers and Ports</a>
+<p>Running a web server with these? <a href="../../using-sandbar/web-servers/">Open a web server in your browser</a>
 covers how to reach it from your browser — locally and on a remote profile.</p>
 <h2 id="language-runtimes">Language runtimes</h2>
 <ul>
@@ -1788,20 +1928,7 @@ covers how to reach it from your browser — locally and on a remote profile.</p
 <h2 id="coding-agents">Coding agents</h2>
 <p>Claude Code, OpenAI Codex, OpenCode and Pi, as selected for each VM. See <a href="../../getting-started/coding-agents/">Sign in to your coding agent</a> for choosing agents, signing in and permission modes.</p>
 <h3 id="claude-code-terminal-notifications">Claude Code terminal notifications</h3>
-<p>When creating or resetting a VM with Claude Code selected, sandbar detects the
-workstation terminal and sets Claude's native notification channel for iTerm2,
-Kitty, or Ghostty. Detection also checks terminal identifiers retained inside
-host tmux and its saved <code>TERM_PROGRAM</code>. If sandbar cannot identify a supported
-terminal, it leaves your existing notification preference unchanged.</p>
-<p>The guest tmux configuration enables notification passthrough. If you also run
-sandbar inside <strong>host tmux</strong>, enable <code>set -g allow-passthrough on</code> in the host's
-<code>~/.tmux.conf</code> and reload it with <code>tmux source-file ~/.tmux.conf</code>.
-iTerm2 additionally needs <strong>Notification Center Alerts</strong> and <strong>Send escape
-sequence-generated alerts</strong> enabled under its profile's Terminal settings.
-See <a href="https://code.claude.com/docs/en/terminal-config#get-a-terminal-bell-or-notification">Claude's terminal notification guide</a>.</p>
-<p>The channel reflects the terminal used during provisioning. If you later
-connect from a different terminal, change <code>preferredNotifChannel</code> in the guest's
-<code>~/.claude/settings.json</code> to match it.</p>
+<p>See <a href="../../using-sandbar/shells/#get-claude-code-notifications">Get Claude Code notifications</a>.</p>
 <h3 id="lullabot-agent-environment-marker">Lullabot agent-environment marker</h3>
 <p>Every VM carries an empty <code>/etc/lullabot/agent-environment</code> file. Lullabot's
 Claude Code policy hooks treat a machine with this file as an approved agent
@@ -1823,7 +1950,7 @@ See the <a href="../cli/#sandbar-create">CLI reference</a>.</p>
 Run <code>sandbar land NAME PATH --review</code> to review a checkout's diff in your browser
 and save comments where the agent can read them. The server runs inside the
 VM and starts only when you open a review. See
-<a href="../../using-sandbar/review/">Reviewing changes in a browser</a>.</p>
+<a href="../../using-sandbar/review/">Review changes in a browser</a>.</p>
 <p>An initial repository cloned during provisioning receives the matching agent
 skills automatically. For repositories cloned later, run
 <code>self-review-install-skills /path/to/repository</code> inside the VM.</p>

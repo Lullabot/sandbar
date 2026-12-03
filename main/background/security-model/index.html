@@ -270,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -662,6 +662,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -669,7 +697,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -697,7 +781,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -725,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -753,7 +837,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -1800,7 +1940,7 @@ delete and rebuild the VM rather than trust it after the fact.</p>
   anything that can route to the bridge network. Run Proxmox VMs on a
   network you trust — the same one you must already trust for <code>sandbar</code> to
   reach the guests at all. See
-  <a href="../../using-sandbar/web-servers/">Web Servers and Ports</a> for both cases.</li>
+  <a href="../../using-sandbar/web-servers/">Open a web server in your browser</a> for both cases.</li>
 <li><strong>Samba is forced off</strong> for Lima-provisioned VMs: there is no host-home
   mount to share, so there is nothing for it to serve.</li>
 <li><strong><code>sandbar</code> does not provision a Claude Code credential.</strong> You log in inside
@@ -1955,71 +2095,13 @@ agent cannot directly reach, and stops there:</p>
 </ul>
 <h2 id="a-least-privilege-token-reasonable-agent-access">A least-privilege token: reasonable agent access</h2>
 <p><code>sandbar</code> can hand an agent a GitHub or GitLab token at create time so it can
-clone, pull, and push from inside the VM (see
-<a href="../../using-sandbar/secrets/#github-and-gitlab-tokens">GitHub and GitLab tokens</a>).
-GitHub Landing actions can also open pull requests. An autonomous agent uses
-whatever its token grants, so the token is itself a security boundary —
-and scoping it well is a concrete, real-world exercise in giving an agent
-<em>reasonable</em> access: enough to do the work, not enough to do damage that no
-human reviewed.</p>
-<p>GitHub's fine-grained personal access tokens fit this well: they're scoped to
-specific repositories, grant only the permissions you choose, and can't be
-created without an expiry. Create one at <strong>Settings → Developer settings →
-Personal access tokens → Fine-grained tokens</strong> with:</p>
-<table>
-<thead>
-<tr>
-<th>Permission</th>
-<th>Access</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Contents</td>
-<td>Read and write</td>
-<td>Push and pull code</td>
-</tr>
-<tr>
-<td>Pull requests</td>
-<td>Read</td>
-<td>Read PRs without letting an agent self-merge to <code>main</code></td>
-</tr>
-<tr>
-<td>Issues</td>
-<td>Read</td>
-<td>Read issues without write access</td>
-</tr>
-<tr>
-<td>Actions</td>
-<td>Read and write</td>
-<td>Inspect and trigger CI</td>
-</tr>
-<tr>
-<td>Workflows</td>
-<td>Read and write</td>
-<td>Update workflow files</td>
-</tr>
-<tr>
-<td>Metadata</td>
-<td>Read-only</td>
-<td>Always required (included automatically)</td>
-</tr>
-</tbody>
-</table>
-<p>Pull requests and Issues are deliberately read-only so an autonomous agent
-can't merge its own PRs or close issues without a human in the loop — widen
-them only if your workflow needs an agent to manage them directly.</p>
-<div class="admonition warning">
-<p class="admonition-title">Branch protection is required to keep agents off <code>main</code></p>
-<p>A <code>Contents: Read and write</code> token can <code>git push</code> to <strong>any</strong> branch,
-including <code>main</code>. The read-only <code>Pull requests</code> permission stops an agent
-from <em>merging</em> its own PR, but it does nothing to stop a direct push that
-bypasses review entirely. The token cannot enforce this — the repository
-must. Add a <strong>branch protection rule</strong> (or ruleset) on <code>main</code> and every
-other protected branch that <strong>requires a pull request before merging</strong>.
-Without it, nothing prevents an agent from pushing straight to <code>main</code>.</p>
-</div>
+clone, pull, and push from inside the VM. An autonomous agent uses whatever
+its token grants, so the token is itself a security boundary — and scoping it
+well is a concrete, real-world exercise in giving an agent <em>reasonable</em>
+access: enough to do the work, not enough to do damage that no human
+reviewed. For the recommended permissions, and the branch protection that
+keeps agents off <code>main</code>, see
+<a href="../../using-sandbar/secrets/#create-a-github-token">Create a GitHub token</a>.</p>
 <h2 id="proxmox-a-pool-scoped-api-token">Proxmox: a pool-scoped API token</h2>
 <p>The <a href="../../advanced/proxmox/">Proxmox</a> backend applies the same
 least-privilege idea to a different boundary: the API token <code>sandbar</code> uses to

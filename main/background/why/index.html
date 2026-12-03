@@ -270,7 +270,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../using-sandbar/shells/" class="md-tabs__link">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
           
   
   
@@ -662,6 +662,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../using-sandbar/shells/" class="md-nav__link">
         
   
@@ -669,7 +697,63 @@
   <span class="md-ellipsis">
     
   
-    Shells and files
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
   
 
     
@@ -697,7 +781,7 @@
   <span class="md-ellipsis">
     
   
-    Web servers and ports
+    Open a web server in your browser
   
 
     
@@ -725,7 +809,7 @@
   <span class="md-ellipsis">
     
   
-    Secrets
+    Give a VM tokens and secrets
   
 
     
@@ -753,7 +837,63 @@
   <span class="md-ellipsis">
     
   
-    Reviewing changes in a browser
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
   
 
     
@@ -1775,38 +1915,7 @@ tools based on the ecosystem the project is working in. An agent could
 even write a hook in <code>.git/hooks</code> that instantly pivots out to the rest
 of your workstation on the next <code>git</code> command.</p>
 <h3 id="recommended-workflow">Recommended Workflow</h3>
-<p>With Sandbar, the recommended workflow is:</p>
-<ol>
-<li>Create an instance and check out your project in to it with the
-   minimum of permissions and API keys it needs.</li>
-<li>Do work with your agent.</li>
-<li>Have the agent push a branch. Open the PR yourself.</li>
-<li>Review the code there and iterate.</li>
-<li>If you need to test on your workstation, pull down the branch into a
-   checkout on your IDE, but only after you've reviewed the code.</li>
-</ol>
-<pre class="mermaid"><code>graph TD
-    subgraph vm [Inside the disposable VM]
-        A[Create an instance and clone the project&lt;br&gt;with minimal permissions and API keys]
-        B[Work with your agent]
-        C[Agent pushes a branch]
-    end
-    subgraph gh [On GitHub]
-        P[Open the pull request yourself]
-        D[Review the code in the PR]
-        F[Merge when ready]
-    end
-    subgraph ws [On your workstation]
-        E[Pull the reviewed branch&lt;br&gt;into your IDE to test]
-    end
-    A --&gt; B
-    B --&gt; C
-    C --&gt; P
-    P --&gt; D
-    D -- needs changes --&gt; B
-    D -- approved --&gt; F
-    D -. only if you need&lt;br&gt;to test locally .-&gt; E
-    E -.-&gt; F</code></pre>
+<p>Have the agent push a branch from the VM, open the pull request yourself, and review it before anything reaches your workstation. See <a href="../../using-sandbar/landing/#the-recommended-workflow">The recommended workflow</a>.</p>
 <h2 id="what-else-is-in-the-box">What else is in the box</h2>
 <p>The hard boundary keeps things secure and repeatable. But without
 helpful tooling, it's also a pain. Here's what we've added to Sandbar
@@ -1831,8 +1940,7 @@ to make it easier (and faster!) to use.</p>
   <a href="../../using-sandbar/secrets/">secret values</a> stream into the guest over
   stdin into tmpfs and are removed on exit, so they never appear in a
   process listing on either side.</li>
-<li><strong>Least-privilege access is documented, not assumed.</strong> The
-  <a href="../security-model/#a-least-privilege-token-reasonable-agent-access">Security Model</a>
+<li><strong>Least-privilege access is documented, not assumed.</strong> <a href="../../using-sandbar/secrets/#create-a-github-token">Give a VM tokens and secrets</a>
   walks through a fine-grained GitHub token that can push code and read
   pull requests and issues but cannot merge or close them, paired with
   branch protection, so an unattended agent can push branches for
