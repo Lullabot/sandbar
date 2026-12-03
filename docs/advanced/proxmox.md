@@ -230,7 +230,7 @@ The result should list only `/pool/sandbar`, your disk and image storages, the b
 ## Add the profile to sandbar
 
 !!! danger "The token file must be `chmod 600`"
-    Like `identity_path` for a remote profile, `token_file` is a **path**, never the credential itself, so `profiles.yaml` stays secret-free and safe to check into dotfiles. sandbar **refuses to read** a token file that is readable by group or other; a leaked API token is not a recoverable mistake. Create it with `umask 077` (as in [step 3](#3-create-a-user-and-an-api-token)) or run `chmod 600` on it.
+    Like `identity_path` for a remote profile, `token_file` is a path, never the credential itself, so [`profiles.yaml`](../reference/profiles.md) stays secret-free and safe to check into dotfiles. sandbar refuses to read a token file that's readable by group or other, because a leaked API token isn't a recoverable mistake. Create it with `umask 077` (as in [step 3](#3-create-a-user-and-an-api-token)) or run `chmod 600` on it.
 
 ### On the board
 
@@ -241,7 +241,7 @@ The result should list only `/pool/sandbar`, your disk and image storages, the b
 
 ### In `profiles.yaml`
 
-Alternatively, add a `proxmox` profile by editing [`profiles.yaml`](connection-profiles.md#profilesyaml). The YAML form is the reference and the path for automation. A hand-edited `profiles.yaml` is *not* checked for `storage`, `bridge` or `identity_path`, and a profile missing one fails only later, when it tries to create a VM.
+Alternatively, add a `proxmox` profile by editing `profiles.yaml`. The YAML form is the reference and the path for automation. sandbar doesn't check a hand-edited `profiles.yaml` for `storage`, `bridge` or `identity_path`, so a profile missing one fails only later, when it tries to create a VM.
 
 ```yaml
 profiles:
@@ -265,23 +265,7 @@ profiles:
     # ca_file: /etc/pve/pve-root-ca.pem   # or pin the CA instead
 ```
 
-The profile fields:
-
-| Field | Meaning |
-| --- | --- |
-| `host` | Hostname or IP the API answers on. A bare host uses port `8006`; append `:port` only if you've changed it. |
-| `node` | The PVE **node name** (the identifier in `/nodes/<node>/…` paths) — often the same string as the host, but not always. |
-| `pool` | The dedicated pool. Every VM `sandbar` creates lands here, and the token is scoped to it. |
-| `storage` | **Required.** The images-capable storage backing VM disks and the cloud-init drive. May be block (zfspool, lvm-thin) or file-based. |
-| `image_storage` | Optional. The **file-based** storage (dir/NFS/CIFS) the cloud image is downloaded to with content `import` — block storages reject it. Defaults to `local`. The disk is then imported onto `storage` from here. |
-| `base_image` | Optional. URL of the cloud image the base template is built from. Defaults to the **project golden image** (Debian genericcloud with `qemu-guest-agent` preinstalled, checksum-verified). Override only to use your own image — which must also ship the agent (see below). The download filename is derived from the URL. |
-| `bridge` | **Required.** The Linux bridge `net0` attaches to. Omitting it does not mean "no network": QEMU falls back to user-mode NAT, so the guest boots and is simply unreachable over SSH. |
-| `token_file` | Path to a file holding `user@realm!tokenid=value`. |
-| `identity_path` | **Required.** Path to an SSH **private** key. `sandbar` installs the matching `<identity_path>.pub` into the guest via cloud-init and then connects over SSH with the private key — so the `.pub` must exist beside it. Use a key you use only for `sandbar`: `ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519`. |
-| `user` | Optional. The guest login user `sandbar`'s cloud-init creates (and SSHes in as). Defaults to your host username. |
-| `insecure` | Optional. Skip TLS verification (PVE ships a self-signed cert by default). |
-| `ca_file` | Optional. Pin a CA certificate instead of disabling verification. |
-
+For what each field means, and its default, see [Connection profile fields](../reference/profiles.md#proxmox).
 
 ## Create your first VM
 

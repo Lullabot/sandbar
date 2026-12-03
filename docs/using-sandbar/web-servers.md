@@ -108,7 +108,7 @@ cloudflared also works on a VM on your machine, when you want to show your work 
 
 ### Use an SSH tunnel instead
 
-For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your [connection profile](../advanced/connection-profiles.md#profilesyaml):
+For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your [connection profile](../reference/profiles.md):
 
 ```console
 $ ssh -N -L 8443:127.0.0.1:8443 -p <port> -i <identity_path> <user>@<host>

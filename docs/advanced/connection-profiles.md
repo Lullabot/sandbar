@@ -46,7 +46,7 @@ A connection profile has:
 
 - **A name:** a short label you pick, such as `work`, `home-server` or `local`, and can rename. Names don't have to be unique: they're only for display. We recommend names that make each profile easy to tell apart.
 - **A type:** `local`, `remote-ssh` or `proxmox`.
-- **Connection details:** for `remote-ssh`, the host, SSH user, port, an optional path to a private key file, and an optional remote `LIMA_HOME`. For `proxmox`, see [Set up a Proxmox VE host](proxmox.md).
+- **Connection details:** for `remote-ssh`, the host, SSH user, port, an optional path to a private key file, and an optional remote `LIMA_HOME`. For `proxmox`, see [Set up a Proxmox VE host](proxmox.md). [Connection profile fields](../reference/profiles.md) lists them all.
 - **An enabled flag.**
 
 There is always exactly one Local profile. sandbar creates it the first time it runs, and you can rename it but not delete it. Every other profile is `remote-ssh` or `proxmox`, and you can create, edit, enable, disable or delete as many of those as you like.
@@ -61,44 +61,9 @@ There is always exactly one Local profile. sandbar creates it the first time it 
 
 4. Save the profile.
 
-The new profile is live at once: sandbar connects to the machine and lists its VMs, and their tiles appear on the board.
+The new profile is live at once, and sandbar connects to the machine and lists its VMs.
 
-You can also add a profile by editing `profiles.yaml`. See [`profiles.yaml`](#profilesyaml).
-
-## `profiles.yaml`
-
-Profiles are saved at:
-
-```
-${XDG_CONFIG_HOME:-~/.config}/sandbar/profiles.yaml
-```
-
-This file is secret-free: it holds a host, user, port and key path, never a password or key material. That makes it safe to check into a dotfiles repository or copy between machines, so the same `profiles.yaml` on your laptop and your desktop gives both the same set of named locations. It's plain YAML you can edit by hand:
-
-```yaml
-version: 1
-last_used: a1b2c3d4e5f6a7b8
-profiles:
-  - id: local
-    name: local
-    type: local
-    enabled: true
-  - id: a1b2c3d4e5f6a7b8
-    name: work
-    type: remote-ssh
-    enabled: true
-    host: 192.168.1.100
-    user: debian
-    port: 22
-    identity_path: /home/me/.ssh/id_work
-    lima_home: /home/debian/.lima
-```
-
-`id` is assigned once, when the profile is created, and never changes, even when you rename the profile. sandbar uses it to track the last profile you used and which managed VMs belong to which profile. `name` is the label you see, and the one you use with `--profile` and on the board.
-
-`lima_home` (optional, remote profiles only) is the remote machine's `LIMA_HOME` directory, where Lima stores instance state. If it's unset, it defaults to `.lima` (Lima's own default, relative to the remote user's home directory). It affects both discovery and file reads: every `limactl` command and provenance marker lookup on the remote machine uses this directory. Point different profiles at different `LIMA_HOME` paths to keep their instances apart on a shared machine.
-
-Two enabled `remote-ssh` profiles can't point at the same `user@host:port`; sandbar refuses to save that, so the same machine is never counted twice. There can also only ever be one `local` profile.
+You can also add a profile by editing `profiles.yaml`, at `${XDG_CONFIG_HOME:-~/.config}/sandbar/profiles.yaml`. The file is secret-free, so you can check it into a dotfiles repository or copy it between machines. See [Connection profile fields](../reference/profiles.md) for every field.
 
 ## Create VMs on a profile
 
@@ -161,4 +126,4 @@ Other places to run VMs may be added in the future. For now, the three profile t
 - [Set up a Proxmox VE host](proxmox.md): run VMs on Proxmox VE.
 - [Create and manage VMs](../using-sandbar/manage-vms.md): the *Profile* row on the *New VM* form.
 - [Open a web server in your browser](../using-sandbar/web-servers.md): reach a VM's ports on each kind of profile.
-- [Files and state](../reference/files-and-state.md): where profiles and the managed-VM index live.
+- [Connection profile fields](../reference/profiles.md): every field in `profiles.yaml`.

@@ -102,7 +102,7 @@ letting you build two pools one token can see.
 
 The test suite is gated
 behind the `proxmoxe2e` build tag and skips unless you configure it, and it reads its target
-from these environment variables (which mirror the [profile fields](../advanced/proxmox.md#in-profilesyaml)):
+from these environment variables (which mirror the [profile fields](../reference/profiles.md#proxmox)):
 
 ```bash
 export PROXMOX_E2E=1

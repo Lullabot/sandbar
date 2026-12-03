@@ -107,6 +107,7 @@ nav:
     - The board (TUI): reference/board.md
     - CLI reference: reference/cli.md
     - Available tools: reference/vm-tools.md
+    - Connection profile fields: reference/profiles.md
     - Files and state: reference/files-and-state.md
   - Background:
     - Why sandbar: background/why.md
