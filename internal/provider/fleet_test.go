@@ -340,6 +340,29 @@ func TestTargetConfigFor_ConvertsProxmoxProfile(t *testing.T) {
 	}
 }
 
+// TestTargetConfigFor_CarriesGuestOptionsOutsideScope: both remote conversions
+// carry the profile's guest settings, and none of them changes the registry
+// scope, which would otherwise re-key which VMs the profile owns.
+func TestTargetConfigFor_CarriesGuestOptionsOutsideScope(t *testing.T) {
+	for _, p := range []profiles.Profile{
+		{Name: "ssh", Type: profiles.TypeRemoteSSH, Host: "h", User: "u", Port: 22},
+		{Name: "pve", Type: profiles.TypeProxmox, Host: "h", Node: "n", Pool: "p"},
+	} {
+		off := TargetConfigFor(p)
+		p.SkipDiskFlush = true
+		on := TargetConfigFor(p)
+		if !on.Guest.SkipDiskFlush || off.Guest.SkipDiskFlush {
+			t.Errorf("%s: Guest.SkipDiskFlush = %v/%v, want the profile's value", p.Type, off.Guest.SkipDiskFlush, on.Guest.SkipDiskFlush)
+		}
+		if on.Scope() != off.Scope() {
+			t.Errorf("%s: SkipDiskFlush changed the scope from %+v to %+v", p.Type, off.Scope(), on.Scope())
+		}
+	}
+	if !GuestOptionsFor(profiles.Profile{Type: profiles.TypeLocal, SkipDiskFlush: true}).SkipDiskFlush {
+		t.Error("GuestOptionsFor dropped a Local profile's SkipDiskFlush")
+	}
+}
+
 // proxmoxTokenFile writes a valid, owner-only-readable token file and returns
 // its path, so tests can construct a real Proxmox binding without touching
 // the network (profiles.LoadToken refuses a group/other-readable file, so

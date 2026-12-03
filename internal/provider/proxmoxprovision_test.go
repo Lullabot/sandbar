@@ -1603,6 +1603,47 @@ func TestRunPlaybookScriptIsValidShell(t *testing.T) {
 	}
 }
 
+// TestProxmoxFinalizeCarriesSkipDiskFlush follows the profile's setting from
+// TargetConfig, through NewProxmox, to the extra-vars streamed into the
+// clone's finalize playbook: the bytes the guest actually reads.
+func TestProxmoxFinalizeCarriesSkipDiskFlush(t *testing.T) {
+	for _, want := range []bool{true, false} {
+		m := newPVEMock(t)
+		rec := &createRecorder{}
+		registerBaseBuild(m, rec)
+		stubProvisioning(t)
+		shortAgentPolling(t, 5*time.Second)
+		p := newProxmoxForTest(t, m, func(c *TargetConfig) { c.Guest.SkipDiskFlush = want })
+
+		var finalizeVars []string
+		p.runSSH = func(_ context.Context, argv []string, stdin io.Reader, stdout, _ io.Writer) error {
+			fakeRecordHostKey(argv, testHostKey)
+			if strings.Contains(strings.Join(argv, " "), "ansible-playbook") && stdin != nil {
+				b, _ := io.ReadAll(stdin)
+				finalizeVars = append(finalizeVars, string(b))
+			}
+			if stdout != nil {
+				_, _ = io.WriteString(stdout, "hello\n")
+			}
+			return nil
+		}
+
+		if err := p.Create(context.Background(), webConfig(), provision.CreateOptions{}, nil); err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		line := fmt.Sprintf("sand_skip_disk_flush: %v", want)
+		found := false
+		for _, v := range finalizeVars {
+			if strings.Contains(v, "provision_phase: finalize") && strings.Contains(v, line) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("SkipDiskFlush=%v: the finalize playbook's vars did not carry %q; playbook stdin:\n%v", want, line, finalizeVars)
+		}
+	}
+}
+
 // TestProxmoxBaseBuildClearsTheTemplateHostname pins the second half of the
 // generalize step. The base boot can leave its name on disk; a clone's very
 // first DHCP request carries that as option 12, long before cloud-init or the

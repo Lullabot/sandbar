@@ -75,6 +75,21 @@ type Profile struct {
 	TokenFile string `yaml:"token_file,omitempty"`
 	Insecure  bool   `yaml:"insecure,omitempty"`
 	CAFile    string `yaml:"ca_file,omitempty"`
+
+	// SkipDiskFlush applies to every type, Local included. When set, each VM
+	// this profile creates or resets tells its own kernel that the boot disk
+	// has no volatile write cache, so the guest stops sending flushes to the
+	// hypervisor. Every fsync and filesystem journal commit otherwise becomes
+	// a synchronous write on the host (an fdatasync under QEMU's writeback
+	// cache, a ZIL commit on a ZFS zvol), which dominates the cost of
+	// metadata-heavy work such as npm installs and a reset's home copy.
+	//
+	// The trade: a guest crash loses nothing, but a HOST crash or power loss
+	// can leave the guest's filesystem corrupt, because with no flushes the
+	// host may write the guest's blocks back in any order. It is off by
+	// default and is a guest setting applied during finalize, so it takes
+	// effect on the next create or reset, never on a running VM.
+	SkipDiskFlush bool `yaml:"skip_disk_flush,omitempty"`
 }
 
 // remoteTarget returns the stable, secret-free "user@host:port" identity for

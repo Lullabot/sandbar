@@ -80,10 +80,17 @@ it is not where prose belongs.
   loaded by `profiles.LoadToken`, which refuses one readable by group/other).
   The TUI's profile creation form (`p` → `n`) opens a type picker to choose
   Remote SSH or Proxmox (Local is permanent/pre-seeded, never creatable) before
-  presenting the form. The Proxmox form includes one boolean **checkbox** input
-  (`insecure` for self-signed certs) — the sole non-text input in the profile
-  form family; **space** toggles it and enter does not, because enter is the
-  form's "next field" everywhere else and a row enter cannot leave is a trap.
+  presenting the form. Boolean fields are **checkbox** rows: `insecure` (Proxmox
+  only, for self-signed certs) and `skip_disk_flush` (every type, Local
+  included). `profileCheckboxValue` maps each row to its model field. **Space**
+  toggles a checkbox and enter does not, because enter is the form's "next
+  field" everywhere else and a row enter cannot leave is a trap.
+  `skip_disk_flush` reaches the guest through the provider, not the hypervisor:
+  `provider.GuestOptionsFor` → `TargetConfig.Guest` (or `NewDefault`'s argument
+  for Local) → `provision.GuestTarget` → `sand_skip_disk_flush` in finalize/full
+  extra-vars → a udev rule in `roles/base`. It is never emitted for the base
+  phase, so the shared image never carries a profile's setting, and
+  `connectionFieldsEqual` compares it so a change rebuilds the binding.
   **A form that does not render every field must carry the rest across on
   save.** `Store.Update` replaces the record wholesale, so a field with no
   input is erased from `profiles.yaml` by an edit as innocent as a rename

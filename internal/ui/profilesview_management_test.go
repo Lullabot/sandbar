@@ -375,6 +375,76 @@ func TestSubmitProfileEditRefusedWhileJobInFlightOnConnectionChange(t *testing.T
 	}
 }
 
+// TestSkipDiskFlushToggleSavesAndRebuilds drives the "No disk flush" checkbox
+// with real keys on the Local and Remote SSH edit forms, then checks the far
+// side: the stored profile, and a rebuilt live binding. Without the rebuild
+// the provider would keep the old setting and the next create would ignore
+// the change.
+func TestSkipDiskFlushToggleSavesAndRebuilds(t *testing.T) {
+	isolateHostState(t)
+
+	remote := seedRemoteProfile(t, "build-host", "example.com", "dev", 22)
+	_, scope, err := buildProfileProvider(remote)
+	if err != nil {
+		t.Fatalf("buildProfileProvider: %v", err)
+	}
+	store, err := profiles.Load()
+	if err != nil {
+		t.Fatalf("load profiles store: %v", err)
+	}
+	local, ok := store.Get(profiles.LocalProfileID)
+	if !ok {
+		t.Fatal("the store did not seed a Local profile")
+	}
+	localProv, remoteProv := &providerfake.Provider{}, &providerfake.Provider{}
+	fleet := provider.Fleet{
+		{Profile: local, Prov: localProv, Scope: registry.LocalScope},
+		{Profile: remote, Prov: remoteProv, Scope: scope},
+	}
+	m := New(fleet).(model)
+	m = resized(m, 100, 30)
+
+	for _, tc := range []struct {
+		p    profiles.Profile
+		prov provider.Provider
+	}{{local, localProv}, {remote, remoteProv}} {
+		m.openProfileEditForm(tc.p)
+		if m.profileSkipDiskFlush {
+			t.Fatalf("%s: the checkbox should prefill unchecked", tc.p.Type)
+		}
+		for tabs := 0; ; tabs++ {
+			slots := m.profileFormSlots()
+			if s := slots[m.profileFormFocus]; s.kind == pffCheckbox && s.check == pcSkipDiskFlush {
+				break
+			}
+			if tabs > len(slots) {
+				t.Fatalf("%s: tabbing never reached the No disk flush row", tc.p.Type)
+			}
+			next, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+			m = next.(model)
+		}
+		next, _ := m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+		m = next.(model)
+		next, _ = m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+		m = next.(model)
+		if m.profileFormErr != nil {
+			t.Fatalf("%s: save failed: %v", tc.p.Type, m.profileFormErr)
+		}
+
+		got, ok := m.profileStore.Get(tc.p.ID)
+		if !ok || !got.SkipDiskFlush {
+			t.Fatalf("%s: stored profile SkipDiskFlush = %v, want true", tc.p.Type, got.SkipDiskFlush)
+		}
+		idx, ok := m.memberIndexByProfileID(tc.p.ID)
+		if !ok {
+			t.Fatalf("%s: the profile lost its member", tc.p.Type)
+		}
+		if m.members[idx].prov == tc.prov {
+			t.Errorf("%s: the live binding was not rebuilt, so it still carries the old setting", tc.p.Type)
+		}
+	}
+}
+
 // TestProxmoxEditFormPrefillToggleSave drives the edit form for a seeded
 // Proxmox profile through the REAL key-dispatch path (openProfileEditForm,
 // then updateProfileForm exactly as a user's keystrokes travel): every field
@@ -633,21 +703,27 @@ func TestProfileFormInfoTracksFocus(t *testing.T) {
 	m.view = viewProfileForm
 
 	slots := m.profileFormSlots()
-	sawCheckbox := false
+	wantCheckboxInfo := map[profileCheckbox]string{
+		pcInsecure:      proxmoxInsecureInfo,
+		pcSkipDiskFlush: skipDiskFlushInfo,
+	}
+	sawCheckbox := map[profileCheckbox]bool{}
 	for i, s := range slots {
 		m.profileFormFocus = i
 		if got := m.profileFormInfo(); got != s.info {
 			t.Errorf("focus on %q shows help %q, want %q", s.label, got, s.info)
 		}
 		if s.kind == pffCheckbox {
-			sawCheckbox = true
-			if m.profileFormInfo() != proxmoxInsecureInfo {
-				t.Errorf("the checkbox row should show its own help, got %q", m.profileFormInfo())
+			sawCheckbox[s.check] = true
+			if got := m.profileFormInfo(); got != wantCheckboxInfo[s.check] {
+				t.Errorf("checkbox %q should show its own help, got %q", s.label, got)
 			}
 		}
 	}
-	if !sawCheckbox {
-		t.Fatal("the proxmox form has no checkbox row, so its help went uncovered")
+	for c := range wantCheckboxInfo {
+		if !sawCheckbox[c] {
+			t.Fatalf("the proxmox form is missing checkbox %d, so its help went uncovered", c)
+		}
 	}
 
 	// Out of range must render nothing rather than panicking: a panic in the

@@ -50,6 +50,50 @@
     group: root
     mode: "0644"
 
+# A connection profile's "Skip disk flushes" setting (sand_skip_disk_flush).
+# Marking a disk "write through" tells the guest kernel it has no volatile
+# cache, so the block layer drops flush and FUA requests instead of sending
+# them. Under QEMU's writeback cache (Proxmox and Lima/QEMU) each of those is
+# an fdatasync on the host, and on a ZFS zvol a ZIL commit, which is what makes
+# npm installs and a reset's home copy slow. A guest crash loses nothing; a
+# HOST crash can corrupt the guest filesystem, because the host may then write
+# the guest's blocks back out of order.
+#
+# sd* is a Proxmox virtio-scsi disk, vd* a Lima virtio-blk disk. Runs early so
+# the rest of finalize (agent installs, the project clone) benefits. sandbar
+# emits the variable only for finalize and full, so a base build takes the
+# default and removes the rule: the shared image never carries it. Turning
+# the setting off removes the rule, which takes effect at the next boot;
+# a reset rebuilds the VM, so in practice that is immediately.
+- name: Skip guest disk flushes when the profile asks for it
+  ansible.builtin.copy:
+    content: |
+      # Managed by sandbar: the connection profile's skip_disk_flush setting.
+      ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]|vd[a-z]", ATTR{queue/write_cache}="write through"
+    dest: /etc/udev/rules.d/60-sandbar-skip-disk-flush.rules
+    owner: root
+    group: root
+    mode: "0644"
+  when: sand_skip_disk_flush | default(false) | bool
+  register: sand_skip_disk_flush_rule
+
+# Apply the rule now rather than at the next boot, so this provisioning run
+# already gets the speed-up. udevadm settle waits for the change events.
+- name: Apply the disk flush rule to the running guest
+  ansible.builtin.shell: |
+    set -e
+    udevadm control --reload
+    udevadm trigger --subsystem-match=block --action=change
+    udevadm settle
+  changed_when: true
+  when: sand_skip_disk_flush_rule is changed
+
+- name: Keep guest disk flushes when the profile does not skip them
+  ansible.builtin.file:
+    path: /etc/udev/rules.d/60-sandbar-skip-disk-flush.rules
+    state: absent
+  when: not (sand_skip_disk_flush | default(false) | bool)
+
 # Lullabot's Claude Code policy hooks treat a machine carrying this file as an
 # approved, disposable agent environment, where sessions may run without
 # per-command approval. Its presence is the whole signal; it stays empty.
