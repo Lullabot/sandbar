@@ -739,7 +739,7 @@ func TestProfileFormInfoTracksFocus(t *testing.T) {
 }
 
 // TestProfileFormFitsShortTerminals pins the height budget the focused-row
-// help is drawn under. The Proxmox form is thirteen rows, and its help block
+// help is drawn under. The Proxmox form is fourteen rows, and its help block
 // wraps to three or four lines on a narrow terminal — enough that at 80x24
 // with an error showing, an unbudgeted block pushed the form to 26 lines and
 // scrolled the FOOTER off the bottom, taking the only on-screen statement of

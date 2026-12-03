@@ -63,8 +63,10 @@
 # the rest of finalize (agent installs, the project clone) benefits. sandbar
 # emits the variable only for finalize and full, so a base build takes the
 # default and removes the rule: the shared image never carries it. Turning
-# the setting off removes the rule, which takes effect at the next boot;
-# a reset rebuilds the VM, so in practice that is immediately.
+# the setting off removes the rule and turns the cache back on for the
+# running guest. That matters for a clone of a golden template snapshotted
+# while the setting was on: it boots with the rule already applied, so
+# removing the file alone would leave it skipping flushes until a reboot.
 - name: Skip guest disk flushes when the profile asks for it
   ansible.builtin.copy:
     content: |
@@ -83,7 +85,7 @@
   ansible.builtin.shell: |
     set -e
     udevadm control --reload
-    udevadm trigger --subsystem-match=block --action=change
+    udevadm trigger --action=change --subsystem-match=block --sysname-match='sd[a-z]' --sysname-match='vd[a-z]'
     udevadm settle
   changed_when: true
   when: sand_skip_disk_flush_rule is changed
@@ -93,6 +95,21 @@
     path: /etc/udev/rules.d/60-sandbar-skip-disk-flush.rules
     state: absent
   when: not (sand_skip_disk_flush | default(false) | bool)
+  register: sand_keep_disk_flush_rule
+
+# Undo what the removed rule did at boot. Writing "write back" clears only the
+# flag the rule set; a disk with no write cache of its own stays write
+# through, and an older kernel that refuses the write for such a disk is
+# ignored, since that disk never sent flushes in the first place.
+- name: Turn the disk write cache back on in the running guest
+  ansible.builtin.shell: |
+    for f in /sys/block/sd[a-z]/queue/write_cache /sys/block/vd[a-z]/queue/write_cache; do
+      [ -e "$f" ] || continue
+      [ "$(cat "$f")" = "write through" ] || continue
+      echo "write back" > "$f" 2>/dev/null || true
+    done
+  changed_when: true
+  when: sand_keep_disk_flush_rule is changed
 
 # Lullabot's Claude Code policy hooks treat a machine carrying this file as an
 # approved, disposable agent environment, where sessions may run without

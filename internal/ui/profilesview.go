@@ -176,8 +176,8 @@ func (m *model) profileCheckboxValue(c profileCheckbox) *bool {
 }
 
 // profileFormFieldKind distinguishes a text row (backed by a
-// textinput.Model) from the one boolean row the form can show (Proxmox's
-// insecure checkbox) — the ONLY place any focus/key/view code needs to
+// textinput.Model) from a boolean checkbox row (Proxmox's insecure flag, and
+// every type's skip-disk-flush flag) — the ONLY place any focus/key/view code needs to
 // reason about which is which.
 type profileFormFieldKind int
 
@@ -188,8 +188,8 @@ const (
 
 // profileFormField describes one row of the create/edit form in on-screen —
 // and focus-traversal — order. inputIdx is meaningful only when kind ==
-// pffText; the checkbox row carries no textinput.Model at all (its value
-// lives in model.profileInsecure), which is exactly why introducing it as a
+// pffText; a checkbox row carries no textinput.Model at all (its value
+// lives in the model field profileCheckboxValue names), which is exactly why introducing it as a
 // new field KIND here, rather than overloading it onto profileInputs, keeps
 // the (byte-for-byte unchanged) text-input path untouched: profileInputs
 // stays a plain []textinput.Model for every type, including Proxmox's other
@@ -638,7 +638,15 @@ func (m *model) submitProfileEdit(p profiles.Profile) tea.Cmd {
 	rename := connectionFieldsEqual(old, p)
 	if !rename {
 		if job, blocked := m.profileBlockingJobForID(p.ID); blocked {
-			m.profileFormErr = fmt.Errorf("cannot change connection settings for %q: %s is in flight — finish or cancel it first", old.Name, job)
+			// Name the setting the user actually touched: on a Local profile
+			// the disk flush checkbox is the only thing that can get here.
+			what := "connection settings"
+			flushOnly := p
+			flushOnly.SkipDiskFlush = old.SkipDiskFlush
+			if connectionFieldsEqual(old, flushOnly) {
+				what = "the disk flush setting"
+			}
+			m.profileFormErr = fmt.Errorf("cannot change %s for %q: %s is in flight — finish or cancel it first", what, old.Name, job)
 			return nil
 		}
 	}
@@ -666,8 +674,8 @@ func (m *model) submitProfileEdit(p profiles.Profile) tea.Cmd {
 // newProfileInputs builds the form's TEXT inputs: just Name for a Local
 // profile (it has no connection fields and its Type is immutable), the full
 // six for a RemoteSSH profile, or the twelve text fields for a Proxmox
-// profile (its thirteenth row, the insecure checkbox, is not a
-// textinput.Model at all — see model.profileInsecure and profileFormSlots).
+// profile (its checkbox rows are not textinput.Models at all — see
+// profileCheckboxValue and profileFormSlots).
 func newProfileInputs(t profiles.Type) []textinput.Model {
 	n := 1
 	switch t {
@@ -981,8 +989,8 @@ func (m model) updateProfileForm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 // profileFormToggle is the checkbox row's own key, screen-local like
 // profileMove/profileEdit. It earns a footer slot because the checkbox is
-// otherwise undiscoverable: every other row is a text input, so nothing tells
-// the reader that this one takes a key at all.
+// otherwise undiscoverable: the rows around it are text inputs, so nothing
+// tells the reader that this one takes a key at all.
 var profileFormToggle = key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "toggle"))
 
 // profileFormHelp is the create/edit form's footer. The toggle key appears
@@ -1050,7 +1058,7 @@ func (m model) profileFormView() string {
 	// of rendering: the footer is the sole on-screen statement of how to save
 	// or leave the form, and the error is why a save did not happen — help
 	// text is the one part a short terminal can afford to lose. The Proxmox
-	// form is thirteen rows now, so at 80x24 with an error showing this is not
+	// form is fourteen rows now, so at 80x24 with an error showing this is not
 	// hypothetical: unbudgeted, the footer scrolled off the bottom.
 	var tail strings.Builder
 	if m.profileFormErr != nil {
