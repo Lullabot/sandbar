@@ -222,9 +222,13 @@ the base. Each clone is then grown from that floor up to `--disk` once, before
 its first start (on a Lima profile, `limactl edit --set '.disk=...'`; on
 Proxmox, a disk resize through the API).
 
-Because the underlying qcow2 disk can grow but not shrink live, a `--disk`
-smaller than the 20GiB floor is not something you can actually get: asking for
-less does not shrink the clone below the floor it started at.
+Because a disk can grow but not shrink in place, `--disk` must be at least the
+20GiB floor; `sandbar` rejects a smaller value before it builds anything. A reset
+clones a new disk from the base, so `sandbar reset --disk` can make a VM's disk
+smaller than it was, down to the same floor. The data the reset keeps must fit
+on the new disk; if it doesn't, finish the failed reset with
+`--from-backup DIR --disk SIZE`. A VM created from a [template](../advanced/templates.md) starts
+from the template's disk instead of the base.
 
 ### `samba_enabled` does not apply here
 
@@ -417,7 +421,7 @@ the command above.
 | `--preserve-home` | bool | `false` | Keep the entire guest home directory; implies the three flags above. |
 | `--cpus` | string (parsed as int) | *this VM's* | vCPUs. |
 | `--memory` | string | *this VM's* | RAM, e.g. `16GiB`. |
-| `--disk` | string | *this VM's* | Disk size. A clone's disk can grow but never shrink, so a smaller value is not something you can actually get (see [disk sizing](#disk-sizing)). |
+| `--disk` | string | *this VM's* | Disk size, at least `20GiB`. A reset rebuilds the disk, so the value can be smaller than the VM's current size (see [disk sizing](#disk-sizing)). |
 | `--hostname` | string | *this VM's* | VM hostname. |
 | `--user` | string | *this VM's* | Primary VM user. |
 | `--git-name` / `--git-email` | string | *this VM's* | git identity written into the guest. |
@@ -526,7 +530,7 @@ Flags:
   -cpus string
     	vCPUs (default: whatever this VM has)
   -disk string
-    	Disk size, e.g. 100GiB (default: whatever this VM has; a clone's disk can grow but never shrink)
+    	Disk size, e.g. 100GiB (default: whatever this VM has; at least 20GiB. A reset rebuilds the disk, so it can be smaller than before)
   -docker-proxy-host string
     	Docker registry pull-through proxy host (default: whatever this VM has)
   -domain string

@@ -25,7 +25,7 @@ Push any work you want to keep, or plan to keep it with a [preserve option](#cho
 ## Reset a VM on the board
 
 1. Move to the VM's tile and press `R`. The *Reset VM* form opens with the VM's current settings.
-2. Change any settings you want, such as *CPUs*, *Memory* or *Disk*. *Name*, *Repository URL* and *Git service* are locked.
+2. Change any settings you want, such as *CPUs*, *Memory* or *Disk*. *Disk* can be smaller than before, down to 20 GiB. *Name*, *Repository URL* and *Git service* are locked.
 3. Check or clear the *Install* boxes to add or remove coding agents.
 4. Choose what to keep. See [Choose what to keep](#choose-what-to-keep).
 5. Press `ctrl+s` to reset the VM.
