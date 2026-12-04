@@ -14,6 +14,7 @@
   Token file:        >                                                                            
   [ ] Insecure                                                                                    
   CA file:           >                                                                            
+  [ ] No disk flush                                                                               
                                                                                                   
   │ Required. Display label for this profile. Rename it freely — VMs, jobs and the last-used      
   │ pointer follow it by ID, not by name.                                                         

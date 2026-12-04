@@ -108,7 +108,7 @@ func providerForProfile(p profiles.Profile) (provider.Provider, registry.Scope, 
 		provider.SetNoticeWriter(prov, os.Stderr)
 		return prov, cfg.Scope(), nil
 	case profiles.TypeLocal:
-		prov, err := provider.NewDefault()
+		prov, err := provider.NewDefault(provider.GuestOptionsFor(p))
 		if err != nil {
 			return nil, registry.Scope{}, fmt.Errorf("profile %q: %w", p.Name, err)
 		}

@@ -1,6 +1,10 @@
 package provision
 
 import (
+	"context"
+	"fmt"
+	"io"
+	"strings"
 	"testing"
 
 	"github.com/lullabot/sandbar/internal/lima"
@@ -56,7 +60,7 @@ func TestBuildExtraVars_PreservationSignals(t *testing.T) {
 		{"golden template clone", PreservationVars{}, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			data, err := BuildExtraVars(cfg, "finalize", cfg.Name, profiles.TypeLocal, false, tc.opts)
+			data, err := BuildExtraVars(cfg, "finalize", cfg.Name, GuestTarget{Type: profiles.TypeLocal}, false, tc.opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -66,7 +70,7 @@ func TestBuildExtraVars_PreservationSignals(t *testing.T) {
 			}
 		})
 	}
-	data, err := BuildExtraVars(cfg, "full", cfg.Name, profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "full", cfg.Name, GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +81,7 @@ func TestBuildExtraVars_PreservationSignals(t *testing.T) {
 
 func TestBuildExtraVars_BasePhase(t *testing.T) {
 	cfg := fullConfig()
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -135,7 +139,7 @@ func TestBuildExtraVars_BasePhase(t *testing.T) {
 func TestBuildExtraVars_ToolsetReflectsConfig(t *testing.T) {
 	cfg := fullConfig()
 	cfg.WithJava = false
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -161,7 +165,7 @@ func TestBuildExtraVars_ToolsetReflectsConfig(t *testing.T) {
 func TestBuildExtraVars_ClaudeCanBeDeselected(t *testing.T) {
 	cfg := fullConfig()
 	cfg.WithClaude = false
-	data, err := BuildExtraVars(cfg, "finalize", "myhost", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "finalize", "myhost", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -181,7 +185,7 @@ func TestBuildExtraVars_ClaudeCanBeDeselected(t *testing.T) {
 // source of drift at worst.
 func TestBuildExtraVars_ToolsetOmittedOnFinalize(t *testing.T) {
 	cfg := fullConfig()
-	data, err := BuildExtraVars(cfg, "finalize", "myhost", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "finalize", "myhost", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -200,7 +204,7 @@ func TestBuildExtraVars_ToolsetOmittedOnFinalize(t *testing.T) {
 func TestBuildExtraVars_CodexCanBeSelected(t *testing.T) {
 	cfg := fullConfig()
 	cfg.WithCodex = true
-	data, err := BuildExtraVars(cfg, "finalize", "myhost", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "finalize", "myhost", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -217,7 +221,7 @@ func TestBuildExtraVars_CodexCanBeSelected(t *testing.T) {
 func TestBuildExtraVars_FinalizePhase(t *testing.T) {
 	cfg := fullConfig()
 	cfg.DockerProxyHost = "proxy.lan:5000"
-	data, err := BuildExtraVars(cfg, "finalize", "myhost", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "finalize", "myhost", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -258,7 +262,7 @@ func TestBuildExtraVars_FinalizePhase(t *testing.T) {
 
 func TestBuildExtraVars_NoDockerProxyByDefault(t *testing.T) {
 	cfg := fullConfig() // DockerProxyHost empty
-	data, err := BuildExtraVars(cfg, "finalize", "myhost", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "finalize", "myhost", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -276,7 +280,7 @@ func TestBuildExtraVars_NoDockerProxyByDefault(t *testing.T) {
 // cold base build never gets a second apt pass (the "one apt pass" property).
 func TestBuildExtraVars_AptUpgradeOmittedByDefault(t *testing.T) {
 	cfg := fullConfig()
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -292,7 +296,7 @@ func TestBuildExtraVars_AptUpgradeOmittedByDefault(t *testing.T) {
 // on.
 func TestBuildExtraVars_AptUpgradeEmittedOnRefresh(t *testing.T) {
 	cfg := fullConfig()
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, true)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, true)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -307,7 +311,7 @@ func TestBuildExtraVars_AptUpgradeEmittedOnRefresh(t *testing.T) {
 // if a caller passed aptUpgrade=true by mistake.
 func TestBuildExtraVars_AptUpgradeIgnoredOnFinalize(t *testing.T) {
 	cfg := fullConfig()
-	data, err := BuildExtraVars(cfg, "finalize", "myhost", profiles.TypeLocal, true)
+	data, err := BuildExtraVars(cfg, "finalize", "myhost", GuestTarget{Type: profiles.TypeLocal}, true)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -325,7 +329,7 @@ func TestBuildExtraVars_AptUpgradeIgnoredOnFinalize(t *testing.T) {
 func TestBuildExtraVars_TimezoneEmittedInEveryPhase(t *testing.T) {
 	for _, phase := range []string{"base", "finalize", "full"} {
 		t.Run(phase, func(t *testing.T) {
-			data, err := BuildExtraVars(fullConfig(), phase, "claude", profiles.TypeLocal, false)
+			data, err := BuildExtraVars(fullConfig(), phase, "claude", GuestTarget{Type: profiles.TypeLocal}, false)
 			if err != nil {
 				t.Fatalf("BuildExtraVars: %v", err)
 			}
@@ -342,7 +346,7 @@ func TestBuildExtraVars_TimezoneEmittedInEveryPhase(t *testing.T) {
 func TestBuildExtraVars_TimezoneOmittedWhenUnset(t *testing.T) {
 	cfg := fullConfig()
 	cfg.Timezone = ""
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -359,7 +363,7 @@ func TestBuildExtraVars_DefaultConfigDoesNotDetectHostTimezone(t *testing.T) {
 	t.Setenv("TZ", "Australia/Sydney")
 	cfg := vm.DefaultCreateConfig()
 	cfg.User = "andrew"
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars: %v", err)
 	}
@@ -375,7 +379,7 @@ func TestBuildExtraVars_TimezoneRequiredTracksExplicitFlag(t *testing.T) {
 	for _, explicit := range []bool{true, false} {
 		cfg := fullConfig()
 		cfg.TimezoneExplicit = explicit
-		data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+		data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 		if err != nil {
 			t.Fatalf("BuildExtraVars: %v", err)
 		}
@@ -397,7 +401,7 @@ func TestBuildExtraVars_VMIdentityOnlyOutsideBase(t *testing.T) {
 	cfg := fullConfig()
 	cfg.Hostname = "custom-host"
 	for _, phase := range []string{"finalize", "full"} {
-		data, err := BuildExtraVars(cfg, phase, cfg.EffectiveHostname(), profiles.TypeProxmox, false)
+		data, err := BuildExtraVars(cfg, phase, cfg.EffectiveHostname(), GuestTarget{Type: profiles.TypeProxmox}, false)
 		if err != nil {
 			t.Fatalf("BuildExtraVars(%s): %v", phase, err)
 		}
@@ -410,7 +414,7 @@ func TestBuildExtraVars_VMIdentityOnlyOutsideBase(t *testing.T) {
 		}
 	}
 
-	data, err := BuildExtraVars(cfg, "base", "sandbar-base", profiles.TypeLocal, false)
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal}, false)
 	if err != nil {
 		t.Fatalf("BuildExtraVars(base): %v", err)
 	}
@@ -418,6 +422,58 @@ func TestBuildExtraVars_VMIdentityOnlyOutsideBase(t *testing.T) {
 	for _, k := range []string{"sandbar_vm_name", "sandbar_profile_type"} {
 		if _, ok := m[k]; ok {
 			t.Errorf("base phase unexpectedly emitted %q", k)
+		}
+	}
+}
+
+// TestBuildExtraVars_SkipDiskFlush: the profile's setting reaches finalize
+// and full as an explicit boolean either way, so the role can remove a rule
+// as well as add one, and never reaches the shared base image.
+func TestBuildExtraVars_SkipDiskFlush(t *testing.T) {
+	cfg := fullConfig()
+	for _, phase := range []string{"finalize", "full"} {
+		for _, want := range []bool{true, false} {
+			data, err := BuildExtraVars(cfg, phase, "claude", GuestTarget{Type: profiles.TypeLocal, SkipDiskFlush: want}, false)
+			if err != nil {
+				t.Fatalf("BuildExtraVars(%s): %v", phase, err)
+			}
+			got, ok := parseVars(t, data)["sand_skip_disk_flush"]
+			if !ok || got != want {
+				t.Errorf("%s with SkipDiskFlush=%v: sand_skip_disk_flush = %v (present %v), want %v", phase, want, got, ok, want)
+			}
+		}
+	}
+
+	data, err := BuildExtraVars(cfg, "base", "sandbar-base", GuestTarget{Type: profiles.TypeLocal, SkipDiskFlush: true}, false)
+	if err != nil {
+		t.Fatalf("BuildExtraVars(base): %v", err)
+	}
+	if _, ok := parseVars(t, data)["sand_skip_disk_flush"]; ok {
+		t.Error("base phase emitted sand_skip_disk_flush; the shared image must not carry a profile's setting")
+	}
+}
+
+// TestProvisionerSendsSkipDiskFlushToGuest: the Provisioner's field is what
+// the local and remote-Lima providers set. Checked on the bytes runProvision
+// streams into the guest, not on BuildExtraVars, because the claim is that
+// the setting reaches the playbook.
+func TestProvisionerSendsSkipDiskFlushToGuest(t *testing.T) {
+	t.Setenv("LIMA_HOME", t.TempDir())
+	for _, want := range []bool{true, false} {
+		f := &fakeRunner{}
+		p := &Provisioner{Lima: lima.New(hostCmdRunner{fakeRunner: f}), PlaybookDir: "/playbook", SkipDiskFlush: want}
+		if err := p.runProvision(context.Background(), "claude", "finalize", "claude", testConfig(), false, io.Discard); err != nil {
+			t.Fatalf("runProvision: %v", err)
+		}
+		line := fmt.Sprintf("sand_skip_disk_flush: %v", want)
+		found := false
+		for _, s := range f.streams {
+			if strings.Contains(s, line) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("SkipDiskFlush=%v: no stream into the guest carried %q; streams:\n%v", want, line, f.streams)
 		}
 	}
 }

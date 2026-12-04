@@ -39,10 +39,11 @@ A profile has:
   see [Proxmox VE](proxmox.md) for the full field list and the one-time host
   setup that scopes the API token to a dedicated pool.
 - An **enabled** flag.
+- A **no disk flush** setting, for every type — see [Skip disk flushes](#skip-disk-flushes).
 
 There is always exactly one **Local** profile — permanent, created
 automatically the first time `sandbar` runs, and not deletable (though you can
-rename it). Every other profile is `remote-ssh` or `proxmox`, and you can
+rename it and change its disk flush setting). Every other profile is `remote-ssh` or `proxmox`, and you can
 create, edit, enable, disable, or delete as many of those as you like.
 
 ## `profiles.yaml`
@@ -96,6 +97,25 @@ Two enabled `remote-ssh` profiles may not point at the same
 `user@host:port` — `sandbar` refuses to save that, so the same physical target
 is never double-counted as two separate fleet members. There can also only
 ever be one `local` profile.
+
+## Skip disk flushes
+
+Turn on *No disk flush* in a profile's form, or set `skip_disk_flush: true` in `profiles.yaml`, to make that profile's VMs faster at work that writes many small files: `npm install`, `apt`, builds, and the copy a reset makes of a VM's home directory.
+
+With the setting on, each VM tells its own kernel that its disk has no write cache, so the VM stops asking the host to flush its writes to disk. Without it, every `fsync` in the VM waits for the host's disk. The gain is largest on a Proxmox host with ZFS storage, where each flush is a synchronous ZFS write, and on a Linux host running Lima. It is smaller on a Mac, where Lima's flushes already cost less.
+
+The setting changes what a crash can do:
+
+| What crashes | Setting off | Setting on |
+| --- | --- | --- |
+| The VM | Nothing written is lost | Nothing written is lost |
+| The host, or the host loses power | The VM loses its last few seconds of writes | The VM's filesystem can be corrupted |
+
+The host can write the VM's data to its disk in any order, and the VM no longer asks it to stop and catch up, so after a host crash the VM's filesystem may point at data that never reached the disk.
+
+We recommend turning it on for a server with stable power, where you can reset or recreate a VM if the host ever crashes. Leave it off on a laptop that might run out of battery while a VM holds work you haven't pushed.
+
+`sandbar` applies the setting when it creates or resets a VM. A VM that already exists keeps the setting it was built with until you reset it. Changing it rebuilds the profile's connection, so, like a connection field, you can only change it while the profile is idle.
 
 ## Managing profiles
 

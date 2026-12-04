@@ -3,6 +3,7 @@ package provider
 import (
 	"fmt"
 
+	"github.com/lullabot/sandbar/internal/profiles"
 	"github.com/lullabot/sandbar/internal/registry"
 )
 
@@ -79,6 +80,28 @@ type TargetConfig struct {
 	// rather than a footgun left in by omission.
 	Insecure bool
 	CAFile   string
+
+	// Guest holds settings applied inside every VM this target provisions.
+	// Unlike the fields above it says nothing about where the target is, so
+	// Scope ignores it: changing it must not move a profile's VMs to a
+	// different registry identity.
+	Guest GuestOptions
+}
+
+// GuestOptions are profile settings that reach the guest through the
+// finalize phase's Ansible variables rather than through the hypervisor. The
+// local provider has no TargetConfig, so NewDefault takes them directly.
+type GuestOptions struct {
+	// SkipDiskFlush stops the guest kernel sending flushes to its boot disk.
+	// See profiles.Profile.SkipDiskFlush for the trade it makes.
+	SkipDiskFlush bool
+}
+
+// GuestOptionsFor reads a profile's guest settings. Every constructor path —
+// BuildFleet, the TUI's live rebuild and the CLI's resolver — goes through
+// this or TargetConfigFor, so a new guest setting is added in one place.
+func GuestOptionsFor(p profiles.Profile) GuestOptions {
+	return GuestOptions{SkipDiskFlush: p.SkipDiskFlush}
 }
 
 // Scope derives the registry.Scope that owns entries created under cfg: the

@@ -559,7 +559,7 @@ type model struct {
 
 	// Profile create/edit form (profilesview.go). profileFormID is "" while
 	// creating a new RemoteSSH profile, else the id of the profile being
-	// edited (the Local profile's rename-only form, or a RemoteSSH
+	// edited (the Local profile's name-and-checkbox form, or a RemoteSSH
 	// profile's full connection-field set).
 	profileFormID    string
 	profileFormType  profiles.Type
@@ -573,6 +573,9 @@ type model struct {
 	// (profilesview.go) is the single place that decides which field, if
 	// any, is this checkbox.
 	profileInsecure bool
+	// profileSkipDiskFlush is the "No disk flush" checkbox every profile
+	// type's form shows (profiles.Profile.SkipDiskFlush).
+	profileSkipDiskFlush bool
 }
 
 // New wires the dependencies into a ready-to-run tea.Model over a FLEET: one

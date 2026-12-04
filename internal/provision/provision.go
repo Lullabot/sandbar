@@ -171,6 +171,9 @@ type Provisioner struct {
 	// those touches land on the host where limactl actually runs, not on this
 	// one (see provider.NewRemoteLima).
 	HostFiles lima.HostFiles
+	// SkipDiskFlush is the owning profile's setting (profiles.Profile's field
+	// of the same name), passed to every finalize and full run's extra-vars.
+	SkipDiskFlush bool
 }
 
 // playbookDir returns the host playbook directory, locating it on first use when
@@ -232,7 +235,7 @@ func step(out io.Writer, format string, args ...any) {
 // base self-refresh run (see reapplyBase), never for a cold base build and
 // never for finalize.
 func (p *Provisioner) runProvision(ctx context.Context, name, phase, hostname string, cfg vm.CreateConfig, aptUpgrade bool, out io.Writer, preservation ...PreservationVars) error {
-	vars, err := BuildExtraVars(cfg, phase, hostname, p.profileType(), aptUpgrade, preservation...)
+	vars, err := BuildExtraVars(cfg, phase, hostname, GuestTarget{Type: p.profileType(), SkipDiskFlush: p.SkipDiskFlush}, aptUpgrade, preservation...)
 	if err != nil {
 		return fmt.Errorf("build extra-vars (%s): %w", phase, err)
 	}

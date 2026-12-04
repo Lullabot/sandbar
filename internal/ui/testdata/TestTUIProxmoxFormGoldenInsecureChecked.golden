@@ -14,6 +14,7 @@
   Token file:        >                                                                            
   [x] Insecure                                                                                    
   CA file:           >                                                                            
+  [ ] No disk flush                                                                               
                                                                                                   
   │ Skip TLS verification of the Proxmox API certificate. Prefer the CA file field for a self-    
   │ signed cert: this accepts ANY certificate, so anything on the path can read the API token.    
