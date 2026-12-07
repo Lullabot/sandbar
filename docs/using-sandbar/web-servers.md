@@ -108,7 +108,7 @@ cloudflared also works on a VM on your machine, when you want to show your work 
 
 ### Use an SSH tunnel instead
 
-For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your [connection profile](../advanced/connection-profiles.md#profilesyaml):
+For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your [connection profile](../reference/profiles.md):
 
 ```console
 $ ssh -N -L 8443:127.0.0.1:8443 -p <port> -i <identity_path> <user>@<host>
@@ -121,5 +121,5 @@ The other machine runs Linux, so Lima there can't forward ports below 1024 eithe
 ## Related
 
 - [Quickstart: a Drupal site with DDEV](../getting-started/quickstart.md): a DDEV site in your browser, step by step.
-- [Where VMs run](../advanced/connection-profiles.md): VMs on another machine or on Proxmox VE.
+- [Run VMs on another machine](../advanced/connection-profiles.md): VMs on another machine or on Proxmox VE.
 - [Security model](../background/security-model.md): which ports a VM exposes, and to whom.

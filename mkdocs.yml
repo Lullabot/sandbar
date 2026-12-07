@@ -98,15 +98,17 @@ nav:
     - Push your work and open a pull request: using-sandbar/landing.md
     - Reset or update a VM: using-sandbar/reset.md
   - Advanced setups:
-    - Where VMs run: advanced/connection-profiles.md
-    - Proxmox VE setup: advanced/proxmox.md
-    - Golden templates: advanced/templates.md
-    - Publishing to drupal.org: advanced/drupalorg-publishing.md
+    - Run VMs on another machine: advanced/connection-profiles.md
+    - Set up a Proxmox VE host: advanced/proxmox.md
+    - Save a VM as a template: advanced/templates.md
+    - Publish to a drupal.org issue fork: advanced/drupalorg-publishing.md
   - Reference:
     - Troubleshooting: reference/troubleshooting.md
     - The board (TUI): reference/board.md
     - CLI reference: reference/cli.md
     - Available tools: reference/vm-tools.md
+    - Connection profile fields: reference/profiles.md
+    - Proxmox VE details: reference/proxmox.md
     - Files and state: reference/files-and-state.md
   - Background:
     - Why sandbar: background/why.md

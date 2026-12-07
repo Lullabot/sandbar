@@ -6,7 +6,7 @@ Install sandbar on a macOS or Linux workstation, check that it works, and upgrad
 
 - A Mac or a Linux machine, on an Intel/AMD (amd64) or ARM (arm64) processor. Sandbar has no Windows build.
 - To run VMs on this machine, which is the default: [Lima](https://lima-vm.io) and a hypervisor. macOS has a hypervisor built in. On Linux, Lima uses QEMU with KVM, so your user must be able to open `/dev/kvm`. The Homebrew install below adds Lima for you.
-- To run VMs only on another machine or a Proxmox VE host, this machine needs nothing but sandbar. See [Where VMs run](../advanced/connection-profiles.md) after you install.
+- To run VMs only on another machine or a Proxmox VE host, this machine needs nothing but sandbar. See [Run VMs on another machine](../advanced/connection-profiles.md) after you install.
 - Optional: the [GitHub CLI](https://cli.github.com/) (`gh`), signed in on this machine, if you want sandbar to open pull requests for you from the *Landing* pane.
 
 ## Install with Homebrew
@@ -78,5 +78,5 @@ See [Troubleshooting](../reference/troubleshooting.md).
 ## Related
 
 - [Quickstart: a Drupal site with DDEV](quickstart.md)
-- [Where VMs run](../advanced/connection-profiles.md)
+- [Run VMs on another machine](../advanced/connection-profiles.md)
 - [Release sandbar](../contributing/releases.md): how releases and the Homebrew tap are built

@@ -54,7 +54,7 @@ The form's fields:
 | *User* | The VM's user. Blank uses your workstation username. |
 | *Git name*, *Git email* | Required. The identity for commits made in the VM. sandbar fills them in from your workstation's `git config`. |
 | *CPUs*, *Memory*, *Disk* | The VM's size. sandbar suggests half your machine's CPU cores (at least 2), 8 GiB of memory (or half your machine's memory, if that's less) and a 100 GiB disk. |
-| *Start at boot* | Shown only for a Proxmox VE profile. See [Start at host boot](../advanced/proxmox.md#start-at-host-boot). |
+| *Start at boot* | Shown only for a Proxmox VE profile. See [Start at host boot](../reference/proxmox.md#start-at-host-boot). |
 | *Repository URL* | Optional. An HTTPS URL to clone into the VM. With a clone token, the URL needs a host name with no port number. sandbar clones it to `~/<host>/<owner>/<repository>`, for example `~/github.com/acme/mysite`. |
 | *Git service* | GitHub and GitLab.com are detected from the URL. For a self-hosted GitLab, press `space` or `←`/`→` to choose GitLab. |
 | *Clone token* | A token that can clone the repository. Leave it blank for a public repository. See [Give a VM tokens and secrets](secrets.md#github-and-gitlab-tokens). |
@@ -64,8 +64,8 @@ Below the fields is a checkbox for each coding agent, such as *Install Claude Co
 
 Above *Name* are two rows you reach by moving up from *Name*:
 
-- *Profile*: where the VM runs. It's your own machine unless you've added another. See [Where VMs run](../advanced/connection-profiles.md).
-- *Source*: what sandbar builds the VM from. Choose `base`, sandbar's published base image, or a template you saved. See [Golden templates](../advanced/templates.md).
+- *Profile*: where the VM runs. It's your own machine unless you've added another. See [Run VMs on another machine](../advanced/connection-profiles.md).
+- *Source*: what sandbar builds the VM from. Choose `base`, sandbar's published base image, or a template you saved. See [Save a VM as a template](../advanced/templates.md).
 
 Press `ctrl+s` to create the VM. A tile for it appears with a progress bar. The VM is ready when its tile shows *● Running*.
 
@@ -153,5 +153,5 @@ If sandbar knows the VM has commits or changes that exist only in the VM, the co
 
 - [The board](../reference/board.md): every key on the board.
 - [Command line](../reference/cli.md): every `sandbar` command and flag.
-- [Where VMs run](../advanced/connection-profiles.md): create VMs on another machine.
-- [Golden templates](../advanced/templates.md): create VMs from a saved setup.
+- [Run VMs on another machine](../advanced/connection-profiles.md): create VMs on another machine.
+- [Save a VM as a template](../advanced/templates.md): create VMs from a saved setup.

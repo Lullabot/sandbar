@@ -30,6 +30,7 @@ import (
 
 	"github.com/lullabot/sandbar/internal/checkouts"
 	"github.com/lullabot/sandbar/internal/landgh"
+	"github.com/lullabot/sandbar/internal/profiles"
 	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/registry"
@@ -384,6 +385,69 @@ func TestGenerateDocShots(t *testing.T) {
 		t.Fatalf("right arrow should focus nextjs-app")
 	}
 	write("reset-update-notice", u)
+
+	// Run VMs on another machine: the Remote SSH profile form, filled in with
+	// example values. p opens the profile screen, n the type picker, and enter
+	// picks Remote SSH, its first choice; the arrow keys move focus to the
+	// identity path so its help shows under the form.
+	u, _ = press(t, u, runeKey('p'))
+	u, _ = press(t, u, runeKey('n'))
+	u, _ = press(t, u, tea.KeyPressMsg{Code: tea.KeyEnter})
+	if u.profileFormType != profiles.TypeRemoteSSH {
+		t.Fatalf("enter on the type picker should open the Remote SSH form, got %v", u.profileFormType)
+	}
+	u.profileInputs[pfName].SetValue("build-server")
+	u.profileInputs[pfHost].SetValue("build.example.com")
+	u.profileInputs[pfUser].SetValue("alex")
+	u.profileInputs[pfPort].SetValue("22")
+	u.profileInputs[pfIdentityPath].SetValue("~/.ssh/sandbar_ed25519")
+	for range 10 {
+		if u.profileFormFocus == pfIdentityPath {
+			break
+		}
+		u, _ = press(t, u, tea.KeyPressMsg{Code: tea.KeyDown})
+	}
+	if u.profileFormFocus != pfIdentityPath {
+		t.Fatalf("could not move focus to the identity path, focus = %d", u.profileFormFocus)
+	}
+	write("profiles-remote-ssh-form", u)
+
+	// Save a VM as a template: the New VM form with a saved template chosen on
+	// its Source row. The template was snapshotted from drupal three days ago;
+	// n opens the form, the up arrow reaches Source, and the right arrow
+	// moves from the shared base to the template.
+	tmplNow := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	pinTemplateNow(t, tmplNow)
+	seedTemplate(t, registry.Template{
+		Name:            "golden",
+		Scope:           registry.LocalScope,
+		Source:          "drupal",
+		CreatedAt:       tmplNow.Add(-72 * time.Hour),
+		PlaybookVersion: "not-a-real-content-hash",
+		Config:          vm.CreateConfig{Name: "drupal", BaseName: vm.TemplateInstanceName("golden")},
+	})
+	tp := New(singleFleet(&providerfake.Provider{TemplateDiskBytesFunc: func(string) int64 { return 4 << 30 }}, registry.LocalScope)).(model)
+	tp = resized(tp, docShotWidth, docShotHeight)
+	tp = docShotUpdate(t, tp, vmsLoadedMsg{scope: registry.LocalScope, vms: []vm.VM{running}})
+	tp, cmd = press(t, tp, runeKey('n'))
+	deliverToolsetLoad(t, &tp, cmd)
+	tp.inputs[fName].SetValue("client-site")
+	tp.inputs[fUser].SetValue("alex")
+	tp.inputs[fGitName].SetValue("Alex Example")
+	tp.inputs[fGitEmail].SetValue("alex@example.com")
+	tp.inputs[fCPUs].SetValue("4")
+	tp.hostDiskFree = 200 << 30
+	for range 5 {
+		if tp.focusIdx == fSourceSelector {
+			break
+		}
+		tp, _ = press(t, tp, tea.KeyPressMsg{Code: tea.KeyUp})
+	}
+	if tp.focusIdx != fSourceSelector {
+		t.Fatalf("could not move focus to the Source row, focus = %d", tp.focusIdx)
+	}
+	tp, _ = press(t, tp, tea.KeyPressMsg{Code: tea.KeyRight})
+	write("templates-source-row", tp)
 }
 
 // docShotUpdate delivers one message through the real Update path. The

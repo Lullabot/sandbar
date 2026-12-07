@@ -856,7 +856,7 @@ every bullet, not the constraint itself.
   **withheld**: writing it up as safe is gated on a negative control nobody
   has run (a token bounded to one issue fork must be shown to FAIL a push to
   a canonical `project/<module>`, which needs a real drupal.org account). See
-  `docs/advanced/drupalorg-publishing.md#why-publication-is-host-side` for
+  `docs/background/security-model.md#why-publication-is-host-side` for
   that gate and the reasoning in full. Publication also replays each guest
   commit as its own API call rather than pushing a ref — see
   `internal/drupalorg/publish.go`'s file doc comment for why a failed

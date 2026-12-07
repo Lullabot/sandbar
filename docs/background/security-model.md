@@ -221,6 +221,57 @@ agent cannot directly reach, and stops there:
   to come from the credential's own boundary, or from its absence, exactly as
   above.
 
+### Why publication is host-side
+
+The obvious alternative — give the guest a drupal.org credential and let it
+`git push` directly, the same way Landing lets a guest push to GitHub with
+its own least-privilege token — does exist as a *manual* option: you can
+create a drupal.org **fine-grained personal access token bounded to a
+single issue fork** through GitLab's web UI and place it in the guest
+yourself, the same way you'd hand-configure any other credential. That
+narrower token genuinely works for the one fork it names.
+
+`sandbar` does not automate that, for one concrete reason: **GitLab exposes no
+API that can create a fine-grained token.** Its self-service endpoint,
+`POST /user/personal_access_tokens`, accepts only the `k8s_proxy` and
+`self_rotate` scopes and takes no access-boundary parameter at all, so there
+is nothing for `sandbar` to call. Creation is a web-UI act; only *rotation* is
+automatable. That is a property of GitLab itself, not of drupal.org.
+
+Two other routes to a narrow token are closed as well, and they are closed
+for different reasons worth keeping straight:
+
+- A **project access token** is a different mechanism, and it does have a
+  creation endpoint — but it requires Maintainer on the project, and
+  drupal.org grants everyone only Developer on an issue fork, including a
+  module's own maintainer on a fork they created themselves. drupal.org
+  additionally blocks that endpoint at its edge, for every caller (along
+  with deploy tokens and deploy keys — see the edge allowlist above).
+- A **classic** personal access token cannot be scoped to a project at all.
+
+So a fine-grained token has to be made by hand, in the web UI, one issue
+fork at a time — and a manual web-UI trip per issue is exactly the friction
+publication exists to remove. Host-side publication, with no drupal.org
+credential in the guest at all, ever, is what `sandbar` builds instead.
+
+This is worth stating precisely, because "the secure option exists but
+cannot be automated" is a much less obvious conclusion than "the secure
+option does not exist" — and because the condition for reopening the
+decision follows from it: if GitLab ever exposes fine-grained token creation
+by API, or makes a group-level boundary selectable by non-members, the
+in-guest loop becomes cheap and this choice should be revisited.
+
+The [publishing guide](../advanced/drupalorg-publishing.md) deliberately does **not** walk through setting up that manual,
+per-fork token yourself as a supported escape hatch. Before that can be
+written up as safe, a specific negative control needs to have been run and
+passed: a token bounded to one issue fork must be shown to **fail** to push
+to a canonical `project/<module>` (as opposed to only its own fork). That
+control has not been run — it needs a real drupal.org account and a
+hand-made fine-grained token — so the instructions are withheld rather than
+published untested. If you set this up for yourself in the meantime, know
+that you are relying on drupal.org's per-fork token scoping doing what it's
+documented to do, unverified by this project.
+
 ## A least-privilege token: reasonable agent access
 
 `sandbar` can hand an agent a GitHub or GitLab token at create time so it can
