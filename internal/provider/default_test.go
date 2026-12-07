@@ -15,7 +15,7 @@ import (
 // its contract testable without a real limactl (Preflight, and every VM
 // lifecycle call, still need one — see cmd/sandbar's limae2e suite for that).
 func TestNewDefaultReturnsAUsableLocalProvider(t *testing.T) {
-	p, err := provider.NewDefault()
+	p, err := provider.NewDefault(provider.GuestOptions{})
 	if err != nil {
 		t.Fatalf("NewDefault() error = %v, want nil", err)
 	}

@@ -22,15 +22,14 @@ import (
 // It resolves to LOCAL Lima only — an unconfigured `sand` behaves exactly as
 // it does today. Provider SELECTION (choosing a remote target instead) is
 // Resolve's job (select.go), which wraps this function as its local path;
-// NewDefault is deliberately given a clean, argument-free signature so a later
-// change can grow it (e.g. into one that reads configuration) without every
-// call site changing shape again.
-func NewDefault() (Provider, error) {
+// Its one argument is the Local profile's guest settings (GuestOptionsFor),
+// which reach the guest through the provisioner's finalize variables.
+func NewDefault(guest GuestOptions) (Provider, error) {
 	core := lima.New(lima.NewExecRunner())
 	// PlaybookDir is left empty: the Provisioner locates the embedded playbook
 	// lazily, the first time a create/reset actually needs it. Locating it here
 	// would make `sandbar shell` — which constructs a provider but never provisions
 	// — pay for (and fail on) playbook extraction just to attach to a VM.
-	prov := &provision.Provisioner{Lima: core}
+	prov := &provision.Provisioner{Lima: core, SkipDiskFlush: guest.SkipDiskFlush}
 	return NewLocalLima(core, prov), nil
 }

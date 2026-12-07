@@ -896,7 +896,7 @@ func (p *proxmoxProvider) runPlaybookPhase(ctx context.Context, name string, cfg
 	// aptUpgrade is false: the finalize phase never asks for an apt upgrade
 	// (only the Lima flow's 30-day in-place refresh does, and
 	// there is no in-place refresh for a template).
-	vars, err := provision.BuildExtraVars(cfg, phase, hostname, profiles.TypeProxmox, false, preservation...)
+	vars, err := provision.BuildExtraVars(cfg, phase, hostname, provision.GuestTarget{Type: profiles.TypeProxmox, SkipDiskFlush: p.guest.SkipDiskFlush}, false, preservation...)
 	if err != nil {
 		return fmt.Errorf("proxmox: building extra-vars (%s phase): %w", phase, err)
 	}

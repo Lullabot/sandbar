@@ -126,6 +126,10 @@ type proxmoxProvider struct {
 	// say WHICH pool or storage it was looking for is a support ticket.
 	host, node, pool, storage, bridge string
 
+	// guest is the profile's in-guest settings, passed to every playbook
+	// phase's extra-vars (runPlaybookPhase).
+	guest GuestOptions
+
 	// imageStorage is the FILE-BASED storage the one-time cloud-image download
 	// lands on (content=import). It is deliberately SEPARATE from storage: the
 	// download-url endpoint only accepts content=import on file-based storages
@@ -312,6 +316,7 @@ func NewProxmox(cfg TargetConfig) (Provider, error) {
 		imageFile:       baseFile,
 		baseImageSHA256: baseSHA,
 		bridge:          cfg.Bridge,
+		guest:           cfg.Guest,
 		ciUser:          ciUser,
 		identityPath:    identityPath,
 		files:           newProxmoxFiles(proxmoxStateRoot(cfg)),

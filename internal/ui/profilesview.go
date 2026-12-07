@@ -66,7 +66,7 @@ var profileFieldLabels = []string{"Name", "Host", "User", "Port", "Identity path
 // "Optional." first, and "Blank → <default>" for anything with a fallback,
 // so a blank field's meaning is legible without leaving the form.
 //
-// Local's rename-only form shows just the first entry (see profileFormSlots),
+// Local's form shows just the first entry and a checkbox (see profileFormSlots),
 // which is why that one must read true for a Local profile too.
 var profileFieldInfo = []string{
 	"Required. Display label for this profile. Rename it freely — VMs, jobs and the last-used pointer follow it by ID, not by name.",
@@ -151,9 +151,33 @@ var proxmoxFieldInfo = []string{
 // position and the checkbox has none — it is not a textinput.Model at all.
 const proxmoxInsecureInfo = "Skip TLS verification of the Proxmox API certificate. Prefer the CA file field for a self-signed cert: this accepts ANY certificate, so anything on the path can read the API token. Space toggles."
 
+// skipDiskFlushInfo is the help for the checkbox every profile type shows.
+const skipDiskFlushInfo = "Each VM stops sending disk flushes to the host: faster installs, builds and resets, but a host crash or power loss can corrupt the VM's filesystem, and so can the host killing the VM (out of memory) on a qcow2 disk, as Lima uses on Linux. Applies from the next create or reset. Space toggles."
+
+// skipDiskFlushSlot is that checkbox's row, shared by all three forms.
+var skipDiskFlushSlot = profileFormField{label: "No disk flush", kind: pffCheckbox, check: pcSkipDiskFlush, info: skipDiskFlushInfo}
+
+// profileCheckbox names which boolean a pffCheckbox row edits.
+type profileCheckbox int
+
+const (
+	pcInsecure profileCheckbox = iota
+	pcSkipDiskFlush
+)
+
+// profileCheckboxValue is the model field behind checkbox c: the one place
+// the toggle key and the view look a checkbox's value up, so a new checkbox is
+// one case here plus its row in profileFormSlots.
+func (m *model) profileCheckboxValue(c profileCheckbox) *bool {
+	if c == pcSkipDiskFlush {
+		return &m.profileSkipDiskFlush
+	}
+	return &m.profileInsecure
+}
+
 // profileFormFieldKind distinguishes a text row (backed by a
-// textinput.Model) from the one boolean row the form can show (Proxmox's
-// insecure checkbox) — the ONLY place any focus/key/view code needs to
+// textinput.Model) from a boolean checkbox row (Proxmox's insecure flag, and
+// every type's skip-disk-flush flag) — the ONLY place any focus/key/view code needs to
 // reason about which is which.
 type profileFormFieldKind int
 
@@ -164,8 +188,8 @@ const (
 
 // profileFormField describes one row of the create/edit form in on-screen —
 // and focus-traversal — order. inputIdx is meaningful only when kind ==
-// pffText; the checkbox row carries no textinput.Model at all (its value
-// lives in model.profileInsecure), which is exactly why introducing it as a
+// pffText; a checkbox row carries no textinput.Model at all (its value
+// lives in the model field profileCheckboxValue names), which is exactly why introducing it as a
 // new field KIND here, rather than overloading it onto profileInputs, keeps
 // the (byte-for-byte unchanged) text-input path untouched: profileInputs
 // stays a plain []textinput.Model for every type, including Proxmox's other
@@ -174,6 +198,9 @@ type profileFormField struct {
 	label    string
 	kind     profileFormFieldKind
 	inputIdx int
+	// check is meaningful only when kind == pffCheckbox: which boolean the
+	// row edits (profileCheckboxValue).
+	check profileCheckbox
 	// info is the help shown under the form while THIS row has focus (see
 	// profileFormInfo). It lives on the row rather than in one table indexed by
 	// focus position — as the VM create form's fieldInfo is — because this
@@ -239,18 +266,19 @@ func (m model) profileFormSlots() []profileFormField {
 			proxmoxSlot(ppUser),
 			proxmoxSlot(ppIdentityPath),
 			proxmoxSlot(ppTokenFile),
-			{label: "Insecure", kind: pffCheckbox, info: proxmoxInsecureInfo},
+			{label: "Insecure", kind: pffCheckbox, check: pcInsecure, info: proxmoxInsecureInfo},
 			proxmoxSlot(ppCAFile),
+			skipDiskFlushSlot,
 		}
 	case profiles.TypeRemoteSSH:
-		return textOnlySlots(profileFieldLabels, profileFieldInfo)
+		return append(textOnlySlots(profileFieldLabels, profileFieldInfo), skipDiskFlushSlot)
 	default: // TypeLocal
-		return textOnlySlots(profileFieldLabels[:1], profileFieldInfo[:1])
+		return append(textOnlySlots(profileFieldLabels[:1], profileFieldInfo[:1]), skipDiskFlushSlot)
 	}
 }
 
 // profileFormFocusIsCheckbox reports whether the form's CURRENT focus is on
-// the (Proxmox-only) insecure checkbox rather than a textinput.Model — the
+// a checkbox row rather than a textinput.Model — the
 // guard updateProfileForm needs so space/enter toggle it instead of either
 // submitting or advancing focus, and so no key loop reaches a text input
 // that has nothing focused right now.
@@ -398,7 +426,7 @@ func buildProfileProvider(p profiles.Profile) (provider.Provider, registry.Scope
 		cfg = provider.TargetConfigFor(p)
 		prov, err = provider.NewProxmox(cfg)
 	default: // TypeLocal
-		prov, err = provider.NewDefault()
+		prov, err = provider.NewDefault(provider.GuestOptionsFor(p))
 		if err != nil {
 			return nil, registry.Scope{}, fmt.Errorf("profile %q: %w", p.Name, err)
 		}
@@ -564,9 +592,14 @@ func (m *model) deleteProfile(id string) {
 // for Proxmox, the same node/pool/storage/image storage/base image/bridge/
 // token file/insecure flag/CA file). It is what tells a pure rename (or any
 // other metadata-only edit) apart from a connection-field edit: only the
-// latter needs a tear-down-and-rebuild and the idle gate. Always true for two
-// Local profiles (both sides zero), which is exactly right — Local has no
-// connection fields, so any edit to it is a rename.
+// latter needs a tear-down-and-rebuild and the idle gate. For two Local
+// profiles only SkipDiskFlush can differ, since Local has no connection
+// fields.
+//
+// SkipDiskFlush is not a connection field, but the provider carries it into
+// every provisioning run (provider.GuestOptionsFor), so it is compared here
+// for the same reason the connection fields are: a change the binding never
+// sees would leave the next create on the old setting.
 //
 // The Proxmox fields used to be missing here entirely — a real bug: editing
 // a Proxmox profile's node or pool was silently read as a pure rename and
@@ -579,7 +612,8 @@ func connectionFieldsEqual(a, b profiles.Profile) bool {
 		a.Node == b.Node && a.Pool == b.Pool && a.Storage == b.Storage &&
 		a.ImageStorage == b.ImageStorage && a.BaseImage == b.BaseImage &&
 		a.Bridge == b.Bridge && a.TokenFile == b.TokenFile &&
-		a.Insecure == b.Insecure && a.CAFile == b.CAFile
+		a.Insecure == b.Insecure && a.CAFile == b.CAFile &&
+		a.SkipDiskFlush == b.SkipDiskFlush
 }
 
 // submitProfileEdit persists an edited profile (from the create/edit form)
@@ -604,7 +638,15 @@ func (m *model) submitProfileEdit(p profiles.Profile) tea.Cmd {
 	rename := connectionFieldsEqual(old, p)
 	if !rename {
 		if job, blocked := m.profileBlockingJobForID(p.ID); blocked {
-			m.profileFormErr = fmt.Errorf("cannot change connection settings for %q: %s is in flight — finish or cancel it first", old.Name, job)
+			// Name the setting the user actually touched: on a Local profile
+			// the disk flush checkbox is the only thing that can get here.
+			what := "connection settings"
+			flushOnly := p
+			flushOnly.SkipDiskFlush = old.SkipDiskFlush
+			if connectionFieldsEqual(old, flushOnly) {
+				what = "the disk flush setting"
+			}
+			m.profileFormErr = fmt.Errorf("cannot change %s for %q: %s is in flight — finish or cancel it first", what, old.Name, job)
 			return nil
 		}
 	}
@@ -632,8 +674,8 @@ func (m *model) submitProfileEdit(p profiles.Profile) tea.Cmd {
 // newProfileInputs builds the form's TEXT inputs: just Name for a Local
 // profile (it has no connection fields and its Type is immutable), the full
 // six for a RemoteSSH profile, or the twelve text fields for a Proxmox
-// profile (its thirteenth row, the insecure checkbox, is not a
-// textinput.Model at all — see model.profileInsecure and profileFormSlots).
+// profile (its checkbox rows are not textinput.Models at all — see
+// profileCheckboxValue and profileFormSlots).
 func newProfileInputs(t profiles.Type) []textinput.Model {
 	n := 1
 	switch t {
@@ -677,7 +719,7 @@ func profileTypeLabel(t profiles.Type) string {
 // any inputs are built. See creatableProfileTypes for the offered types and
 // openProfileFormForType for what a picker selection opens into. Local is
 // never offered: it is permanent and pre-seeded, never created from this
-// screen — see openProfileEditForm for its rename-only edit form.
+// screen — see openProfileEditForm for its edit form (name and the skip-disk-flush checkbox).
 func (m *model) openProfileCreateForm() {
 	m.profileTypeCursor = 0
 	m.profileMsg = ""
@@ -695,6 +737,7 @@ func (m *model) openProfileFormForType(t profiles.Type) tea.Cmd {
 	m.profileFormFocus = 0
 	m.profileFormErr = nil
 	m.profileInsecure = false
+	m.profileSkipDiskFlush = false
 	m.view = viewProfileForm
 	return m.profileInputs[0].Focus()
 }
@@ -705,6 +748,7 @@ func (m *model) openProfileEditForm(p profiles.Profile) tea.Cmd {
 	m.profileFormType = p.Type
 	m.profileInputs = newProfileInputs(p.Type)
 	m.profileInsecure = p.Insecure // meaningless (false) for a non-Proxmox profile
+	m.profileSkipDiskFlush = p.SkipDiskFlush
 	m.profileInputs[pfName].SetValue(p.Name)
 	switch p.Type {
 	case profiles.TypeRemoteSSH:
@@ -741,8 +785,8 @@ func (m *model) openProfileEditForm(p profiles.Profile) tea.Cmd {
 }
 
 // profileFormStep walks the form's fields (profileFormSlots) by delta,
-// wrapping around. A single-field (Local, rename-only) form has nothing to
-// walk between. Landing on the insecure checkbox blurs whatever text input
+// wrapping around. A single-field form has nothing to
+// walk between. Landing on a checkbox blurs whatever text input
 // was previously focused and focuses nothing — there is no textinput.Model
 // backing that row to call .Focus() on.
 //
@@ -782,7 +826,7 @@ func (m model) submitProfileForm() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	p := profiles.Profile{ID: m.profileFormID, Name: name, Type: m.profileFormType, Enabled: true}
+	p := profiles.Profile{ID: m.profileFormID, Name: name, Type: m.profileFormType, Enabled: true, SkipDiskFlush: m.profileSkipDiskFlush}
 	switch m.profileFormType {
 	case profiles.TypeRemoteSSH:
 		p.Host = strings.TrimSpace(m.profileInputs[pfHost].Value())
@@ -917,7 +961,8 @@ func (m model) updateProfileForm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		// and made the row a trap — enter could never leave it, and each press
 		// silently flipped TLS verification off. The footer names space as the
 		// toggle whenever this row exists (profileFormHelp).
-		m.profileInsecure = !m.profileInsecure
+		v := m.profileCheckboxValue(m.profileFormSlots()[m.profileFormFocus].check)
+		*v = !*v
 		return m, nil
 	case key.Matches(msg, m.keys.Save):
 		return m.submitProfileForm()
@@ -944,13 +989,13 @@ func (m model) updateProfileForm(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 // profileFormToggle is the checkbox row's own key, screen-local like
 // profileMove/profileEdit. It earns a footer slot because the checkbox is
-// otherwise undiscoverable: every other row is a text input, so nothing tells
-// the reader that this one takes a key at all.
+// otherwise undiscoverable: the rows around it are text inputs, so nothing
+// tells the reader that this one takes a key at all.
 var profileFormToggle = key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "toggle"))
 
 // profileFormHelp is the create/edit form's footer. The toggle key appears
-// only for a form that actually HAS a checkbox row (Proxmox today), so the
-// Local/RemoteSSH footers stay exactly as they were.
+// only for a form that actually HAS a checkbox row, which since the
+// skip-disk-flush row is every form.
 func (m model) profileFormHelp() []key.Binding {
 	binds := []key.Binding{m.keys.Up, m.keys.Down}
 	for _, s := range m.profileFormSlots() {
@@ -994,7 +1039,7 @@ func (m model) profileFormView() string {
 		}
 		if s.kind == pffCheckbox {
 			box := "[ ]"
-			if m.profileInsecure {
+			if *m.profileCheckboxValue(s.check) {
 				box = "[x]"
 			}
 			// Rendered as one "[x] Insecure" chip rather than the
@@ -1013,7 +1058,7 @@ func (m model) profileFormView() string {
 	// of rendering: the footer is the sole on-screen statement of how to save
 	// or leave the form, and the error is why a save did not happen — help
 	// text is the one part a short terminal can afford to lose. The Proxmox
-	// form is thirteen rows now, so at 80x24 with an error showing this is not
+	// form is fourteen rows now, so at 80x24 with an error showing this is not
 	// hypothetical: unbudgeted, the footer scrolled off the bottom.
 	var tail strings.Builder
 	if m.profileFormErr != nil {

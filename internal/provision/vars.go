@@ -24,6 +24,16 @@ type PreservationVars struct {
 	OnSetupRevision func(string)
 }
 
+// GuestTarget is what the connection profile a VM runs on contributes to its
+// extra-vars: which kind of backend it is, and the profile's guest settings.
+type GuestTarget struct {
+	Type profiles.Type
+	// SkipDiskFlush emits sand_skip_disk_flush for finalize/full, which makes
+	// roles/base tell the guest kernel its disks have no volatile write cache.
+	// See profiles.Profile.SkipDiskFlush.
+	SkipDiskFlush bool
+}
+
 // BuildExtraVars renders the Ansible extra-vars (all.yml) for one provisioning
 // phase, mirroring the original bash provisioner's build_allyml. The phase
 // (base/finalize/full) drives which tasks site.yml runs.
@@ -41,12 +51,12 @@ type PreservationVars struct {
 // cold base build and never for a clone's finalize phase, so every clone from a
 // fresh base skips the upgrade entirely.
 //
-// backend is the connection-profile type the VM runs on. It reaches the guest
+// target.Type is the connection-profile type the VM runs on. It reaches the guest
 // (with the VM's name) only so the agent-context role can tell an agent facts
 // it cannot discover from inside: the name host-side `sandbar` commands take
 // (the hostname may be customised away from it) and which answer applies to
 // reaching a guest port from the workstation.
-func BuildExtraVars(cfg vm.CreateConfig, phase, hostname string, backend profiles.Type, aptUpgrade bool, preservation ...PreservationVars) ([]byte, error) {
+func BuildExtraVars(cfg vm.CreateConfig, phase, hostname string, target GuestTarget, aptUpgrade bool, preservation ...PreservationVars) ([]byte, error) {
 	items := []varItem{
 		{"user_name", cfg.User},
 		{"base_hostname", hostname},
@@ -131,7 +141,12 @@ func BuildExtraVars(cfg vm.CreateConfig, phase, hostname string, backend profile
 			varItem{"user_git_user_name", cfg.GitName},
 			varItem{"user_git_user_email", cfg.GitEmail},
 			varItem{"sandbar_vm_name", cfg.Name},
-			varItem{"sandbar_profile_type", string(backend)},
+			varItem{"sandbar_profile_type", string(target.Type)},
+			// Emitted as an explicit false too, so the role REMOVES a rule
+			// left behind by an older run rather than only ever adding one.
+			// Never emitted for the base phase: the setting belongs to the
+			// profile, and the shared base image must not carry it.
+			varItem{"sand_skip_disk_flush", target.SkipDiskFlush},
 		)
 		if cfg.CloneURL != "" {
 			forge, err := vm.ResolveCloneForge(cfg.CloneURL, cfg.CloneForge)

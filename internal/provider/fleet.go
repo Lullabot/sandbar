@@ -102,7 +102,7 @@ func buildBinding(p profiles.Profile) Binding {
 		}
 		return Binding{Profile: p, Prov: prov, Scope: cfg.Scope()}
 	case profiles.TypeLocal:
-		prov, err := newDefault()
+		prov, err := newDefault(GuestOptionsFor(p))
 		if err != nil {
 			return Binding{Profile: p, Err: err}
 		}
@@ -158,6 +158,7 @@ func TargetConfigFor(p profiles.Profile) TargetConfig {
 			IdentityPath: p.IdentityPath,
 			Insecure:     p.Insecure,
 			CAFile:       p.CAFile,
+			Guest:        GuestOptionsFor(p),
 		}
 	}
 	return TargetConfig{
@@ -167,5 +168,6 @@ func TargetConfigFor(p profiles.Profile) TargetConfig {
 		Port:           p.Port,
 		IdentityPath:   p.IdentityPath,
 		RemoteLimaHome: p.LimaHome,
+		Guest:          GuestOptionsFor(p),
 	}
 }
