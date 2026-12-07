@@ -38,7 +38,7 @@ Three privileges can't be granted at the pool, because a pool can only contain V
 
 ### The default base image
 
-sandbar learns a VM's IP address only from the QEMU guest agent (it's the only IP a pure-API client can read from PVE), and it needs that IP to SSH in and provision the base. So the base image must boot with `qemu-guest-agent` already running. Stock cloud images, including Debian genericcloud, don't ship it, and PVE's API can neither install packages through its built-in cloud-init nor upload a cloud-init snippet. So `base_image` defaults to a project-built golden image: upstream Debian genericcloud with the agent baked in, published as a GitHub release asset and checksum-verified on download. It needs no action from you.
+sandbar learns a VM's IP address only from the QEMU guest agent (it's the only IP a pure-API client can read from PVE), and it needs that IP to SSH in and prepare the base. So the base image must boot with `qemu-guest-agent` already running. Stock cloud images, including Debian genericcloud, don't ship it, and PVE's API can neither install packages through its built-in cloud-init nor upload a cloud-init snippet. So `base_image` defaults to a project-built golden image: upstream Debian genericcloud with the agent baked in, published as a GitHub release asset and checksum-verified on download. It needs no action from you.
 
 **A custom `base_image`** must likewise have `qemu-guest-agent` installed and enabled, or the base build hangs waiting for the agent. Bake it in offline on any Linux machine with libguestfs' `guestfs-tools`:
 

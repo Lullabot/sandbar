@@ -255,7 +255,7 @@ For what each field means, and its default, see [Connection profile fields](../r
 
 ## Create your first VM
 
-Create a VM on the new profile as usual. See [Create and manage VMs](../using-sandbar/manage-vms.md). sandbar builds its base template from a cloud image the first time you create a VM. This takes a few minutes: it downloads the image, runs the same Ansible provisioning the other backends use, and converts the result to a PVE template. After that, it clones each new VM from the template. The board header shows the node's real CPU, memory and storage usage, sampled from the API.
+Create a VM on the new profile as usual. See [Create and manage VMs](../using-sandbar/manage-vms.md). sandbar builds its base template from a cloud image the first time you create a VM. This takes a few minutes: it downloads the image, boots it once to prepare it, and converts the result to a PVE template. After that, it clones each new VM from the template, and runs the same Ansible playbook on it that the other backends use. Ansible runs on each new VM, never on the template. The board header shows the node's real CPU, memory and storage usage, sampled from the API.
 
 !!! warning "Unflushed writes can be lost if the host loses power"
     sandbar configures a VM's disk with writeback caching. Keep important work committed and pushed to a remote repository. See [VM disk settings](../reference/proxmox.md#vm-disk-settings).
