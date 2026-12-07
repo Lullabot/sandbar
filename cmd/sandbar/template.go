@@ -216,8 +216,9 @@ func runTemplateList(args []string) int {
 		fmt.Fprintf(fs.Output(), `Usage: sandbar template list [--profile P]
 
 List golden templates in scope: name, disk size, creation date, source VM,
-and whether the template is stale against the playbook this build of sandbar
-embeds.
+and whether the template was built on the current base image. STATUS is
+current, stale (the base image has changed since) or unknown (sandbar
+can't tell).
 
 Flags:
 `)
