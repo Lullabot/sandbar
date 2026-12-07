@@ -2083,7 +2083,9 @@
 <p>A VM keeps running when you quit the board.</p>
 </div>
 <h2 id="change-a-vms-size">Change a VM's size</h2>
-<p>To give a VM more CPUs, memory or disk, reset it with the new values: press <code>R</code> on its tile, or run <code>sandbar reset NAME</code> with <code>--cpus</code>, <code>--memory</code> or <code>--disk</code>. A reset rebuilds the VM, so choose what to keep first.</p>
+<p>To change a VM's CPUs, memory or disk, reset it with the new values: press <code>R</code> on its tile, or run <code>sandbar reset NAME</code> with <code>--cpus</code>, <code>--memory</code> or <code>--disk</code>. A reset rebuilds the VM, so choose what to keep first.</p>
+<p>A reset builds a new disk, so you can make it smaller as well as larger, down to 20 GiB. Make sure what you keep fits on the new disk: if it doesn't, the reset fails after the old VM is deleted. Finish it with a larger disk by adding <code>--disk</code> to the command the error gives you, for example <code>sandbar reset NAME --from-backup DIR --disk 50GiB</code>. See <a href="../reset/#a-reset-fails-after-the-vm-was-deleted">A reset fails after the VM was deleted</a>.</p>
+<p>A VM's disk size is a limit, not space it takes up front: on your machine, the disk file grows only as the VM writes to it. You don't need to make a disk smaller to save space on your workstation.</p>
 <div class="admonition warning">
 <p class="admonition-title">A reset deletes anything outside your home folder</p>
 <p>A reset can keep only folders inside your home folder in the VM. Everything else is deleted, including Docker's data, so a DDEV site's database is lost even if you keep the whole home folder. Work you haven't pushed is lost too, unless you keep its checkout or the whole home folder.</p>

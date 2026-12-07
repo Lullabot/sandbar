@@ -2739,9 +2739,13 @@ VM's persistent disk and never appears in a process listing inside the guest.</p
 the base. Each clone is then grown from that floor up to <code>--disk</code> once, before
 its first start (on a Lima profile, <code>limactl edit --set '.disk=...'</code>; on
 Proxmox, a disk resize through the API).</p>
-<p>Because the underlying qcow2 disk can grow but not shrink live, a <code>--disk</code>
-smaller than the 20GiB floor is not something you can actually get: asking for
-less does not shrink the clone below the floor it started at.</p>
+<p>Because a disk can grow but not shrink in place, <code>--disk</code> must be at least the
+20GiB floor; <code>sandbar</code> rejects a smaller value before it builds anything. A reset
+clones a new disk from the base, so <code>sandbar reset --disk</code> can make a VM's disk
+smaller than it was, down to the same floor. The data the reset keeps must fit
+on the new disk; if it doesn't, finish the failed reset with
+<code>--from-backup DIR --disk SIZE</code>. A VM created from a <a href="../../advanced/templates/">template</a> starts
+from the template's disk instead of the base.</p>
 <h3 id="samba_enabled-does-not-apply-here"><code>samba_enabled</code> does not apply here</h3>
 <p>Lima's Debian image role supports Samba-based host-home sharing, and its own
 Ansible defaults may say otherwise, but <code>sandbar</code> forces
@@ -2953,7 +2957,7 @@ the command above.</p>
 <td><code>--disk</code></td>
 <td>string</td>
 <td><em>this VM's</em></td>
-<td>Disk size. A clone's disk can grow but never shrink, so a smaller value is not something you can actually get (see <a href="#disk-sizing">disk sizing</a>).</td>
+<td>Disk size, at least <code>20GiB</code>. A reset rebuilds the disk, so the value can be smaller than the VM's current size (see <a href="#disk-sizing">disk sizing</a>).</td>
 </tr>
 <tr>
 <td><code>--hostname</code></td>
@@ -3115,7 +3119,7 @@ rotated later without a rebuild. See <a href="../../using-sandbar/secrets/#githu
 <a id="__codelineno-5-64" name="__codelineno-5-64" href="#__codelineno-5-64"></a>  -cpus string
 <a id="__codelineno-5-65" name="__codelineno-5-65" href="#__codelineno-5-65"></a>        vCPUs (default: whatever this VM has)
 <a id="__codelineno-5-66" name="__codelineno-5-66" href="#__codelineno-5-66"></a>  -disk string
-<a id="__codelineno-5-67" name="__codelineno-5-67" href="#__codelineno-5-67"></a>        Disk size, e.g. 100GiB (default: whatever this VM has; a clone's disk can grow but never shrink)
+<a id="__codelineno-5-67" name="__codelineno-5-67" href="#__codelineno-5-67"></a>        Disk size, e.g. 100GiB (default: whatever this VM has; at least 20GiB. A reset rebuilds the disk, so it can be smaller than before)
 <a id="__codelineno-5-68" name="__codelineno-5-68" href="#__codelineno-5-68"></a>  -docker-proxy-host string
 <a id="__codelineno-5-69" name="__codelineno-5-69" href="#__codelineno-5-69"></a>        Docker registry pull-through proxy host (default: whatever this VM has)
 <a id="__codelineno-5-70" name="__codelineno-5-70" href="#__codelineno-5-70"></a>  -domain string
