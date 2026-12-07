@@ -104,16 +104,22 @@ Turn on *No disk flush* in a profile's form, or set `skip_disk_flush: true` in `
 
 With the setting on, each VM tells its own kernel that its disk has no write cache, so the VM stops asking the host to flush its writes to disk. Without it, every `fsync` in the VM waits for the host's disk. The gain is largest on a Proxmox host with ZFS storage, where each flush is a synchronous ZFS write, and on a Linux host running Lima. It is smaller on a Mac, where Lima's flushes already cost less.
 
-The setting changes what a crash can do:
+The setting changes what a crash can do to the VM's filesystem. With the setting off, the VM's filesystem recovers after any of these, though it may lose its last few seconds of writes. With the setting on:
 
-| What crashes | Setting off | Setting on |
+| What happens | Raw disk volume | qcow2 disk image |
 | --- | --- | --- |
-| The VM | Nothing written is lost | Nothing written is lost |
-| The host, or the host loses power | The VM loses its last few seconds of writes | The VM's filesystem can be corrupted |
+| The VM's own kernel crashes, or you reset the VM | Recovers | Recovers |
+| The host kills the VM's process, for example when the host runs out of memory | Recovers | Can be corrupted |
+| The host crashes or loses power | Can be corrupted | Can be corrupted |
 
-The host can write the VM's data to its disk in any order, and the VM no longer asks it to stop and catch up, so after a host crash the VM's filesystem may point at data that never reached the disk.
+Which disk type your VMs have depends on where they run:
 
-We recommend turning it on for a server with stable power, where you can reset or recreate a VM if the host ever crashes. Leave it off on a laptop that might run out of battery while a VM holds work you haven't pushed.
+- **Raw volume:** Proxmox ZFS, LVM and LVM-thin storage, and Lima on a Mac, which uses Apple's virtualization framework.
+- **qcow2 image:** Lima on a Linux host, which uses QEMU. That includes the Local profile on Linux and Remote SSH profiles that point at a Linux host.
+
+When the host crashes, it can lose writes the VM was told were safe, in any order, so the VM's filesystem may point at data that never reached the disk. A killed VM process is different, because the host stays up and still writes everything the VM was told was safe. A qcow2 image is the exception: QEMU keeps its record of where each block of the image lives in its own memory, and saves it to the image when the VM sends a flush. With the setting on, the VM sends none, so killing QEMU can lose those records along with the data they point to.
+
+We recommend turning it on for a server with stable power, where you can reset or recreate a VM if the host ever crashes. On a qcow2 host, also give the host enough memory for every VM it runs, so it never has to kill one. Leave the setting off on a laptop that might run out of battery while a VM holds work you haven't pushed.
 
 `sandbar` applies the setting when it creates or resets a VM. A VM that already exists keeps the setting it was built with until you reset it. Changing it rebuilds the profile's connection, so, like a connection field, you can only change it while the profile is idle.
 

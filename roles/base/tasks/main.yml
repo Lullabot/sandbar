@@ -55,9 +55,11 @@
 # cache, so the block layer drops flush and FUA requests instead of sending
 # them. Under QEMU's writeback cache (Proxmox and Lima/QEMU) each of those is
 # an fdatasync on the host, and on a ZFS zvol a ZIL commit, which is what makes
-# npm installs and a reset's home copy slow. A guest crash loses nothing; a
-# HOST crash can corrupt the guest filesystem, because the host may then write
-# the guest's blocks back out of order.
+# npm installs and a reset's home copy slow. A guest kernel crash loses
+# nothing; a HOST crash can corrupt the guest filesystem, because the host may
+# then write the guest's blocks back out of order. On a qcow2 image (Lima's
+# QEMU driver) so can the host killing QEMU, which holds the image's
+# block-location records in memory until a flush.
 #
 # sd* is a Proxmox virtio-scsi disk, vd* a Lima virtio-blk disk. Runs early so
 # the rest of finalize (agent installs, the project clone) benefits. sandbar

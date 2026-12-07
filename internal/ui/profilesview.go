@@ -152,7 +152,7 @@ var proxmoxFieldInfo = []string{
 const proxmoxInsecureInfo = "Skip TLS verification of the Proxmox API certificate. Prefer the CA file field for a self-signed cert: this accepts ANY certificate, so anything on the path can read the API token. Space toggles."
 
 // skipDiskFlushInfo is the help for the checkbox every profile type shows.
-const skipDiskFlushInfo = "Each VM stops sending disk flushes to the host: faster installs, builds and resets, but a host crash or power loss can corrupt the VM's filesystem. Applies from the next create or reset. Space toggles."
+const skipDiskFlushInfo = "Each VM stops sending disk flushes to the host: faster installs, builds and resets, but a host crash or power loss can corrupt the VM's filesystem, and so can the host killing the VM (out of memory) on a qcow2 disk, as Lima uses on Linux. Applies from the next create or reset. Space toggles."
 
 // skipDiskFlushSlot is that checkbox's row, shared by all three forms.
 var skipDiskFlushSlot = profileFormField{label: "No disk flush", kind: pffCheckbox, check: pcSkipDiskFlush, info: skipDiskFlushInfo}

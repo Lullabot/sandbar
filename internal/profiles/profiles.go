@@ -84,9 +84,14 @@ type Profile struct {
 	// cache, a ZIL commit on a ZFS zvol), which dominates the cost of
 	// metadata-heavy work such as npm installs and a reset's home copy.
 	//
-	// The trade: a guest crash loses nothing, but a HOST crash or power loss
-	// can leave the guest's filesystem corrupt, because with no flushes the
-	// host may write the guest's blocks back in any order. It is off by
+	// The trade: a guest kernel crash loses nothing, but a HOST crash or power
+	// loss can leave the guest's filesystem corrupt, because with no flushes
+	// the host may write the guest's blocks back in any order. So can the host
+	// killing QEMU (an OOM kill, say) when the disk is a qcow2 image, as Lima
+	// uses on Linux: QEMU holds qcow2's block-location records in its own
+	// memory until a flush, and they die with the process. A raw volume (a
+	// Proxmox zvol, Lima on macOS) survives that, since every write the guest
+	// was told about is already in the surviving host kernel. It is off by
 	// default and is a guest setting applied during finalize, so it takes
 	// effect on the next create or reset, never on a running VM.
 	SkipDiskFlush bool `yaml:"skip_disk_flush,omitempty"`
