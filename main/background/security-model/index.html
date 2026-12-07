@@ -978,7 +978,7 @@
   <span class="md-ellipsis">
     
   
-    Where VMs run
+    Run VMs on another machine
   
 
     
@@ -1006,7 +1006,7 @@
   <span class="md-ellipsis">
     
   
-    Proxmox VE setup
+    Set up a Proxmox VE host
   
 
     
@@ -1034,7 +1034,7 @@
   <span class="md-ellipsis">
     
   
-    Golden templates
+    Save a VM as a template
   
 
     
@@ -1062,7 +1062,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing to drupal.org
+    Publish to a drupal.org issue fork
   
 
     
@@ -1232,6 +1232,62 @@
     
   
     Available tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection profile fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox VE details
   
 
     
@@ -1487,6 +1543,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Publishing to drupal.org: agent decides what, host decides where">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-publication-is-host-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why publication is host-side
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1810,6 +1883,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Publishing to drupal.org: agent decides what, host decides where">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-publication-is-host-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why publication is host-side
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2093,6 +2183,51 @@ agent cannot directly reach, and stops there:</p>
   to come from the credential's own boundary, or from its absence, exactly as
   above.</li>
 </ul>
+<h3 id="why-publication-is-host-side">Why publication is host-side</h3>
+<p>The obvious alternative — give the guest a drupal.org credential and let it
+<code>git push</code> directly, the same way Landing lets a guest push to GitHub with
+its own least-privilege token — does exist as a <em>manual</em> option: you can
+create a drupal.org <strong>fine-grained personal access token bounded to a
+single issue fork</strong> through GitLab's web UI and place it in the guest
+yourself, the same way you'd hand-configure any other credential. That
+narrower token genuinely works for the one fork it names.</p>
+<p><code>sandbar</code> does not automate that, for one concrete reason: <strong>GitLab exposes no
+API that can create a fine-grained token.</strong> Its self-service endpoint,
+<code>POST /user/personal_access_tokens</code>, accepts only the <code>k8s_proxy</code> and
+<code>self_rotate</code> scopes and takes no access-boundary parameter at all, so there
+is nothing for <code>sandbar</code> to call. Creation is a web-UI act; only <em>rotation</em> is
+automatable. That is a property of GitLab itself, not of drupal.org.</p>
+<p>Two other routes to a narrow token are closed as well, and they are closed
+for different reasons worth keeping straight:</p>
+<ul>
+<li>A <strong>project access token</strong> is a different mechanism, and it does have a
+  creation endpoint — but it requires Maintainer on the project, and
+  drupal.org grants everyone only Developer on an issue fork, including a
+  module's own maintainer on a fork they created themselves. drupal.org
+  additionally blocks that endpoint at its edge, for every caller (along
+  with deploy tokens and deploy keys — see the edge allowlist above).</li>
+<li>A <strong>classic</strong> personal access token cannot be scoped to a project at all.</li>
+</ul>
+<p>So a fine-grained token has to be made by hand, in the web UI, one issue
+fork at a time — and a manual web-UI trip per issue is exactly the friction
+publication exists to remove. Host-side publication, with no drupal.org
+credential in the guest at all, ever, is what <code>sandbar</code> builds instead.</p>
+<p>This is worth stating precisely, because "the secure option exists but
+cannot be automated" is a much less obvious conclusion than "the secure
+option does not exist" — and because the condition for reopening the
+decision follows from it: if GitLab ever exposes fine-grained token creation
+by API, or makes a group-level boundary selectable by non-members, the
+in-guest loop becomes cheap and this choice should be revisited.</p>
+<p>The <a href="../../advanced/drupalorg-publishing/">publishing guide</a> deliberately does <strong>not</strong> walk through setting up that manual,
+per-fork token yourself as a supported escape hatch. Before that can be
+written up as safe, a specific negative control needs to have been run and
+passed: a token bounded to one issue fork must be shown to <strong>fail</strong> to push
+to a canonical <code>project/&lt;module&gt;</code> (as opposed to only its own fork). That
+control has not been run — it needs a real drupal.org account and a
+hand-made fine-grained token — so the instructions are withheld rather than
+published untested. If you set this up for yourself in the meantime, know
+that you are relying on drupal.org's per-fork token scoping doing what it's
+documented to do, unverified by this project.</p>
 <h2 id="a-least-privilege-token-reasonable-agent-access">A least-privilege token: reasonable agent access</h2>
 <p><code>sandbar</code> can hand an agent a GitHub or GitLab token at create time so it can
 clone, pull, and push from inside the VM. An autonomous agent uses whatever

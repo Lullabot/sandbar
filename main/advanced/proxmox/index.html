@@ -27,7 +27,7 @@
     
     
       
-        <title>Proxmox VE setup - sandbar</title>
+        <title>Set up a Proxmox VE host - sandbar</title>
       
     
     
@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#proxmox-ve-setup" class="md-skip">
+        <a href="#set-up-a-proxmox-ve-host" class="md-skip">
           Skip to content
         </a>
       
@@ -121,7 +121,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Proxmox VE setup
+              Set up a Proxmox VE host
             
           </span>
         </div>
@@ -983,7 +983,7 @@
   <span class="md-ellipsis">
     
   
-    Where VMs run
+    Run VMs on another machine
   
 
     
@@ -1020,7 +1020,7 @@
   <span class="md-ellipsis">
     
   
-    Proxmox VE setup
+    Set up a Proxmox VE host
   
 
     
@@ -1038,7 +1038,7 @@
   <span class="md-ellipsis">
     
   
-    Proxmox VE setup
+    Set up a Proxmox VE host
   
 
     
@@ -1064,10 +1064,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#prerequisites" class="md-nav__link">
+  <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prerequisites
+        Before you start
       
     </span>
   </a>
@@ -1075,10 +1075,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#all-of-it-in-one-script" class="md-nav__link">
+  <a href="#run-the-setup-script" class="md-nav__link">
     <span class="md-ellipsis">
       
-        All of it in one script
+        Run the setup script
       
     </span>
   </a>
@@ -1086,60 +1086,71 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#step-1-create-a-dedicated-pool" class="md-nav__link">
+  <a href="#set-up-by-hand" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 1 — Create a dedicated pool
+        Set up by hand
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-2-create-the-minimum-privilege-role" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 2 — Create the minimum-privilege role
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-3-create-a-user-and-an-api-token" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 3 — Create a user and an API token
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-4-bind-the-role-to-the-user-at-the-pool" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 4 — Bind the role to the user at the pool
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-5-grant-the-three-privileges-that-cant-be-pool-scoped" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 5 — Grant the three privileges that can't be pool-scoped
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Step 5 — Grant the three privileges that can&#39;t be pool-scoped">
+    <nav class="md-nav" aria-label="Set up by hand">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-create-a-dedicated-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Create a dedicated pool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-create-the-minimum-privilege-role" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Create the minimum-privilege role
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-create-a-user-and-an-api-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Create a user and an API token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-bind-the-role-to-the-user-at-the-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Bind the role to the user at the pool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-grant-the-three-privileges-that-cant-be-pool-scoped" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Grant the three privileges that can't be pool-scoped
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#verify-the-scope" class="md-nav__link">
@@ -1158,99 +1169,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#step-6-point-sandbar-at-the-host" class="md-nav__link">
+  <a href="#add-the-profile-to-sandbar" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 6 — Point sandbar at the host
+        Add the profile to sandbar
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ssh-host-keys" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        SSH host keys
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#mac-addresses-survive-a-rebuild" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        MAC addresses survive a rebuild
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#vm-names-in-dns" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        VM names in DNS
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#how-sandbar-configures-a-vms-disk" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How sandbar configures a VM's disk
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-base-template-is-shared" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The base template is shared
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#a-separate-pool-for-automated-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        A separate pool for automated tests
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#start-at-host-boot" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Start at host boot
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Start at host boot">
+    <nav class="md-nav" aria-label="Add the profile to sandbar">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#how-if-running-works" class="md-nav__link">
+  <a href="#on-the-board" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How If running works
+        On the board
       
     </span>
   </a>
@@ -1258,10 +1192,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#existing-vms" class="md-nav__link">
+  <a href="#in-profilesyaml" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Existing VMs
+        In profiles.yaml
       
     </span>
   </a>
@@ -1270,6 +1204,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-your-first-vm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create your first VM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
   
 </li>
       
@@ -1296,7 +1252,7 @@
   <span class="md-ellipsis">
     
   
-    Golden templates
+    Save a VM as a template
   
 
     
@@ -1324,7 +1280,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing to drupal.org
+    Publish to a drupal.org issue fork
   
 
     
@@ -1494,6 +1450,62 @@
     
   
     Available tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection profile fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox VE details
   
 
     
@@ -1907,10 +1919,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#prerequisites" class="md-nav__link">
+  <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Prerequisites
+        Before you start
       
     </span>
   </a>
@@ -1918,10 +1930,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#all-of-it-in-one-script" class="md-nav__link">
+  <a href="#run-the-setup-script" class="md-nav__link">
     <span class="md-ellipsis">
       
-        All of it in one script
+        Run the setup script
       
     </span>
   </a>
@@ -1929,60 +1941,71 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#step-1-create-a-dedicated-pool" class="md-nav__link">
+  <a href="#set-up-by-hand" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 1 — Create a dedicated pool
+        Set up by hand
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-2-create-the-minimum-privilege-role" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 2 — Create the minimum-privilege role
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-3-create-a-user-and-an-api-token" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 3 — Create a user and an API token
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-4-bind-the-role-to-the-user-at-the-pool" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 4 — Bind the role to the user at the pool
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#step-5-grant-the-three-privileges-that-cant-be-pool-scoped" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Step 5 — Grant the three privileges that can't be pool-scoped
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Step 5 — Grant the three privileges that can&#39;t be pool-scoped">
+    <nav class="md-nav" aria-label="Set up by hand">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-create-a-dedicated-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Create a dedicated pool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-create-the-minimum-privilege-role" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Create the minimum-privilege role
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-create-a-user-and-an-api-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Create a user and an API token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-bind-the-role-to-the-user-at-the-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Bind the role to the user at the pool
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-grant-the-three-privileges-that-cant-be-pool-scoped" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Grant the three privileges that can't be pool-scoped
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#verify-the-scope" class="md-nav__link">
@@ -2001,99 +2024,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#step-6-point-sandbar-at-the-host" class="md-nav__link">
+  <a href="#add-the-profile-to-sandbar" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Step 6 — Point sandbar at the host
+        Add the profile to sandbar
       
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#ssh-host-keys" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        SSH host keys
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#mac-addresses-survive-a-rebuild" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        MAC addresses survive a rebuild
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#vm-names-in-dns" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        VM names in DNS
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#how-sandbar-configures-a-vms-disk" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        How sandbar configures a VM's disk
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#the-base-template-is-shared" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The base template is shared
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#a-separate-pool-for-automated-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        A separate pool for automated tests
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#start-at-host-boot" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Start at host boot
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Start at host boot">
+    <nav class="md-nav" aria-label="Add the profile to sandbar">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#how-if-running-works" class="md-nav__link">
+  <a href="#on-the-board" class="md-nav__link">
     <span class="md-ellipsis">
       
-        How If running works
+        On the board
       
     </span>
   </a>
@@ -2101,10 +2047,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#existing-vms" class="md-nav__link">
+  <a href="#in-profilesyaml" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Existing VMs
+        In profiles.yaml
       
     </span>
   </a>
@@ -2113,6 +2059,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#create-your-first-vm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create your first VM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
   
 </li>
       
@@ -2136,100 +2104,58 @@
   
 
 
-<h1 id="proxmox-ve-setup">Proxmox VE Setup</h1>
-<p><code>sandbar</code> can run VMs on a <a href="https://www.proxmox.com/">Proxmox VE</a> host through its
-REST API. Once it's set up, a Proxmox host is just another place VMs can run —
-same board, same commands, same keybindings as a VM on your own machine (see
-<a href="../connection-profiles/">Where VMs Run</a>). What it needs first is some one-time
-setup on the Proxmox side, and that setup is what this page is about.</p>
-<p>The design goal is a <strong>least-privilege, pool-scoped</strong> token: <code>sandbar</code> gets exactly
-the permissions it needs to run its create/clone/delete workflow, confined to a
-dedicated <a href="https://pve.proxmox.com/wiki/User_Management#pveum_pools">resource pool</a>,
-so it <strong>cannot see or touch any VM outside that pool</strong> — not by accident, not by
-a bug, not at all. That isolation is structural (Proxmox enforces it), not a
-matter of <code>sandbar</code> behaving well.</p>
+<h1 id="set-up-a-proxmox-ve-host">Set up a Proxmox VE host</h1>
+<p>sandbar can run VMs on a <a href="https://www.proxmox.com/">Proxmox VE</a> host through its REST API. Once it's set up, a Proxmox host is another place VMs can run, with the same board, commands and keys as a VM on your own machine. See <a href="../connection-profiles/">Run VMs on another machine</a>. You set up the Proxmox side once, then add the host's profile to sandbar.</p>
+<p>The setup gives sandbar a least-privilege API token with only the permissions its create, clone and delete workflow needs. The token is confined to a dedicated <a href="https://pve.proxmox.com/wiki/User_Management#pveum_pools">resource pool</a>, so it can't see or touch any VM outside that pool. Proxmox enforces that isolation, so it doesn't depend on sandbar behaving well.</p>
+<p>This page covers:</p>
+<ul>
+<li>Checking the host's prerequisites.</li>
+<li>Running the setup script.</li>
+<li>Doing the same setup by hand, instead of running the script.</li>
+<li>Verifying that the token is confined to the pool.</li>
+<li>Adding the Proxmox profile to sandbar and creating your first VM.</li>
+</ul>
 <div class="admonition info">
 <p class="admonition-title">What you'll set up</p>
 <ol>
-<li>A dedicated <strong>pool</strong> for <code>sandbar</code>'s VMs.</li>
+<li>A dedicated <strong>pool</strong> for sandbar's VMs.</li>
 <li>A custom <strong>role</strong> holding the minimum privileges.</li>
 <li>A dedicated <strong>user</strong> and an <strong>API token</strong> that inherits the user's rights.</li>
-<li><strong>ACLs</strong> binding the role to the <strong>user</strong> at the pool — plus three
-   privileges that Proxmox does not allow to be pool-scoped, granted at the
-   narrowest path that works.</li>
-<li>Optionally, a <strong>second isolated pool</strong> for automated tests.</li>
+<li><strong>ACLs</strong> binding the role to the <strong>user</strong> at the pool, plus three privileges that Proxmox doesn't allow to be pool-scoped, granted at the narrowest path that works.</li>
+<li>Optionally, a <strong>second isolated pool</strong> for automated tests. See <a href="../../contributing/development/#a-separate-pool-for-automated-tests">A separate pool for automated tests</a>.</li>
 </ol>
 </div>
-<p>Everything below is run on the Proxmox host (or any machine with <code>pveum</code> and
-cluster access) as a full admin — usually <code>root@pam</code>.</p>
-<h2 id="prerequisites">Prerequisites</h2>
+<p>Run everything below as a full admin, usually <code>root@pam</code>, on the Proxmox host or any machine with <code>pveum</code> and cluster access.</p>
+<p><a id="prerequisites"></a></p>
+<h2 id="before-you-start">Before you start</h2>
 <ul>
-<li><strong>Proxmox VE 9.0 or newer.</strong> <code>sandbar</code> checks the version at preflight and
-  refuses an older host. The minimum-privilege role below is expressed in PVE 9's
-  privilege vocabulary — it relies on the <code>VM.GuestAgent.*</code> privileges introduced
-  in PVE 9, and PVE 9 removed the old <code>VM.Monitor</code> privilege — so it cannot be
-  created on an 8.x host.</li>
-<li><strong>A storage that supports <code>images</code> content</strong> for VM disks (e.g. <code>local-lvm</code>, a
-  ZFS pool, or a directory storage with <em>Disk image</em> enabled). The built-in
-  <code>local</code> storage does <strong>not</strong> hold disk images by default, so <code>sandbar</code> cannot put
-  a VM disk or a cloud-init drive there.</li>
+<li><strong>Proxmox VE 9.0 or newer.</strong> sandbar checks the version at preflight and refuses an older host. The minimum-privilege role below uses PVE 9's privilege names. It relies on the <code>VM.GuestAgent.*</code> privileges introduced in PVE 9, and PVE 9 removed the old <code>VM.Monitor</code> privilege, so you can't create the role on an 8.x host.</li>
+<li><strong>A storage that supports <code>images</code> content</strong> for VM disks, such as <code>local-lvm</code>, a ZFS pool, or a directory storage with <em>Disk image</em> enabled. The built-in <code>local</code> storage doesn't hold disk images by default, so sandbar can't put a VM disk or a cloud-init drive there.</li>
 <li>
-<p><strong>A file-based storage that supports <code>import</code> content</strong> for the one-time
-  cloud-image download — a <strong>directory</strong>, <strong>NFS</strong>, or <strong>CIFS</strong> storage. <code>sandbar</code>
-  downloads the base image with PVE's <code>download-url</code> (content type <code>import</code>),
-  which <strong>block</strong> storages (<code>zfspool</code>, <code>lvm-thin</code>, RBD) reject with <em>"not a file
-  based storage"</em>. This is a <strong>separate</strong> storage from the disk storage above and
-  defaults to <code>local</code>; set the profile's <code>image_storage</code> to override it. If your
-  disk storage is a directory that already enables <code>import</code>, point <code>image_storage</code>
-  at it and the same storage serves both.</p>
+<p><strong>A file-based storage that supports <code>import</code> content</strong> for the one-time cloud-image download: a directory, NFS or CIFS storage. sandbar downloads the base image with PVE's <code>download-url</code> (content type <code>import</code>), which block storages (<code>zfspool</code>, <code>lvm-thin</code>, RBD) reject with <em>"not a file based storage"</em>. This is a separate storage from the disk storage above, and defaults to <code>local</code>. Set the profile's <code>image_storage</code> to use a different one. If your disk storage is a directory that already enables <code>import</code>, point <code>image_storage</code> at it and the same storage serves both.</p>
 <div class="admonition tip">
 <p class="admonition-title">Enabling <code>import</code> on <code>local</code></p>
-<p>The default <code>local</code> is a directory storage but often ships without the
-<code>import</code> content type. Enable it once with
-<code>pvesm set local --content iso,vztmpl,backup,import</code> (keep whatever it
-already lists), or point <code>image_storage</code> at another file-based storage.</p>
+<p>The default <code>local</code> is a directory storage but often ships without the <code>import</code> content type. Enable it once with <code>pvesm set local --content iso,vztmpl,backup,import</code> (keep whatever it already lists), or point <code>image_storage</code> at another file-based storage.</p>
 </div>
-<ul>
-<li><strong>A Linux bridge</strong> for VM networking (usually <code>vmbr0</code>).</li>
-<li><strong>Network reachability from the machine running <code>sandbar</code> to the VM subnet.</strong>
-  <code>sandbar</code> talks to guests over SSH once they boot (it discovers each VM's IP from
-  the guest agent), so your workstation must be able to reach the addresses the
-  VMs get on that bridge.</li>
-<li><strong>An SSH key pair used only for <code>sandbar</code>.</strong> <code>sandbar</code> installs the public key into each guest via cloud-init and then connects with the private key, so the profile's <code>identity_path</code> must point to a private key whose <code>.pub</code> sits beside it. We recommend a key you use for nothing else (<code>ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519</code>), because every guest connection presents it to a VM an agent has root in; see <a href="../../background/security-model/#guests-are-offered-only-the-identity_path-key">Guests are offered only the <code>identity_path</code> key</a>. Unlike a <code>remote-ssh</code> profile, a Proxmox profile cannot fall back to the SSH agent — it needs the <code>.pub</code> file to hand to cloud-init.</li>
-<li><strong>The <code>qemu-guest-agent</code></strong> is installed by <code>sandbar</code>'s provisioning into the base
-  image, so you don't need to prepare an image yourself — <code>sandbar</code> builds its base
-  template from a cloud image the first time you create a VM.</li>
-</ul>
 </li>
+<li>
+<p><strong>A Linux bridge</strong> for VM networking, usually <code>vmbr0</code>.</p>
+</li>
+<li><strong>Network access from the machine running sandbar to the VM subnet.</strong> Once a VM boots, sandbar finds its IP address from the guest agent and connects to it over SSH, so your workstation must be able to reach the addresses the VMs get on that bridge.</li>
+<li><strong>An SSH key pair used only for sandbar.</strong> sandbar installs the public key into each VM through cloud-init and then connects with the private key, so the profile's <code>identity_path</code> must point to a private key whose <code>.pub</code> sits beside it. We recommend a key you use for nothing else (<code>ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519</code>), because every connection presents it to a VM an agent has root in. See <a href="../../background/security-model/#guests-are-offered-only-the-identity_path-key">Guests are offered only the <code>identity_path</code> key</a>. Unlike a <code>remote-ssh</code> profile, a Proxmox profile can't fall back to the SSH agent: it needs the <code>.pub</code> file to hand to cloud-init.</li>
+<li><strong>No image to prepare.</strong> sandbar's provisioning installs <code>qemu-guest-agent</code> into the base image, so you don't need to prepare an image yourself. sandbar builds its base template from a cloud image the first time you create a VM.</li>
 </ul>
-<h2 id="all-of-it-in-one-script">All of it in one script</h2>
-<p>Every command on this page, in order, is also packaged as a single script —
-<a href="../proxmox-setup.sh"><code>proxmox-setup.sh</code></a>. All of its settings are environment
-variables in one block at the top, so the usual case is overriding two or three
-of them. Copy it to the Proxmox host and run it there as a full admin
-(<code>root@pam</code>):</p>
+<p><a id="all-of-it-in-one-script"></a></p>
+<h2 id="run-the-setup-script">Run the setup script</h2>
+<p><a href="../proxmox-setup.sh"><code>proxmox-setup.sh</code></a> runs every command on this page, in order. Its settings are environment variables in one block at the top, and you usually override two or three of them. Copy it to the Proxmox host and run it there as a full admin (<code>root@pam</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">SAND_DISK_STORAGE</span><span class="o">=</span>local-lvm<span class="w"> </span><span class="nv">SAND_IMAGE_STORAGE</span><span class="o">=</span><span class="nb">local</span><span class="w"> </span>./proxmox-setup.sh
 </code></pre></div>
-<p>It creates the pool, the three roles, the user and token, and every ACL, then
-prints the token's <strong>effective permissions</strong> so you can confirm the scope
-yourself. It finishes by printing the token line to save and a ready-to-paste
-<code>profiles.yaml</code> block.</p>
-<p>It builds <strong>one pool per run</strong>, named by <code>SAND_POOL</code>. A second, fully isolated
-scope — the <a href="#a-separate-pool-for-automated-tests">test pool</a>, or anything else
-that must never be able to touch your day-to-day VMs — is the <em>same run under a
-different name</em>, not a different procedure:</p>
+<p>It creates the pool, the three roles, the user and token, and every ACL, then prints the token's effective permissions so you can confirm the scope yourself. It finishes by printing the token line to save and a ready-to-paste <code>profiles.yaml</code> block. Then <a href="#add-the-profile-to-sandbar">add the profile</a>.</p>
+<p>Each run builds one pool, named by <code>SAND_POOL</code>. For a second, fully isolated scope, for anything that must never be able to touch your everyday VMs, run it again under a different name:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">SAND_POOL</span><span class="o">=</span>sandbar-test<span class="w"> </span>./proxmox-setup.sh
 </code></pre></div>
-<p>The user, the token and every ACL are derived from the pool name, so two runs
-produce two scopes that cannot see each other. (The roles are shared, which
-changes nothing: a role is a privilege set and grants nothing until an ACL binds
-it to a user at a path.) The token file each run tells you to write is named
-after the pool too, so the second never overwrites the first.</p>
-<p>Re-running is safe — the pool, roles, and ACLs are converged in place. The one
-exception is the API token: Proxmox reveals a token's secret <strong>exactly once</strong>,
-so an existing token is left untouched (and no secret is printed) unless you set
-<code>SAND_TOKEN_RECREATE=1</code>, which deletes and recreates it — invalidating the old
-secret everywhere it is configured.</p>
+<p>The user, the token and every ACL are derived from the pool name, so two runs produce two scopes that can't see each other. The roles are shared, which changes nothing. A role is a set of privileges, and it grants nothing until an ACL binds it to a user at a path. The token file each run tells you to write is named after the pool too, so the second never overwrites the first.</p>
+<p>Running it again is safe: the pool, roles and ACLs are updated in place. The one exception is the API token. Proxmox reveals a token's secret exactly once, so the script leaves an existing token untouched, and prints no secret, unless you set <code>SAND_TOKEN_RECREATE=1</code>. That deletes and recreates the token, and invalidates the old secret everywhere it's configured.</p>
 <details class="example">
 <summary>The full script</summary>
 <div class="highlight"><span class="filename">proxmox-setup.sh</span><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="ch">#!/usr/bin/env bash</span>
@@ -2595,18 +2521,16 @@ secret everywhere it is configured.</p>
 <a id="__codelineno-2-361" name="__codelineno-2-361" href="#__codelineno-2-361"></a><span class="s">EOF</span>
 </code></pre></div>
 </details>
-<p>The rest of this page is the same setup done by hand, with the reasoning for
-each privilege — read it if you want to know <em>why</em> the script does what it does,
-or if your host differs enough that you'd rather drive it yourself.</p>
-<h2 id="step-1-create-a-dedicated-pool">Step 1 — Create a dedicated pool</h2>
-<p>Every VM <code>sandbar</code> creates is placed in this pool automatically, and the token is
-scoped to it. That membership is the whole isolation boundary.</p>
+<h2 id="set-up-by-hand">Set up by hand</h2>
+<p>The steps below are the same setup the script does. Follow them if your host differs enough that you'd rather run each command yourself.</p>
+<p><a id="step-1-create-a-dedicated-pool"></a></p>
+<h3 id="1-create-a-dedicated-pool">1. Create a dedicated pool</h3>
+<p>Every VM sandbar creates is placed in this pool automatically, and the token is scoped to it. That membership is the whole isolation boundary.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pveum<span class="w"> </span>pool<span class="w"> </span>add<span class="w"> </span>sandbar<span class="w"> </span>--comment<span class="w"> </span><span class="s2">"sandbar-managed VMs"</span>
 </code></pre></div>
-<h2 id="step-2-create-the-minimum-privilege-role">Step 2 — Create the minimum-privilege role</h2>
-<p>This is the exact set of privileges <code>sandbar</code>'s workflow needs — create a base VM
-from a cloud image, clone it, resize, configure cloud-init, power on and off,
-snapshot, read node stats, and run a guest-agent command. Nothing more.</p>
+<p><a id="step-2-create-the-minimum-privilege-role"></a></p>
+<h3 id="2-create-the-minimum-privilege-role">2. Create the minimum-privilege role</h3>
+<p>This is the exact set of privileges sandbar's workflow needs: create a base VM from a cloud image, clone it, resize, configure cloud-init, power on and off, snapshot, read node stats, and run a guest-agent command. Nothing more.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pveum<span class="w"> </span>role<span class="w"> </span>add<span class="w"> </span>SandbarProv<span class="w"> </span>--privs<span class="w"> </span><span class="s2">"\</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s2">VM.Allocate VM.Clone VM.Audit VM.PowerMgmt VM.Snapshot \</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s2">VM.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network \</span>
@@ -2614,90 +2538,41 @@ snapshot, read node stats, and run a guest-agent command. Nothing more.</p>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="s2">VM.GuestAgent.Audit VM.GuestAgent.Unrestricted \</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="s2">Datastore.AllocateSpace Datastore.AllocateTemplate Datastore.Audit Pool.Audit"</span>
 </code></pre></div>
-<p>Some of these are non-obvious, and if you trim them further you'll get confusing
-failures — so, for the record, why each of the less-obvious ones is here:</p>
-<table>
-<thead>
-<tr>
-<th>Privilege</th>
-<th>Why <code>sandbar</code> needs it</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>VM.Config.HWType</code></td>
-<td>Setting <code>scsihw</code>, <code>vga</code>, and <code>machine</code> on the base VM. Cloud images need a virtio-scsi controller, not the PVE default of <code>lsi</code> — <code>sandbar</code> uses <code>virtio-scsi-single</code> (see <a href="#how-sandbar-configures-a-vms-disk">How <code>sandbar</code> configures a VM's disk</a>).</td>
-</tr>
-<tr>
-<td><code>VM.Config.Options</code></td>
-<td>Setting <code>agent</code>, <code>name</code>, <code>ostype</code>, and <code>onboot</code>.</td>
-</tr>
-<tr>
-<td><code>VM.Config.Disk</code></td>
-<td>Covers disk devices <strong>and</strong> the <code>boot</code> order.</td>
-</tr>
-<tr>
-<td><code>VM.Config.Cloudinit</code></td>
-<td>Injecting the SSH key, user, and network config.</td>
-</tr>
-<tr>
-<td><code>Datastore.AllocateTemplate</code></td>
-<td>Downloading the cloud image into storage via the <code>download-url</code> endpoint (content type <code>import</code>). PVE gates that endpoint on this privilege specifically — <code>Datastore.AllocateSpace</code> alone is not enough, and its absence fails the very first base-build step with a 403.</td>
-</tr>
-<tr>
-<td><code>Pool.Audit</code></td>
-<td>So the pool name appears in listings — without it <code>sandbar</code> can't tell which VMs are its own.</td>
-</tr>
-<tr>
-<td><code>VM.GuestAgent.Unrestricted</code></td>
-<td>Only needed for guest-agent <code>exec</code>. It's the broadest privilege in the set; drop it if you never need <code>sandbar</code> to run a command via the agent (it uses SSH for shells regardless).</td>
-</tr>
-</tbody>
-</table>
+<p>Some of these aren't obvious, and if you trim them further you'll get confusing failures. <a href="../../reference/proxmox/#token-privileges">Token privileges</a> says why each of the less obvious ones is needed.</p>
 <div class="admonition warning">
 <p class="admonition-title">Do not add <code>VM.Monitor</code> or <code>VM.Console</code></p>
-<p><code>VM.Monitor</code> was <strong>removed in PVE 9</strong> — including it makes <code>pveum role add</code>
-reject the whole command. <code>VM.Console</code> is only for the VNC/SPICE console,
-which <code>sandbar</code> never uses. Leaving both out is deliberate.</p>
+<p>PVE 9 removed <code>VM.Monitor</code>, and including it makes <code>pveum role add</code> reject the whole command. <code>VM.Console</code> is only for the VNC/SPICE console, which sandbar never uses. Leaving both out is deliberate.</p>
 </div>
-<h2 id="step-3-create-a-user-and-an-api-token">Step 3 — Create a user and an API token</h2>
+<p><a id="step-3-create-a-user-and-an-api-token"></a></p>
+<h3 id="3-create-a-user-and-an-api-token">3. Create a user and an API token</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pveum<span class="w"> </span>user<span class="w"> </span>add<span class="w"> </span>sandbar@pve<span class="w"> </span>--comment<span class="w"> </span><span class="s2">"sandbar automation"</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pveum<span class="w"> </span>user<span class="w"> </span>token<span class="w"> </span>add<span class="w"> </span>sandbar@pve<span class="w"> </span>prov<span class="w"> </span>--privsep<span class="w"> </span><span class="m">0</span><span class="w"> </span>--output-format<span class="w"> </span>json
 </code></pre></div>
-<p>The second command prints the token <strong>value exactly once</strong>:</p>
+<p>The second command prints the token's value, exactly once:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="p">{</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="nt">"full-tokenid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sandbar@pve!prov"</span><span class="p">,</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"</span><span class="p">,</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">  </span><span class="nt">"info"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"privsep"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0"</span><span class="w"> </span><span class="p">}</span>
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">}</span>
 </code></pre></div>
-<p><code>--privsep 0</code> turns privilege separation <strong>off</strong>, so the token inherits its
-user's permissions. That's deliberate: Proxmox computes a privilege-separated
-(<code>--privsep 1</code>) token's rights as the <strong>intersection</strong> of the user's permissions
-and the token's own. So if you grant the ACLs only to the token and its user has
-none — exactly the case here, where <code>sandbar@pve</code> exists solely to own this
-token — the token ends up with <strong>no permissions at all</strong>, and
-<code>pveum user permissions 'sandbar@pve!prov'</code> prints <code>{}</code>. With separation off you
-grant the least-privilege ACLs below to the <strong>user</strong> <code>sandbar@pve</code> instead, and
-the token carries exactly those. Because this user has no password and no other
-roles, its permissions <em>are</em> the confined set — there is nothing broader for the
-token to inherit. <strong>Save the value now</strong>; it cannot be retrieved again.</p>
-<p><code>sandbar</code> authenticates with the token's <strong>full identity</strong>, which is the two fields
-above joined by an <code>=</code>:</p>
+<p>Save the value now. You can't retrieve it again.</p>
+<p><code>--privsep 0</code> turns privilege separation off, so the token inherits its user's permissions.</p>
+<p>Proxmox computes a privilege-separated (<code>--privsep 1</code>) token's rights as the intersection of the user's permissions and the token's own. Here, <code>sandbar@pve</code> exists only to own this token. If you grant the ACLs only to the token, its user has none, so the token ends up with no permissions at all, and <code>pveum user permissions 'sandbar@pve!prov'</code> prints <code>{}</code>.</p>
+<p>With separation off, you grant the least-privilege ACLs below to the user <code>sandbar@pve</code> instead, and the token carries exactly those. This user has no password and no other roles, so its permissions are the confined set. There's nothing broader for the token to inherit.</p>
+<p>sandbar authenticates with the token's full identity: the two fields above joined by an <code>=</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>&lt;full-tokenid&gt;=&lt;value&gt;
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>sandbar@pve!prov=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 </code></pre></div>
-<p>Write exactly that one line into a file <code>sandbar</code> will read (referenced as
-<code>token_file</code> in <a href="#step-6-point-sandbar-at-the-host">Step 6</a>):</p>
+<p>Write exactly that one line into a file sandbar will read (the profile's <code>token_file</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.config/sandbar
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nb">umask</span><span class="w"> </span><span class="m">077</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nb">printf</span><span class="w"> </span><span class="s1">'sandbar@pve!prov=%s\n'</span><span class="w"> </span><span class="s1">'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span>&gt;<span class="w"> </span>~/.config/sandbar/pve1.token
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>~/.config/sandbar/pve1.token
 </code></pre></div>
-<p>The file holds <strong>one line</strong> and nothing else — the identity, an <code>=</code>, and the
-value. <code>sandbar</code> refuses to read it unless it is mode <code>600</code> (owner-only).</p>
-<h2 id="step-4-bind-the-role-to-the-user-at-the-pool">Step 4 — Bind the role to the user at the pool</h2>
+<p>The file holds one line and nothing else: the identity, an <code>=</code>, and the value. sandbar refuses to read it unless it's mode <code>600</code> (owner-only).</p>
+<p><a id="step-4-bind-the-role-to-the-user-at-the-pool"></a></p>
+<h3 id="4-bind-the-role-to-the-user-at-the-pool">4. Bind the role to the user at the pool</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># Scope the user (and so its token) to the pool: this confines it to sandbar's own VMs.</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>pveum<span class="w"> </span>acl<span class="w"> </span>modify<span class="w"> </span>/pool/sandbar<span class="w"> </span>--roles<span class="w"> </span>SandbarProv<span class="w"> </span>--users<span class="w"> </span>sandbar@pve
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
@@ -2708,25 +2583,13 @@ value. <code>sandbar</code> refuses to read it unless it is mode <code>600</code
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">A shared storage is trusted as a whole</p>
-<p>A pool can only contain VMIDs and <em>entire</em> storages — there is no "pool's
-slice" of a datastore. So if <code>local-lvm</code> also backs VMs outside the pool, the
-token's <code>Datastore.AllocateSpace</code> and <code>Datastore.Audit</code> reach the whole of it:
-it can <strong>enumerate</strong> every volume on that storage (volume names, sizes, and
-the owning VMID) and <strong>allocate space</strong> anywhere on it. It still <strong>cannot read
-or modify</strong> another VM's disk — and it never sees those VMs' configuration or
-state — because reading, attaching, or reassigning a volume owned by another
-guest requires access to that guest or the <code>Datastore.Allocate</code> privilege,
-neither of which this token has. If you want the storage boundary as tight as
-the VM one, give <code>sandbar</code> a <strong>dedicated storage</strong> (its own LVM-thin pool or
-dataset) rather than one shared with other VMs.</p>
+<p>A pool can only contain VMIDs and entire storages. There's no "pool's slice" of a datastore. So if <code>local-lvm</code> also backs VMs outside the pool, the token's <code>Datastore.AllocateSpace</code> and <code>Datastore.Audit</code> reach the whole of it. It can list every volume on that storage (volume names, sizes, and the owning VMID) and allocate space anywhere on it.</p>
+<p>It still can't read or modify another VM's disk, and it never sees those VMs' configuration or state. Reading, attaching or reassigning a volume owned by another guest requires access to that guest or the <code>Datastore.Allocate</code> privilege, and this token has neither.</p>
+<p>If you want the storage boundary as tight as the VM one, give sandbar a dedicated storage, such as its own LVM-thin pool or dataset, instead of one shared with other VMs.</p>
 </div>
-<h2 id="step-5-grant-the-three-privileges-that-cant-be-pool-scoped">Step 5 — Grant the three privileges that can't be pool-scoped</h2>
-<p>Proxmox implements pool permissions by <em>projecting</em> a role onto the pool's
-members, and a pool can only contain <strong>VMs and storage</strong>. Three things <code>sandbar</code>
-needs are therefore not grantable at the pool, and have to be granted at the
-narrowest path that does work. None of them grants any access to another VM —
-that's exactly why they're named individually here instead of reaching for a
-broader role.</p>
+<p><a id="step-5-grant-the-three-privileges-that-cant-be-pool-scoped"></a></p>
+<h3 id="5-grant-the-three-privileges-that-cant-be-pool-scoped">5. Grant the three privileges that can't be pool-scoped</h3>
+<p>Proxmox implements pool permissions by projecting a role onto the pool's members, and a pool can only contain VMs and storage. So three things sandbar needs can't be granted at the pool. You grant them at the narrowest path that works instead. None of them grants any access to another VM, which is why they're named individually here instead of using a broader role.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># 1. Attach a VM to the bridge. A plain Linux bridge lives under the synthetic</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1">#    SDN zone "localnetwork"; with a VLAN tag the path gains the tag as a further</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1">#    segment (…/vmbr0/&lt;tag&gt;).</span>
@@ -2746,76 +2609,35 @@ broader role.</p>
 <a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>pveum<span class="w"> </span>acl<span class="w"> </span>modify<span class="w"> </span>/storage/local-lvm<span class="w"> </span>--roles<span class="w"> </span>SandbarProv<span class="w"> </span>--users<span class="w"> </span>sandbar@pve
 <a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>pveum<span class="w"> </span>acl<span class="w"> </span>modify<span class="w"> </span>/storage/local<span class="w">     </span>--roles<span class="w"> </span>SandbarProv<span class="w"> </span>--users<span class="w"> </span>sandbar@pve
 </code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Privilege</th>
-<th>Path</th>
-<th>What it allows</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>SDN.Use</code></td>
-<td><code>/sdn/zones/localnetwork/vmbr0</code></td>
-<td>Attaching a VM to <strong>that one bridge</strong> — nothing else on the network</td>
-</tr>
-<tr>
-<td><code>Sys.AccessNetwork</code></td>
-<td><code>/nodes/pve1</code></td>
-<td>Downloading the cloud image to storage</td>
-</tr>
-<tr>
-<td><code>Sys.Audit</code></td>
-<td><code>/nodes/pve1</code></td>
-<td>Reading node CPU/memory/disk stats for the board header</td>
-</tr>
-</tbody>
-</table>
+<p><a href="../../reference/proxmox/#token-privileges">Token privileges</a> lists what each of the three allows.</p>
 <div class="admonition note">
-<p class="admonition-title">You won't see <code>localnetwork</code> under SDN → Zones</p>
-<p><code>localnetwork</code> is a built-in <em>synthetic</em> zone that Proxmox uses only as the
-permission path for plain Linux bridges — it is <strong>not</strong> a configured SDN
-zone, so it never appears under <strong>Datacenter → SDN → Zones</strong>, and that's
-expected. To confirm the bridge grant landed, look under <strong>Datacenter →
-Permissions</strong> (or run the verification command below), not the SDN panel.</p>
+<p class="admonition-title">You won't see <code>localnetwork</code> under SDN &gt; Zones</p>
+<p><code>localnetwork</code> is a built-in synthetic zone that Proxmox uses only as the permission path for plain Linux bridges. It isn't a configured SDN zone, so it never appears under <em>Datacenter</em> &gt; <em>SDN</em> &gt; <em>Zones</em>. That's expected. To confirm the bridge grant landed, look under <em>Datacenter</em> &gt; <em>Permissions</em> (or run the verification command below), not the SDN panel.</p>
 </div>
 <h3 id="verify-the-scope">Verify the scope</h3>
-<p>Confirm the token ended up with <strong>only</strong> the paths you intended — this is the
-check that proves the isolation guarantee actually holds:</p>
+<p>Confirm the token ended up with only the paths you intended. This check proves the isolation guarantee holds:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pveum<span class="w"> </span>user<span class="w"> </span>permissions<span class="w"> </span><span class="s1">'sandbar@pve!prov'</span><span class="w"> </span>--output-format<span class="w"> </span>json
 </code></pre></div>
-<p>The result should list <strong>only</strong> <code>/pool/sandbar</code>, your disk <strong>and</strong> image
-storages, the bridge, and the node <code>/nodes/pve1</code>. <strong>If any permission appears at
-<code>/</code>, the isolation guarantee does not hold</strong> — go back and remove the over-broad
-grant.</p>
+<p>The result should list only <code>/pool/sandbar</code>, your disk and image storages, the bridge, and the node <code>/nodes/pve1</code>. <strong>If any permission appears at <code>/</code>, the isolation guarantee doesn't hold.</strong> Go back and remove the over-broad grant.</p>
 <div class="admonition warning">
 <p class="admonition-title">If this prints <code>{}</code></p>
-<p>An empty result means the token has <strong>no</strong> effective permissions — almost
-always because it was created with <code>--privsep 1</code> and the ACLs were granted to
-the <strong>token</strong> instead of the <strong>user</strong>. A privilege-separated token's rights
-are the <em>intersection</em> of the user's and the token's, so a token whose user
-holds no ACLs gets nothing. Recreate it with <code>--privsep 0</code> (Step 3) and grant
-the ACLs to <code>--users sandbar@pve</code> (Steps 4–5).</p>
+<p>An empty result means the token has no effective permissions. That's almost always because it was created with <code>--privsep 1</code>, and the ACLs were granted to the token instead of the user. A privilege-separated token's rights are the intersection of the user's and the token's, so a token whose user holds no ACLs gets nothing. Recreate it with <code>--privsep 0</code> (<a href="#3-create-a-user-and-an-api-token">step 3</a>) and grant the ACLs to <code>--users sandbar@pve</code> (<a href="#4-bind-the-role-to-the-user-at-the-pool">steps 4</a> and <a href="#5-grant-the-three-privileges-that-cant-be-pool-scoped">5</a>).</p>
 </div>
-<h2 id="step-6-point-sandbar-at-the-host">Step 6 — Point <code>sandbar</code> at the host</h2>
-<div class="admonition info">
-<p class="admonition-title">Proxmox profiles can be created in the TUI or by editing <code>profiles.yaml</code></p>
-<p>A Proxmox profile can be created in the TUI by pressing <code>p</code> → <code>n</code>, choosing
-<strong>Proxmox</strong> from the type picker, and filling the form. Its <code>insecure</code>
-checkbox (for self-signed certificates) is toggled with <strong>space</strong>, not enter
-— enter moves to the next field, as it does on every other row. The form
-covers every field below, including the optional <code>user</code>, <code>image_storage</code> and
-<code>base_image</code>; the focused field's description appears under the form, naming
-the default an optional field falls back to when left blank. The form also
-refuses to save without <code>storage</code>, <code>bridge</code> or <code>identity_path</code> — a
-hand-edited <code>profiles.yaml</code> is <em>not</em> checked for those three, and a profile
-missing one fails only later, when it tries to create a VM.
-Alternatively, add a Proxmox profile by hand-editing <code>profiles.yaml</code> as shown
-here — the YAML form is the reference and automation path.</p>
+<p><a id="step-6-point-sandbar-at-the-host"></a></p>
+<h2 id="add-the-profile-to-sandbar">Add the profile to sandbar</h2>
+<div class="admonition danger">
+<p class="admonition-title">The token file must be <code>chmod 600</code></p>
+<p>Like <code>identity_path</code> for a remote profile, <code>token_file</code> is a path, never the credential itself, so <a href="../../reference/profiles/"><code>profiles.yaml</code></a> stays secret-free and safe to check into dotfiles. sandbar refuses to read a token file that's readable by group or other, because a leaked API token isn't a recoverable mistake. Create it with <code>umask 077</code> (as in <a href="#3-create-a-user-and-an-api-token">step 3</a>) or run <code>chmod 600</code> on it.</p>
 </div>
-<p>Add a <code>proxmox</code> profile to your
-<a href="../connection-profiles/#profilesyaml"><code>profiles.yaml</code></a>:</p>
+<h3 id="on-the-board">On the board</h3>
+<ol>
+<li>Press <code>p</code> to open the profile screen, then <code>n</code>.</li>
+<li>Choose <em>Proxmox</em> from the type picker.</li>
+<li>Fill in the form. It covers every field below, including the optional <code>user</code>, <code>image_storage</code> and <code>base_image</code>. The focused field's description appears under the form, naming the default an optional field uses when you leave it blank. Toggle the <em>Insecure</em> checkbox, for self-signed certificates, with <code>space</code>, not <code>enter</code>. <code>enter</code> moves to the next field, as it does on every other row.</li>
+<li>Save the profile. The form refuses to save without <code>storage</code>, <code>bridge</code> or <code>identity_path</code>.</li>
+</ol>
+<h3 id="in-profilesyaml">In <code>profiles.yaml</code></h3>
+<p>Alternatively, add a <code>proxmox</code> profile by editing <code>profiles.yaml</code>. The YAML form is the reference and the path for automation. sandbar doesn't check a hand-edited <code>profiles.yaml</code> for <code>storage</code>, <code>bridge</code> or <code>identity_path</code>, so a profile missing one fails only later, when it tries to create a VM.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">profiles</span><span class="p">:</span>
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pve1</span>
 <a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">proxmox</span>
@@ -2828,7 +2650,7 @@ here — the YAML form is the reference and automation path.</p>
 <a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">    </span><span class="c1"># image_storage: local        # file-based (dir/NFS/CIFS) storage for the</span>
 <a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">    </span><span class="c1">#                             # cloud-image download; defaults to "local"</span>
 <a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">    </span><span class="c1"># base_image: https://…/my-base.qcow2   # cloud image URL; defaults to the</span>
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="c1">#                             # project golden image (see note below)</span>
+<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">    </span><span class="c1">#                             # project golden image (see Proxmox VE details)</span>
 <a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">    </span><span class="nt">bridge</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vmbr0</span><span class="w">                 </span><span class="c1"># the Linux bridge</span>
 <a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">    </span><span class="nt">token_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.config/sandbar/pve1.token</span>
 <a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">    </span><span class="nt">identity_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.ssh/sandbar_ed25519</span><span class="w">   </span><span class="c1"># REQUIRED: a key used only for sandbar</span>
@@ -2836,275 +2658,21 @@ here — the YAML form is the reference and automation path.</p>
 <a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="w">    </span><span class="c1"># insecure: true              # only if the PVE cert is self-signed</span>
 <a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a><span class="w">    </span><span class="c1"># ca_file: /etc/pve/pve-root-ca.pem   # or pin the CA instead</span>
 </code></pre></div>
-<p>The profile fields:</p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>host</code></td>
-<td>Hostname or IP the API answers on. A bare host uses port <code>8006</code>; append <code>:port</code> only if you've changed it.</td>
-</tr>
-<tr>
-<td><code>node</code></td>
-<td>The PVE <strong>node name</strong> (the identifier in <code>/nodes/&lt;node&gt;/…</code> paths) — often the same string as the host, but not always.</td>
-</tr>
-<tr>
-<td><code>pool</code></td>
-<td>The dedicated pool. Every VM <code>sandbar</code> creates lands here, and the token is scoped to it.</td>
-</tr>
-<tr>
-<td><code>storage</code></td>
-<td><strong>Required.</strong> The images-capable storage backing VM disks and the cloud-init drive. May be block (zfspool, lvm-thin) or file-based.</td>
-</tr>
-<tr>
-<td><code>image_storage</code></td>
-<td>Optional. The <strong>file-based</strong> storage (dir/NFS/CIFS) the cloud image is downloaded to with content <code>import</code> — block storages reject it. Defaults to <code>local</code>. The disk is then imported onto <code>storage</code> from here.</td>
-</tr>
-<tr>
-<td><code>base_image</code></td>
-<td>Optional. URL of the cloud image the base template is built from. Defaults to the <strong>project golden image</strong> (Debian genericcloud with <code>qemu-guest-agent</code> preinstalled, checksum-verified). Override only to use your own image — which must also ship the agent (see below). The download filename is derived from the URL.</td>
-</tr>
-<tr>
-<td><code>bridge</code></td>
-<td><strong>Required.</strong> The Linux bridge <code>net0</code> attaches to. Omitting it does not mean "no network": QEMU falls back to user-mode NAT, so the guest boots and is simply unreachable over SSH.</td>
-</tr>
-<tr>
-<td><code>token_file</code></td>
-<td>Path to a file holding <code>user@realm!tokenid=value</code>.</td>
-</tr>
-<tr>
-<td><code>identity_path</code></td>
-<td><strong>Required.</strong> Path to an SSH <strong>private</strong> key. <code>sandbar</code> installs the matching <code>&lt;identity_path&gt;.pub</code> into the guest via cloud-init and then connects over SSH with the private key — so the <code>.pub</code> must exist beside it. Use a key you use only for <code>sandbar</code>: <code>ssh-keygen -t ed25519 -f ~/.ssh/sandbar_ed25519</code>.</td>
-</tr>
-<tr>
-<td><code>user</code></td>
-<td>Optional. The guest login user <code>sandbar</code>'s cloud-init creates (and SSHes in as). Defaults to your host username.</td>
-</tr>
-<tr>
-<td><code>insecure</code></td>
-<td>Optional. Skip TLS verification (PVE ships a self-signed cert by default).</td>
-</tr>
-<tr>
-<td><code>ca_file</code></td>
-<td>Optional. Pin a CA certificate instead of disabling verification.</td>
-</tr>
-</tbody>
-</table>
-<div class="admonition danger">
-<p class="admonition-title">The token file must be <code>chmod 600</code></p>
-<p>Like <code>identity_path</code> for a remote profile, <code>token_file</code> is a <strong>path</strong>, never
-the credential itself — <code>profiles.yaml</code> stays
-<a href="../connection-profiles/#profilesyaml">secret-free</a> and safe to check into
-dotfiles. <code>sandbar</code> <strong>refuses to read</strong> a token file that is readable by group
-or other; a leaked API token is not a recoverable mistake. Create it with
-<code>umask 077</code> (as in Step 3) or run <code>chmod 600</code> on it.</p>
+<p>For what each field means, and its default, see <a href="../../reference/profiles/#proxmox">Connection profile fields</a>.</p>
+<h2 id="create-your-first-vm">Create your first VM</h2>
+<p>Create a VM on the new profile as usual. See <a href="../../using-sandbar/manage-vms/">Create and manage VMs</a>. sandbar builds its base template from a cloud image the first time you create a VM. This takes a few minutes: it downloads the image, runs the same Ansible provisioning the other backends use, and converts the result to a PVE template. After that, it clones each new VM from the template. The board header shows the node's real CPU, memory and storage usage, sampled from the API.</p>
+<div class="admonition warning">
+<p class="admonition-title">Unflushed writes can be lost if the host loses power</p>
+<p>sandbar configures a VM's disk with writeback caching. Keep important work committed and pushed to a remote repository. See <a href="../../reference/proxmox/#vm-disk-settings">VM disk settings</a>.</p>
 </div>
-<p>That's it. <code>sandbar</code> builds its base template from a cloud image the first time you
-create a VM (this takes a few minutes — it downloads the image, runs the same
-Ansible provisioning the other backends use, and converts the result to a PVE
-template), then clones each new VM from it. The board header shows the node's
-real CPU, memory, and storage usage, sampled from the API.</p>
-<p>Each running VM tile also uses Proxmox's host-side memory reading for its main
-memory number. A patterned portion of the gauge identifies Linux filesystem
-cache measured inside the guest. If that cache has grown large, focus the tile
-and press <code>m</code> (<strong>Reclaim memory</strong>). Sandbar syncs pending writes, asks the guest
-kernel to release its filesystem caches over the existing SSH connection, and
-then refreshes both readings. This needs no additional Proxmox API permission
-and does not change the VM's configured memory or balloon settings.</p>
-<div class="admonition note">
-<p class="admonition-title">Why the default image is a project-built one, not stock Debian</p>
-<p><code>sandbar</code> learns a VM's IP address only from the QEMU guest agent (it is the
-only IP a pure-API client can read from PVE), and it needs that IP to SSH in
-and provision the base. So the base image must boot with <code>qemu-guest-agent</code>
-<strong>already running</strong> — but stock cloud images (including Debian genericcloud)
-don't ship it, and PVE's API can neither install packages through its
-built-in cloud-init nor upload a cloud-init snippet. So <code>base_image</code> defaults
-to a <strong>project-built golden image</strong> — upstream Debian genericcloud with the
-agent baked in, published as a GitHub release asset and checksum-verified on
-download. You don't need to do anything for this to work.</p>
-<p><strong>If you override <code>base_image</code> with your own URL</strong>, that image must likewise
-have <code>qemu-guest-agent</code> installed and enabled, or the base build will hang
-waiting for the agent. Bake it in offline on any Linux box with libguestfs'
-<code>guestfs-tools</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>virt-sysprep<span class="w"> </span>-a<span class="w"> </span>your-image.qcow2<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="w">  </span>--install<span class="w"> </span>qemu-guest-agent<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span>--run-command<span class="w"> </span><span class="s1">'systemctl enable qemu-guest-agent'</span>
-</code></pre></div>
-<p><code>virt-sysprep</code> edits the disk offline (never boots the guest, so cloud-init's
-first-boot behaviour is untouched) and strips machine-specific state so clones
-stay independent.</p>
-</div>
-<h2 id="ssh-host-keys">SSH host keys</h2>
-<p><code>sandbar</code> records each VM's SSH host key when it creates or resets the VM, and refuses to connect to a host that does not present it. This is what stops a VM from pointing <code>sandbar</code> at another machine; <a href="../../background/security-model/#guest-ssh-host-keys-are-pinned-per-vm">Guest SSH host keys are pinned per VM</a> explains why.</p>
-<p>A VM created before <code>sandbar</code> recorded host keys gets its key recorded on its next connection, and <code>sandbar</code> prints a note when that happens. Nothing else changes.</p>
-<p>If <code>sandbar</code> reports that the host answering at a VM's address is not that VM, it did not log in there or send anything. Find out why the address changed before you go on. If you rebuilt the VM outside <code>sandbar</code>, or something gave it new host keys, run <code>sandbar reset NAME</code> to build a new VM and record its key.</p>
-<h2 id="mac-addresses-survive-a-rebuild">MAC addresses survive a rebuild</h2>
-<p>A reset (<code>sandbar reset NAME</code>, <code>sandbar create --recreate</code>, or <code>R</code> in the TUI)
-tries to keep the VM's network interface MAC addresses. <code>sandbar</code> reads them
-before deleting the VM and restores them to the new clone before its first
-boot. This preserves the addresses used by DHCP reservations, firewall
-rules, and other network settings.</p>
-<p>Only the MAC addresses are restored. Each interface keeps the bridge, VLAN,
-firewall flag, and MTU inherited from the template.</p>
-<p>The guest's DHCP client identifier also follows its MAC address, through
-<code>DUIDType=link-layer</code> in
-<code>/etc/systemd/networkd.conf.d/10-sand-dhcp-identity.conf</code>. This gives each new
-clone a distinct identifier and keeps that identifier stable across a reset,
-so changing <code>/etc/machine-id</code> does not by itself change the DHCP lease.</p>
-<p>No additional API privilege is needed: the role above already includes
-<code>VM.Config.Network</code>. If reading or restoring an address fails, the reset
-continues and prints a warning. The VM may then receive a different IP
-address.</p>
-<p>To get a new MAC address, delete the VM and create another one.</p>
-<h2 id="vm-names-in-dns">VM names in DNS</h2>
-<p>If your router creates DNS records from DHCP hostnames, a <code>sandbar</code> VM can
-appear as <code>&lt;name&gt;.&lt;your domain&gt;</code>.</p>
-<p>The base template has no hostname, so a clone's first DHCP request does not
-announce the base image's name. <code>cloud-init</code> then sets the VM's Proxmox name,
-the playbook applies its configured hostname, and <code>sandbar</code> requests a DHCP
-renewal to send that name to the server.</p>
-<p>Stale DNS entries can remain in your DHCP server's lease database until the
-lease expires. Clear them there if needed. Networks that do not create DNS
-records from DHCP hostnames need their own DNS configuration.</p>
-<h2 id="how-sandbar-configures-a-vms-disk">How <code>sandbar</code> configures a VM's disk</h2>
-<p><code>sandbar</code> configures the disk for development work that reads and writes many
-small files, including builds, tests, and reset backups:</p>
-<table>
-<thead>
-<tr>
-<th>Setting</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>scsihw=virtio-scsi-single</code></td>
-<td>Selects a controller that supports a separate I/O thread for the disk.</td>
-</tr>
-<tr>
-<td><code>iothread=1</code></td>
-<td>Gives disk I/O its own thread instead of sharing QEMU's main thread.</td>
-</tr>
-<tr>
-<td><code>cache=writeback</code></td>
-<td>Uses the Proxmox host's page cache for disk I/O.</td>
-</tr>
-<tr>
-<td><code>discard=on</code></td>
-<td>Passes discard requests to the storage backend so it can reclaim unused space.</td>
-</tr>
-<tr>
-<td><code>ssd=1</code></td>
-<td>Presents the disk to the guest as non-rotational storage.</td>
-</tr>
-</tbody>
-</table>
-<p>Writeback caching honours guest flush requests, but writes that have not
-been flushed can be lost if the host loses power. Keep important work
-committed and pushed to a remote repository.</p>
-<p>Inside the guest, <code>noatime</code> avoids updating file access times on reads.
-<code>fstrim.timer</code> periodically requests reclamation of unused disk space.</p>
-<p>Existing VMs keep the disk settings they were created with. To apply these
-settings, rebuild the base template with <code>sandbar create --rebuild</code>, then reset
-or recreate the VM from it.</p>
-<h2 id="the-base-template-is-shared">The base template is shared</h2>
-<p>The base template belongs to the pool, not to one workstation. <code>sandbar</code> records the version it built the template from in the template's <em>Notes</em> field (<code>description</code> in the API), inside a block marked <code>sandbar:begin</code> and <code>sandbar:end</code>. Text you write in <em>Notes</em> stays as it is. <code>sandbar</code> does not add the <code>sandbar</code> tag, so the template never appears on the board.</p>
-<p>Every workstation that uses the pool reads that version on <code>sandbar create</code> and <code>sandbar reset</code>. It rebuilds the template only when the recorded version differs from the one it would build now, or when you pass <code>--rebuild</code>. Deleting the local state directory, or creating a VM from a second workstation, does not rebuild a current template.</p>
-<p>A template with no recorded version, such as one built by an older <code>sandbar</code>, is handled like this:</p>
+<h2 id="related">Related</h2>
 <ul>
-<li>If this workstation has a matching local stamp, <code>sandbar</code> copies the version into the template's <em>Notes</em>. The <code>SandbarProv</code> role from <a href="#step-2-create-the-minimum-privilege-role">Step 2</a> already allows this through <code>VM.Config.Options</code>.</li>
-<li>If this workstation has a local stamp that differs from the current version, <code>sandbar</code> rebuilds the template.</li>
-<li>If nothing records the version, <code>sandbar</code> uses the template as it is and prints that its version is unknown. VMs cloned from it have no recorded base version either. Run <code>sandbar create --rebuild</code> to refresh the template and record its version.</li>
+<li><a id="ssh-host-keys"></a><a id="mac-addresses-survive-a-rebuild"></a><a id="vm-names-in-dns"></a><a id="how-sandbar-configures-a-vms-disk"></a><a id="the-base-template-is-shared"></a><a id="start-at-host-boot"></a><a id="how-if-running-works"></a><a id="existing-vms"></a><a href="../../reference/proxmox/">Proxmox VE details</a>: token privileges, the base template, disk and network settings, and start at boot.</li>
+<li><a href="../connection-profiles/">Run VMs on another machine</a>: connection profiles and what changes when a VM isn't on your machine.</li>
+<li><a href="../../background/security-model/#proxmox-a-pool-scoped-api-token">Security model</a>: why the token is pool-scoped.</li>
+<li><a href="../../using-sandbar/manage-vms/">Create and manage VMs</a>: create a VM on the new profile.</li>
+<li><a id="a-separate-pool-for-automated-tests"></a><a href="../../contributing/development/#a-separate-pool-for-automated-tests">A separate pool for automated tests</a>: for contributors running sandbar's own Proxmox tests.</li>
 </ul>
-<h2 id="a-separate-pool-for-automated-tests">A separate pool for automated tests</h2>
-<p>If you run <code>sandbar</code>'s opt-in end-to-end test suite (or otherwise want a throwaway
-pool that can never touch your day-to-day VMs), set up a <strong>second</strong> pool and
-token exactly as above but with different names — <code>sandbar-test</code>, its own user,
-and its own token. The two pools are fully isolated from each other, so
-automated runs create and destroy VMs freely in <code>sandbar-test</code> with no
-possibility of affecting the VMs in <code>sandbar</code>.</p>
-<p><a href="../proxmox-setup.sh"><code>proxmox-setup.sh</code></a> does this for you — it is the same run
-you did for the everyday pool, with one variable changed:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nv">SAND_POOL</span><span class="o">=</span>sandbar-test<span class="w"> </span>./proxmox-setup.sh
-</code></pre></div>
-<p>It derives the user (<code>sandbar-test@pve</code>) and every ACL from that name, so the
-second scope shares nothing with the first, and it prints the <code>PROXMOX_E2E_*</code>
-block below already filled in. If you override <code>SAND_USER</code> to a user that
-already owns another pool, the script's verification step says so rather than
-letting you build two pools one token can see.</p>
-<p>The test suite is documented in the repository's development guide; it's gated
-behind a build tag and skips unless you configure it, and it reads its target
-from these environment variables (which mirror the profile fields above):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E</span><span class="o">=</span><span class="m">1</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_HOST</span><span class="o">=</span>pve1.example.com
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_NODE</span><span class="o">=</span>pve1
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_POOL</span><span class="o">=</span>sandbar-test<span class="w">          </span><span class="c1"># the ISOLATED test pool</span>
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_STORAGE</span><span class="o">=</span>local-lvm
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="c1"># export PROXMOX_E2E_IMAGE_STORAGE=local       # file-based; defaults to "local"</span>
-<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_BRIDGE</span><span class="o">=</span>vmbr0
-<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_TOKEN_FILE</span><span class="o">=</span>~/.config/sandbar/pve-test.token
-<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_USER</span><span class="o">=</span>debian<span class="w">            </span><span class="c1"># the cloud-init guest login user</span>
-<a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_IDENTITY</span><span class="o">=</span>~/.ssh/sandbar_ed25519
-<a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a><span class="c1"># export PROXMOX_E2E_IMAGE=https://…/my-base.qcow2   # optional; unset uses the</span>
-<a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a><span class="w">                                                     </span><span class="c1"># default golden image, the</span>
-<a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a><span class="w">                                                     </span><span class="c1"># only one with the guest</span>
-<a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a><span class="w">                                                     </span><span class="c1"># agent the suite needs</span>
-<a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a><span class="c1"># export PROXMOX_E2E_INSECURE=1               # if the PVE cert is self-signed</span>
-<a id="__codelineno-15-16" name="__codelineno-15-16" href="#__codelineno-15-16"></a>
-<a id="__codelineno-15-17" name="__codelineno-15-17" href="#__codelineno-15-17"></a><span class="c1"># Optional: a VMID OUTSIDE the test pool, to prove the token cannot touch it.</span>
-<a id="__codelineno-15-18" name="__codelineno-15-18" href="#__codelineno-15-18"></a><span class="c1"># The isolation test never creates or deletes this VM — you own it.</span>
-<a id="__codelineno-15-19" name="__codelineno-15-19" href="#__codelineno-15-19"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_FOREIGN_VMID</span><span class="o">=</span><span class="m">100</span>
-</code></pre></div>
-<p>Setting <code>PROXMOX_E2E_FOREIGN_VMID</code> enables the <strong>pool-isolation test</strong>, which
-takes a VMID <em>outside</em> the test pool and asserts that the pool-scoped token is
-refused (with a permission error) when it tries to read, stop, or delete it —
-the live proof of the guarantee this whole page is built around. To confirm the
-other half by hand — that the foreign VM is <em>unchanged</em> afterward — check its
-status as an admin before and after; the test deliberately can't, because its
-token can't see the VM at all, which is the point.</p>
-<h2 id="start-at-host-boot">Start at host boot</h2>
-<p>Choose what happens to a Proxmox VM when the Proxmox host boots with the <em>Start at boot</em> row, below <em>Disk</em> in the creation or reset form. Press space or the left and right arrow keys to change it. This setting applies to Proxmox VMs only.</p>
-<table>
-<thead>
-<tr>
-<th>Mode</th>
-<th>Form</th>
-<th>CLI</th>
-<th>When the host boots</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>If running (default)</td>
-<td><em>If running</em></td>
-<td><code>--start-at-boot if-running</code></td>
-<td>The VM starts only if it was running before the host went down.</td>
-</tr>
-<tr>
-<td>Always</td>
-<td><em>Always</em></td>
-<td><code>--start-at-boot always</code></td>
-<td>The VM starts.</td>
-</tr>
-<tr>
-<td>Never</td>
-<td><em>Never</em></td>
-<td><code>--start-at-boot never</code></td>
-<td>The VM stays stopped.</td>
-</tr>
-</tbody>
-</table>
-<p>Pass <code>--start-at-boot</code> to <code>sandbar create</code> or <code>sandbar reset</code>. A reset keeps the VM's saved mode unless you pass the flag. The older <code>--no-start-at-boot</code> flag still works and means <code>--start-at-boot never</code>; on reset, <code>--no-start-at-boot=false</code> means <code>always</code>.</p>
-<h3 id="how-if-running-works">How <em>If running</em> works</h3>
-<p>sandbar sets Proxmox's start-at-boot flag (<code>onboot</code>) on the VM. When sandbar starts the VM, it turns the flag on. When sandbar stops the VM, it turns the flag off.</p>
-<p>Only sandbar's own start and stop actions change the flag. A VM that you stop from the Proxmox web UI, or that shuts down from inside the guest, keeps the flag sandbar last set. If updating the flag fails, sandbar prints a warning and still completes the start or stop. The next start or stop retries the update. The token needs <code>VM.Config.Options</code>, which sandbar already requires to set <code>onboot</code>.</p>
-<h3 id="existing-vms">Existing VMs</h3>
-<p>A new VM uses <em>If running</em> unless you choose another mode. A VM created before these modes existed uses <em>Always</em>, or <em>Never</em> if you turned off start at boot when you created it. sandbar reads the mode from the VM's saved settings, which only a create or reset writes, so reset the VM to change its mode.</p>
 
 
 

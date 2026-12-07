@@ -27,7 +27,7 @@
     
     
       
-        <title>Golden templates - sandbar</title>
+        <title>Save a VM as a template - sandbar</title>
       
     
     
@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#golden-templates" class="md-skip">
+        <a href="#save-a-vm-as-a-template" class="md-skip">
           Skip to content
         </a>
       
@@ -121,7 +121,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Golden templates
+              Save a VM as a template
             
           </span>
         </div>
@@ -983,7 +983,7 @@
   <span class="md-ellipsis">
     
   
-    Where VMs run
+    Run VMs on another machine
   
 
     
@@ -1011,7 +1011,7 @@
   <span class="md-ellipsis">
     
   
-    Proxmox VE setup
+    Set up a Proxmox VE host
   
 
     
@@ -1048,7 +1048,7 @@
   <span class="md-ellipsis">
     
   
-    Golden templates
+    Save a VM as a template
   
 
     
@@ -1066,7 +1066,7 @@
   <span class="md-ellipsis">
     
   
-    Golden templates
+    Save a VM as a template
   
 
     
@@ -1092,10 +1092,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#why-use-templates" class="md-nav__link">
+  <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why use templates
+        Before you start
       
     </span>
   </a>
@@ -1103,130 +1103,24 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#concepts" class="md-nav__link">
+  <a href="#save-a-vm-as-a-template_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Concepts
+        Save a VM as a template
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Concepts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#what-gets-saved" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What gets saved
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#power-state-behavior" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Power-state behavior
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#staleness" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Staleness
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#snapshot-save-a-vm-as-a-template" class="md-nav__link">
+  <a href="#create-a-vm-from-a-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Snapshot: save a VM as a template
+        Create a VM from a template
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Snapshot: save a VM as a template">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CLI
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tui" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TUI
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#create-from-a-template" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Create from a template
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Create from a template">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CLI
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tui_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TUI
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1239,108 +1133,46 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="List templates">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli_2" class="md-nav__link">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delete-a-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI
+        Delete a template
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#delete-templates" class="md-nav__link">
+  <a href="#keep-secrets-out-of-a-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Delete templates
+        Keep secrets out of a template
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Delete templates">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli_3" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CLI
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tui_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TUI
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#secrets-and-identity-propagation" class="md-nav__link">
+  <a href="#keep-a-template-up-to-date" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Secrets and identity propagation
+        Keep a template up to date
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Secrets and identity propagation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#what-propagates" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What propagates
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#secrets-tokens-api-keys" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Secrets (tokens, API keys)
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#when-to-rebuild-the-base-vs-snapshot-a-template" class="md-nav__link">
+  <a href="#related" class="md-nav__link">
     <span class="md-ellipsis">
       
-        When to rebuild the base vs. snapshot a template
+        Related
       
     </span>
   </a>
@@ -1370,7 +1202,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing to drupal.org
+    Publish to a drupal.org issue fork
   
 
     
@@ -1540,6 +1372,62 @@
     
   
     Available tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection profile fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox VE details
   
 
     
@@ -1953,10 +1841,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#why-use-templates" class="md-nav__link">
+  <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why use templates
+        Before you start
       
     </span>
   </a>
@@ -1964,130 +1852,24 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#concepts" class="md-nav__link">
+  <a href="#save-a-vm-as-a-template_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Concepts
+        Save a VM as a template
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Concepts">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#what-gets-saved" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What gets saved
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#power-state-behavior" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Power-state behavior
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#staleness" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Staleness
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#snapshot-save-a-vm-as-a-template" class="md-nav__link">
+  <a href="#create-a-vm-from-a-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Snapshot: save a VM as a template
+        Create a VM from a template
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Snapshot: save a VM as a template">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CLI
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tui" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TUI
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#create-from-a-template" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Create from a template
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Create from a template">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CLI
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tui_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TUI
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -2100,108 +1882,46 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="List templates">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli_2" class="md-nav__link">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delete-a-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        CLI
+        Delete a template
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#delete-templates" class="md-nav__link">
+  <a href="#keep-secrets-out-of-a-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Delete templates
+        Keep secrets out of a template
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Delete templates">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#cli_3" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        CLI
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tui_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TUI
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#secrets-and-identity-propagation" class="md-nav__link">
+  <a href="#keep-a-template-up-to-date" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Secrets and identity propagation
+        Keep a template up to date
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Secrets and identity propagation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#what-propagates" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What propagates
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#secrets-tokens-api-keys" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Secrets (tokens, API keys)
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#when-to-rebuild-the-base-vs-snapshot-a-template" class="md-nav__link">
+  <a href="#related" class="md-nav__link">
     <span class="md-ellipsis">
       
-        When to rebuild the base vs. snapshot a template
+        Related
       
     </span>
   </a>
@@ -2228,124 +1948,128 @@
   
 
 
-<h1 id="golden-templates">Golden Templates</h1>
-<p>Golden templates are named, reusable clone sources captured from an existing sand-managed VM. Snapshot an existing VM once you've provisioned it to your liking, then create new VMs from that template instead of rebuilding the shared base image. Sandbar still runs its finalize pass so the clone receives its selected identity and settings.</p>
-<h2 id="why-use-templates">Why use templates</h2>
-<p>The shared base image (<code>sandbar-base</code>) is built once and shared across all your VMs — changing it is expensive and rare. A template lets you bake in project-specific or team-specific setup <strong>above</strong> the base: extra toolchains, development dependencies, pre-cloned repos, or secrets — anything you'd otherwise script or type into every new VM. Once that setup is saved as a template, <code>sandbar create --template mytemplate</code> gives you a fresh, isolated clone with everything already in place.</p>
-<p>A template is faster than re-running that setup by hand, and more flexible than rebuilding the base itself — the base stays stable while your templates evolve and branch.</p>
-<h2 id="concepts">Concepts</h2>
-<h3 id="what-gets-saved">What gets saved</h3>
-<p>When you snapshot a VM into a template, <code>sandbar</code> captures:</p>
+<h1 id="save-a-vm-as-a-template">Save a VM as a template</h1>
+<p>If you do the same setup in every new VM, save time and use a template. Set up one VM the way you like, save it as a template, then create new VMs from it instead of from the shared base image. Each new VM starts with everything already in place.</p>
+<p>A template holds project or team setup on top of the base. This might include extra toolchains, development dependencies, cloned repositories, anything you'd otherwise script or type into every new VM. sandbar still runs its setup pass on each new VM, so it gets its own name, identity and settings.</p>
+<p>We recommend a template over changing the shared base image (<code>sandbar-base</code>). Every VM shares the base, so changing it is expensive and rare. Your templates can change and branch while the base stays stable.</p>
+<p>This page covers:</p>
 <ul>
-<li><strong>The guest disk:</strong> everything installed or changed inside the VM — toolchains, configs, cloned repos, and any credentials written to disk. Creation finalization overwrites settings such as hostname and git identity, but authors should otherwise assume the disk is copied verbatim. Secrets propagation is detailed below.</li>
-<li><strong>Sizing and settings:</strong> vCPUs, memory, disk size, locale, domain suffix, docker-proxy-host, and the clone URL (but not the token).</li>
-<li><strong>Provisioning metadata:</strong> the actual source base revision recorded on the source VM, and its selected toolsets.</li>
+<li>Saving a VM as a template.</li>
+<li>Creating a VM from a template.</li>
+<li>Listing and deleting templates.</li>
+<li>Keeping secrets out of a template.</li>
+<li>Keeping a template up to date.</li>
 </ul>
-<p>Templates are <strong>per-connection-profile</strong> — a template saved under one profile never leaks into another. Lima providers store reserved stopped instances under their own <code>${LIMA_HOME}</code>; Proxmox stores native PVE templates in the configured pool.</p>
-<h3 id="power-state-behavior">Power-state behavior</h3>
-<p>When you snapshot a running VM, <code>sandbar</code> stops it, clones it (capturing the state at that moment), then restarts it. The source VM ends up exactly as it started — running or stopped. A template's own power state is always stopped (it is a clone source, not a working VM), but the source VM's state is preserved.</p>
-<h3 id="staleness">Staleness</h3>
-<p>A template's <code>status</code> in <code>sandbar template list</code> compares its recorded source base
-revision with the revision the selected provider would use now:</p>
+<div class="admonition note">
+<p class="admonition-title">What a template saves</p>
 <ul>
-<li><strong><code>current</code>:</strong> its recorded base revision matches the provider's desired revision.</li>
-<li><strong><code>stale</code>:</strong> its recorded base revision differs. The template still works. Snapshot a fresh VM after updating its base to capture a current one.</li>
-<li><strong><code>unknown</code>:</strong> source or desired revision metadata is missing. It can still be cloned, but sandbar cannot claim it is current.</li>
+<li><strong>The VM's disk:</strong> everything installed or changed inside the VM, such as toolchains, configuration, cloned repositories, and any credentials written to disk. The setup pass on a new VM overwrites settings such as the hostname and Git identity. Otherwise, assume the disk is copied as it is. See <a href="#keep-secrets-out-of-a-template">Keep secrets out of a template</a>.</li>
+<li><strong>Size and settings:</strong> CPUs, memory, disk size, locale, domain suffix, Docker proxy host, and the clone URL (but not the token).</li>
+<li><strong>Setup records:</strong> the base revision recorded on the source VM, and its selected tools.</li>
 </ul>
-<p>Resetting a VM created from a template reuses that template. Updating the
-shared base alone does not update an existing template.</p>
-<h2 id="snapshot-save-a-vm-as-a-template">Snapshot: save a VM as a template</h2>
-<h3 id="cli">CLI</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>sandbar<span class="w"> </span>template<span class="w"> </span>snapshot<span class="w"> </span>&lt;source-vm&gt;<span class="w"> </span>&lt;name&gt;
-</code></pre></div>
-<p>Capture <code>&lt;source-vm&gt;</code> (a running or stopped sand-managed VM) into a new golden template named <code>&lt;name&gt;</code>. The source VM's power state is preserved.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Snapshot a running VM named 'dev' into a template called 'golden'</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>sandbar<span class="w"> </span>template<span class="w"> </span>snapshot<span class="w"> </span>dev<span class="w"> </span>golden
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Snapshot, specifying a connection profile</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>sandbar<span class="w"> </span>template<span class="w"> </span>snapshot<span class="w"> </span>dev<span class="w"> </span>golden<span class="w"> </span>--profile<span class="w"> </span>work
-</code></pre></div>
-<p>The name must be a slug — lowercase alphanumeric with hyphens (e.g., <code>golden</code>, <code>next-gen</code>, <code>ai-tools</code>). It cannot collide with an existing template or managed VM in the same scope.</p>
-<h3 id="tui">TUI</h3>
+<p>Templates belong to one <a href="../connection-profiles/">connection profile</a>. A template saved under one profile never appears under another. Lima stores templates as reserved, stopped instances under its own <code>${LIMA_HOME}</code>. Proxmox stores native PVE templates in the configured pool.</p>
+</div>
+<h2 id="before-you-start">Before you start</h2>
+<ul>
+<li>Set up a sandbar VM the way you want new VMs to start.</li>
+<li>Remove any tokens or other secrets from its disk first. See <a href="#keep-secrets-out-of-a-template">Keep secrets out of a template</a>.</li>
+</ul>
+<h2 id="save-a-vm-as-a-template_1">Save a VM as a template</h2>
+<p><strong>On the board:</strong></p>
 <ol>
-<li>On the board, press <code>t</code> on the tile of the VM you want to snapshot.</li>
+<li>Move to the VM's tile and press <code>t</code>.</li>
 <li>Type the template name and press <code>ctrl+s</code> to confirm.</li>
 </ol>
-<p>The snapshot runs in the background (just like a create or reset). Its progress streams into the progress pane; you can leave and reopen its retained log.</p>
-<h2 id="create-from-a-template">Create from a template</h2>
-<h3 id="cli_1">CLI</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>&lt;name&gt;
+<p>The snapshot runs in the background, like a create or reset. You can follow it in the progress pane, and leave and reopen its log.</p>
+<p><strong>From the command line:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">$ </span>sandbar<span class="w"> </span>template<span class="w"> </span>snapshot<span class="w"> </span>dev<span class="w"> </span>golden<span class="w">                 </span><span class="c1"># save the VM "dev" as the template "golden"</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">$ </span>sandbar<span class="w"> </span>template<span class="w"> </span>snapshot<span class="w"> </span>dev<span class="w"> </span>golden<span class="w"> </span>--profile<span class="w"> </span>work<span class="w">  </span><span class="c1"># on a specific connection profile</span>
 </code></pre></div>
-<p>Create a new VM cloned from the golden template <code>&lt;name&gt;</code> instead of the shared base image. All other <code>sandbar create</code> flags work normally:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Create a fresh VM from a template, using defaults</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>golden
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="c1"># Create with custom sizing</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>golden<span class="w"> </span>--name<span class="w"> </span>myvm<span class="w"> </span>--cpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--memory<span class="w"> </span>16GiB
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Create on a specific connection profile</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>golden<span class="w"> </span>--profile<span class="w"> </span>work
-</code></pre></div>
-<p>The <code>--template</code> flag is mutually exclusive with <code>--rebuild</code> (templates are already cloned, not rebuilt from base), <code>--base-name</code> (the template instance is the clone source), and <code>--recreate</code> (a recreate always uses the VM's recorded source).</p>
-<h3 id="tui_1">TUI</h3>
+<p>The VM can be running or stopped. If it's running, sandbar stops it, copies it, then starts it again, so it ends up as it started. The template itself is always stopped, because it's a source to copy from, not a working VM.</p>
+<p>The name must be a slug: lowercase letters, digits and hyphens, such as <code>golden</code>, <code>next-gen</code> or <code>ai-tools</code>. It can't be the same as an existing template or managed VM in the same profile.</p>
+<h2 id="create-a-vm-from-a-template">Create a VM from a template</h2>
+<p><strong>On the board:</strong></p>
 <ol>
-<li>Press <code>n</code> (or <code>enter</code> on the ghost tile) to start a create.</li>
-<li>A "Source" field appears in the form, defaulting to the shared base image. Use left/right to cycle through the base and templates in that profile.</li>
-<li>Leave the base selected or choose a template name.</li>
-<li>Fill in the rest of the form and confirm with <code>ctrl+s</code>.</li>
+<li>Press <code>n</code>, or <code>enter</code> on the empty tile, to open the <em>New VM</em> form.</li>
+<li>
+<p>Move up to the <em>Source</em> row. It defaults to the shared base image. Press <code>←</code> or <code>→</code> to cycle through the base and the templates in that profile.</p>
+<p><img alt="The New VM form with its Source row showing the template golden, 4 GiB, saved 3d ago and marked stale, with the help for the Source row below the form." src="../../images/advanced/templates-source-row.png" /></p>
+</li>
+<li>
+<p>Leave the base selected or choose a template.</p>
+</li>
+<li>Fill in the rest of the form and press <code>ctrl+s</code>.</li>
 </ol>
+<p><strong>From the command line:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gp">$ </span>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>golden<span class="w">                                   </span><span class="c1"># defaults for everything else</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gp">$ </span>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>golden<span class="w"> </span>--name<span class="w"> </span>myvm<span class="w"> </span>--cpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--memory<span class="w"> </span>16GiB
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gp">$ </span>sandbar<span class="w"> </span>create<span class="w"> </span>--template<span class="w"> </span>golden<span class="w"> </span>--profile<span class="w"> </span>work<span class="w">                    </span><span class="c1"># on a specific connection profile</span>
+</code></pre></div>
+<p>Every other <code>sandbar create</code> flag works as usual, except three you can't combine with <code>--template</code>:</p>
+<ul>
+<li><code>--rebuild</code>, because a template is copied, not rebuilt from the base.</li>
+<li><code>--base-name</code>, because the template is the source.</li>
+<li><code>--recreate</code>, because a recreate always uses the VM's recorded source.</li>
+</ul>
 <h2 id="list-templates">List templates</h2>
-<h3 id="cli_2">CLI</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>sandbar<span class="w"> </span>template<span class="w"> </span>list
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="gp">$ </span>sandbar<span class="w"> </span>template<span class="w"> </span>list
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="go">NAME             SIZE     CREATED     SOURCE  STATUS</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="go">golden           5.2 GiB  2025-07-15  dev     current</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="go">next-gen         6.1 GiB  2025-07-14  dev     stale</span>
 </code></pre></div>
-<p>List all golden templates in the current scope (or use <code>--profile &lt;name&gt;</code> to list on a specific connection profile):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>NAME             SIZE     CREATED     SOURCE  STATUS
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>golden           5.2 GiB  2025-07-15  dev     current
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>next-gen         6.1 GiB  2025-07-14  dev     stale
-</code></pre></div>
-<p>Columns:</p>
+<p>Add <code>--profile &lt;name&gt;</code> to list another profile's templates.</p>
 <ul>
-<li><strong>NAME:</strong> the template's user-facing name.</li>
-<li><strong>SIZE:</strong> the template's disk size (the reserved Lima instance's guest disk).</li>
+<li><strong>NAME:</strong> the template's name.</li>
+<li><strong>SIZE:</strong> the template's disk size.</li>
 <li><strong>CREATED:</strong> when the template was saved.</li>
-<li><strong>SOURCE:</strong> the name of the managed VM it was snapshotted from.</li>
-<li><strong>STATUS:</strong> whether the template is <code>current</code> (matches this binary's playbook), <code>stale</code> (older playbook), or <code>unknown</code> (playbook could not be checked).</li>
+<li><strong>SOURCE:</strong> the managed VM it was saved from.</li>
+<li><strong>STATUS:</strong> <code>current</code>, <code>stale</code> or <code>unknown</code>. See <a href="#keep-a-template-up-to-date">Keep a template up to date</a>.</li>
 </ul>
-<h2 id="delete-templates">Delete templates</h2>
-<h3 id="cli_3">CLI</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>sandbar<span class="w"> </span>template<span class="w"> </span>delete<span class="w"> </span>&lt;name&gt;
-</code></pre></div>
-<p>Delete a golden template. If any managed VMs were cloned from it, a warning lists them — they keep working, but can no longer be recreated from this template afterward (if you <code>--recreate</code> a VM cloned from a deleted template, it re-clones from whatever source its creation recorded, which is now missing). The delete proceeds anyway; there is no <code>--force</code> gate.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sandbar<span class="w"> </span>template<span class="w"> </span>delete<span class="w"> </span>golden
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>sandbar<span class="w"> </span>template<span class="w"> </span>delete<span class="w"> </span>golden<span class="w"> </span>--profile<span class="w"> </span>work
-</code></pre></div>
-<h3 id="tui_2">TUI</h3>
+<h2 id="delete-a-template">Delete a template</h2>
+<p><strong>On the board:</strong></p>
 <ol>
-<li>Open the create form and focus its Source row.</li>
+<li>Open the <em>New VM</em> form and move to its <em>Source</em> row.</li>
 <li>Select the template and press <code>d</code>.</li>
-<li>If there are dependents, a warning lists them. Confirm the delete.</li>
+<li>If any VMs were created from it, a warning lists them. Confirm the delete.</li>
 </ol>
-<h2 id="secrets-and-identity-propagation">Secrets and identity propagation</h2>
-<h3 id="what-propagates">What propagates</h3>
-<p>Everything installed or configured in the guest disk propagates into clones.
-The normal finalize pass reapplies the clone's selected hostname and git
-identity, and the provider establishes access for the new VM, but those are
-post-clone updates rather than exclusions from the snapshot.</p>
-<p>This matters because clones are independent VMs. A template capturing <code>git config user.name "Alice"</code> should not force every clone to author commits as Alice — that should be up to the person cloning it.</p>
-<h3 id="secrets-tokens-api-keys">Secrets (tokens, API keys)</h3>
-<p><strong>Do not put secrets into a template.</strong> If a template's guest disk contains a GitHub token, API key, or other credential, every clone copies that credential. A leaked template then leaks every VM cloned from it.</p>
-<p>Instead:</p>
+<p><strong>From the command line:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gp">$ </span>sandbar<span class="w"> </span>template<span class="w"> </span>delete<span class="w"> </span>golden
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="gp">$ </span>sandbar<span class="w"> </span>template<span class="w"> </span>delete<span class="w"> </span>golden<span class="w"> </span>--profile<span class="w"> </span>work
+</code></pre></div>
+<p>If any managed VMs were created from the template, a warning lists them. They keep working, but you can no longer recreate them from this template. A <code>--recreate</code> copies from the source the VM recorded when it was created, and that source is now gone. The delete goes ahead anyway. There's no <code>--force</code> option.</p>
+<h2 id="keep-secrets-out-of-a-template">Keep secrets out of a template</h2>
+<div class="admonition warning">
+<p class="admonition-title">Don't put secrets into a template</p>
+<p>If a template's disk holds a GitHub token, API key or other credential, every VM created from it copies that credential. A leaked template then leaks every VM created from it.</p>
+</div>
+<p>Instead of adding secrets to the template:</p>
 <ol>
-<li>Snapshot the template <strong>before</strong> storing secrets in the VM's guest (or clean them out first).</li>
-<li>Use the host-side secrets store (<code>sandbar secrets</code>, key <code>e</code> on a tile) to manage per-VM credentials, or put them in a cloned project's <code>.env</code> at create time (the <code>--clone-token</code> flag).</li>
+<li>Save the template before you store secrets in the VM, or remove them first.</li>
+<li>Keep each VM's credentials in sandbar's secrets store (<code>e</code> on a tile), or put them in a cloned project's <code>.env</code> when you create the VM (the <code>--clone-token-file</code> flag).</li>
 </ol>
-<p>See <a href="../../using-sandbar/secrets/">Secrets</a> for how the host secrets store works and how to manage them per-VM and per-directory.</p>
-<h2 id="when-to-rebuild-the-base-vs-snapshot-a-template">When to rebuild the base vs. snapshot a template</h2>
+<p>See <a href="../../using-sandbar/secrets/">Give a VM tokens and secrets</a> for how the secrets store works, and how to manage secrets per VM and per folder.</p>
+<p>Everything installed or configured on the VM's disk carries into every VM created from the template. The setup pass on each new VM applies its own hostname and Git identity, and sandbar sets up access for the new VM. Those are changes made after the copy, not things left out of it. A template that captured <code>git config user.name "Alice"</code> doesn't make every new VM commit as Alice: that's up to the person creating the VM.</p>
+<h2 id="keep-a-template-up-to-date">Keep a template up to date</h2>
+<p>A template's status in <code>sandbar template list</code> compares the base revision it recorded with the revision its profile would use now:</p>
 <ul>
-<li><strong>Rebuild the base</strong> (<code>sandbar create --rebuild</code>) when the playbook itself needs to change and every future VM should pick it up — a new Go version, a new Ansible role, a critical security update.</li>
-<li><strong>Snapshot a template</strong> when you want to preserve a specific VM's state — extra setup, team conventions, a pre-cloned project — without affecting the base or other templates.</li>
+<li><strong><code>current</code>:</strong> the recorded base revision matches.</li>
+<li><strong><code>stale</code>:</strong> the recorded base revision differs. The template still works. Save a new one from a VM on the current base.</li>
+<li><strong><code>unknown</code>:</strong> the source or current revision isn't recorded. You can still use the template, but sandbar can't say it's current.</li>
 </ul>
-<p>The two are independent: you can have a current base and a stale template (the template's playbook is older but its extra setup is still valuable), or vice versa.</p>
+<p>Resetting a VM created from a template uses that template again. Updating the shared base alone doesn't update an existing template. See <a href="../../using-sandbar/reset/">Reset or update a VM</a>.</p>
+<p>Which one to change:</p>
+<ul>
+<li><strong>Rebuild the base</strong> (<code>sandbar create --rebuild</code>) when the playbook itself needs to change and every future VM should pick it up, such as a new Go version, a new Ansible role or a critical security update.</li>
+<li><strong>Save a template</strong> when you want to keep one VM's state, such as extra setup, team conventions or a cloned project, without affecting the base or other templates.</li>
+</ul>
+<p>The two are independent. You can have a current base and a stale template, whose playbook is older but whose extra setup is still useful, or the other way round.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="../../using-sandbar/manage-vms/">Create and manage VMs</a>: the <em>New VM</em> form and <code>sandbar create</code>.</li>
+<li><a href="../../using-sandbar/reset/">Reset or update a VM</a>: resets and update notices.</li>
+<li><a href="../../using-sandbar/secrets/">Give a VM tokens and secrets</a>: keep credentials out of the disk.</li>
+<li><a href="../../reference/cli/#sandbar-template"><code>sandbar template</code></a>: every flag.</li>
+</ul>
 
 
 

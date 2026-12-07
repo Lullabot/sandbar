@@ -1119,7 +1119,7 @@
   <span class="md-ellipsis">
     
   
-    Where VMs run
+    Run VMs on another machine
   
 
     
@@ -1147,7 +1147,7 @@
   <span class="md-ellipsis">
     
   
-    Proxmox VE setup
+    Set up a Proxmox VE host
   
 
     
@@ -1175,7 +1175,7 @@
   <span class="md-ellipsis">
     
   
-    Golden templates
+    Save a VM as a template
   
 
     
@@ -1203,7 +1203,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing to drupal.org
+    Publish to a drupal.org issue fork
   
 
     
@@ -1373,6 +1373,62 @@
     
   
     Available tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection profile fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox VE details
   
 
     
@@ -1984,7 +2040,7 @@
 </div>
 <p>cloudflared also works on a VM on your machine, when you want to show your work to someone else.</p>
 <h3 id="use-an-ssh-tunnel-instead">Use an SSH tunnel instead</h3>
-<p>For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your <a href="../../advanced/connection-profiles/#profilesyaml">connection profile</a>:</p>
+<p>For a private connection with no public URL, forward a port with SSH. Use the host, port, user and key from your <a href="../../reference/profiles/">connection profile</a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="gp">$ </span>ssh<span class="w"> </span>-N<span class="w"> </span>-L<span class="w"> </span><span class="m">8443</span>:127.0.0.1:8443<span class="w"> </span>-p<span class="w"> </span>&lt;port&gt;<span class="w"> </span>-i<span class="w"> </span>&lt;identity_path&gt;<span class="w"> </span>&lt;user&gt;@&lt;host&gt;
 </code></pre></div>
 <p>While it runs, <code>localhost:8443</code> on your workstation reaches port 8443 on the other machine, where Lima forwards the VM's port 8443. With DDEV's router on ports 8080 and 8443, as in <a href="#ddev-sites">DDEV sites</a>, <code>https://mysite.ddev.site:8443</code> then opens in your browser.</p>
@@ -1992,7 +2048,7 @@
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="../../getting-started/quickstart/">Quickstart: a Drupal site with DDEV</a>: a DDEV site in your browser, step by step.</li>
-<li><a href="../../advanced/connection-profiles/">Where VMs run</a>: VMs on another machine or on Proxmox VE.</li>
+<li><a href="../../advanced/connection-profiles/">Run VMs on another machine</a>: VMs on another machine or on Proxmox VE.</li>
 <li><a href="../../background/security-model/">Security model</a>: which ports a VM exposes, and to whom.</li>
 </ul>
 

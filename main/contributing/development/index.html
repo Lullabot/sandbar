@@ -978,7 +978,7 @@
   <span class="md-ellipsis">
     
   
-    Where VMs run
+    Run VMs on another machine
   
 
     
@@ -1006,7 +1006,7 @@
   <span class="md-ellipsis">
     
   
-    Proxmox VE setup
+    Set up a Proxmox VE host
   
 
     
@@ -1034,7 +1034,7 @@
   <span class="md-ellipsis">
     
   
-    Golden templates
+    Save a VM as a template
   
 
     
@@ -1062,7 +1062,7 @@
   <span class="md-ellipsis">
     
   
-    Publishing to drupal.org
+    Publish to a drupal.org issue fork
   
 
     
@@ -1232,6 +1232,62 @@
     
   
     Available tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection profile fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox VE details
   
 
     
@@ -1590,6 +1646,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Testing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-separate-pool-for-automated-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A separate pool for automated tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1849,6 +1922,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Testing">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-separate-pool-for-automated-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A separate pool for automated tests
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2013,17 +2103,63 @@ behind a build tag, so plain <code>go test ./...</code> skips them:</p>
   workflow, whose <code>lima-e2e</code> job runs them under QEMU+KVM.</li>
 <li><code>proxmoxe2e</code> — run these against a Proxmox host with a test pool set up.
   They also need <code>PROXMOX_E2E=1</code> and the other <code>PROXMOX_E2E_*</code> variables, and
-  skip without them. See <a href="../../advanced/proxmox/#a-separate-pool-for-automated-tests">Proxmox VE
-  Setup</a> for
-  the pool and the full variable list.</li>
+  skip without them. See <a href="#a-separate-pool-for-automated-tests">A separate pool for automated
+  tests</a> for the pool and the full
+  variable list.</li>
 </ul>
+<h3 id="a-separate-pool-for-automated-tests">A separate pool for automated tests</h3>
+<p>If you run <code>sandbar</code>'s opt-in end-to-end test suite (or otherwise want a throwaway
+pool that can never touch your day-to-day VMs), set up a <strong>second</strong> pool and
+token exactly as in <a href="../../advanced/proxmox/">Set up a Proxmox VE host</a>, but with different names — <code>sandbar-test</code>, its own user,
+and its own token. The two pools are fully isolated from each other, so
+automated runs create and destroy VMs freely in <code>sandbar-test</code> with no
+possibility of affecting the VMs in <code>sandbar</code>.</p>
+<p><a href="../../advanced/proxmox-setup.sh"><code>proxmox-setup.sh</code></a> does this for you — it is the same run
+you did for the everyday pool, with one variable changed:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">SAND_POOL</span><span class="o">=</span>sandbar-test<span class="w"> </span>./proxmox-setup.sh
+</code></pre></div>
+<p>It derives the user (<code>sandbar-test@pve</code>) and every ACL from that name, so the
+second scope shares nothing with the first, and it prints the <code>PROXMOX_E2E_*</code>
+block below already filled in. If you override <code>SAND_USER</code> to a user that
+already owns another pool, the script's verification step says so rather than
+letting you build two pools one token can see.</p>
+<p>The test suite is gated
+behind the <code>proxmoxe2e</code> build tag and skips unless you configure it, and it reads its target
+from these environment variables (which mirror the <a href="../../reference/profiles/#proxmox">profile fields</a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E</span><span class="o">=</span><span class="m">1</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_HOST</span><span class="o">=</span>pve1.example.com
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_NODE</span><span class="o">=</span>pve1
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_POOL</span><span class="o">=</span>sandbar-test<span class="w">          </span><span class="c1"># the ISOLATED test pool</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_STORAGE</span><span class="o">=</span>local-lvm
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># export PROXMOX_E2E_IMAGE_STORAGE=local       # file-based; defaults to "local"</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_BRIDGE</span><span class="o">=</span>vmbr0
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_TOKEN_FILE</span><span class="o">=</span>~/.config/sandbar/pve-test.token
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_USER</span><span class="o">=</span>debian<span class="w">            </span><span class="c1"># the cloud-init guest login user</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_SSH_IDENTITY</span><span class="o">=</span>~/.ssh/sandbar_ed25519
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="c1"># export PROXMOX_E2E_IMAGE=https://…/my-base.qcow2   # optional; unset uses the</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">                                                     </span><span class="c1"># default golden image, the</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">                                                     </span><span class="c1"># only one with the guest</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">                                                     </span><span class="c1"># agent the suite needs</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="c1"># export PROXMOX_E2E_INSECURE=1               # if the PVE cert is self-signed</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="c1"># Optional: a VMID OUTSIDE the test pool, to prove the token cannot touch it.</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="c1"># The isolation test never creates or deletes this VM — you own it.</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PROXMOX_E2E_FOREIGN_VMID</span><span class="o">=</span><span class="m">100</span>
+</code></pre></div>
+<p>Setting <code>PROXMOX_E2E_FOREIGN_VMID</code> enables the <strong>pool-isolation test</strong>, which
+takes a VMID <em>outside</em> the test pool and asserts that the pool-scoped token is
+refused (with a permission error) when it tries to read, stop, or delete it —
+the live proof of the pool-scoped token's isolation guarantee. To confirm the
+other half by hand — that the foreign VM is <em>unchanged</em> afterward — check its
+status as an admin before and after; the test deliberately can't, because its
+token can't see the VM at all, which is the point.</p>
 <h2 id="docs">Docs</h2>
 <p>Before you write or review docs, read the <a href="../writing-guide/">writing guide</a>.</p>
 <p>The documentation site (the one you are reading) is built with MkDocs
 Material, invoked entirely through <a href="https://docs.astral.sh/uv/"><code>uv</code></a>'s
 <code>uvx</code> — no global Python, no virtualenv, and no Node toolchain:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>uvx --with-requirements docs/requirements.txt mkdocs serve          # live preview
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>uvx --with-requirements docs/requirements.txt mkdocs build --strict # check
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>uvx --with-requirements docs/requirements.txt mkdocs serve          # live preview
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uvx --with-requirements docs/requirements.txt mkdocs build --strict # check
 </code></pre></div>
 <p><code>--strict</code> is the only quality gate this toolchain offers — it fails the
 build on any broken link or nav entry pointing at a missing page — and it
@@ -2036,9 +2172,9 @@ automation without repeating the test suite; see <a href="../releases/#release-c
 A plain feature-branch push runs
 <strong>no</strong> CI by itself — only once a pull request exists, or via an explicit
 dispatch:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>gh workflow run test.yml --ref &lt;branch&gt;
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>gh run list --workflow test.yml --branch &lt;branch&gt; --limit 1   # get the run id
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>gh run watch &lt;id&gt; --exit-status
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>gh workflow run test.yml --ref &lt;branch&gt;
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>gh run list --workflow test.yml --branch &lt;branch&gt; --limit 1   # get the run id
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>gh run watch &lt;id&gt; --exit-status
 </code></pre></div>
 <p>That dispatch run is distinct from the <code>pull_request</code> run that fires (on the
 same SHA) once a PR is opened against the branch.</p>
@@ -2065,11 +2201,11 @@ see on the home page — filled gauges, <code>up 3h42m</code>, a Messages log, v
 never runs it. Turn that render into the PNG with
 <a href="https://github.com/charmbracelet/freeze"><code>freeze</code></a> (JetBrains Mono ships inside
 the freeze module, so no font install is needed):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>BOARD_SHOT_OUT=/tmp/board.ansi go test ./internal/ui/ -run TestGenerateHomeBoardShot -count=1
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>freeze /tmp/board.ansi -o docs/images/board.png \
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  --font.file "$(go env GOMODCACHE)"/github.com/charmbracelet/freeze@*/font/JetBrainsMono-Regular.ttf \
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  --font.family "JetBrains Mono" --font.size 20 --line-height 1.6 \
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>  --background "#0d1117" --padding 24 --window --border.radius 8
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>BOARD_SHOT_OUT=/tmp/board.ansi go test ./internal/ui/ -run TestGenerateHomeBoardShot -count=1
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>freeze /tmp/board.ansi -o docs/images/board.png \
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  --font.file "$(go env GOMODCACHE)"/github.com/charmbracelet/freeze@*/font/JetBrainsMono-Regular.ttf \
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  --font.family "JetBrains Mono" --font.size 20 --line-height 1.6 \
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  --background "#0d1117" --padding 24 --window --border.radius 8
 </code></pre></div>
 <p>To change what the board shows, edit the seeded values in the generator — that
 keeps the image reproducible instead of hand-captured. If you would rather shoot
@@ -2085,20 +2221,21 @@ provider and fixed values, so they never show your own VMs or host stats. Each
 scene reaches its screen with the same keys a reader presses, so a change that
 breaks that path fails the generator instead of leaving a stale image.</p>
 <p>Regenerate them all when the TUI's look changes, or when you add a scene:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>go install github.com/charmbracelet/freeze@v0.2.2
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>DOC_SHOTS_DIR=/tmp/docshots go test ./internal/ui/ -run TestGenerateDocShots -count=1
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>font="$(go env GOMODCACHE)"/github.com/charmbracelet/freeze@v0.2.2/font/JetBrainsMono-Regular.ttf
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>for f in /tmp/docshots/*.ansi; do
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>  name=$(basename "$f" .ansi)
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>  case "$name" in
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    manage-vms-*|files-*|secrets-*|landing-*|reset-*) out=docs/images/using-sandbar/$name.png ;;
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    *) out=docs/images/getting-started/$name.png ;;
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>  esac
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>  rm -f "$out"  # freeze asks before overwriting
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>  freeze "$f" -o "$out" --font.file "$font" \
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    --font.family "JetBrains Mono" --font.size 20 --line-height 1.6 \
-<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    --background "#0d1117" --padding 24 --window --border.radius 8
-<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>done
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>go install github.com/charmbracelet/freeze@v0.2.2
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>DOC_SHOTS_DIR=/tmp/docshots go test ./internal/ui/ -run TestGenerateDocShots -count=1
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>font="$(go env GOMODCACHE)"/github.com/charmbracelet/freeze@v0.2.2/font/JetBrainsMono-Regular.ttf
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>for f in /tmp/docshots/*.ansi; do
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  name=$(basename "$f" .ansi)
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>  case "$name" in
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    manage-vms-*|files-*|secrets-*|landing-*|reset-*) out=docs/images/using-sandbar/$name.png ;;
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    profiles-*|templates-*) out=docs/images/advanced/$name.png ;;
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    *) out=docs/images/getting-started/$name.png ;;
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>  esac
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>  rm -f "$out"  # freeze asks before overwriting
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>  freeze "$f" -o "$out" --font.file "$font" \
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>    --font.family "JetBrains Mono" --font.size 20 --line-height 1.6 \
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>    --background "#0d1117" --padding 24 --window --border.radius 8
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>done
 </code></pre></div>
 <p>Every scene uses a 100×30 terminal so the images line up across pages. When
 you add a scene for another section, write it to that section's folder under
