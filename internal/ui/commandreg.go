@@ -233,14 +233,29 @@ var vmCommands = []vmCommand{
 				return false
 			}
 			// boardHelp evaluates this every frame, so it must NOT touch the
-			// network: use the registry-only form of RecreateBase (no Provenancer),
-			// or a focused remote/Proxmox VM would make a blocking, no-timeout
-			// SSH/REST provenance round trip on every render and freeze the TUI
-			// behind a slow host — the exact anti-pattern the async toolset-load
-			// change removed (form.go). The background provenance-adoption
-			// (AdoptOnce) keeps the registry in sync with markers, so a VM another
-			// controller created still becomes resettable once the board has loaded;
-			// the keypress `action` below still consults the authoritative marker.
+			// network: a focused remote/Proxmox VM would otherwise make a
+			// blocking, no-timeout SSH/REST provenance round trip on every render
+			// and freeze the TUI behind a slow host — the exact anti-pattern the
+			// async toolset-load change removed (form.go). So it reads only what
+			// is already in memory, and the keypress `action` below still
+			// consults the authoritative marker before opening the form.
+			//
+			// The member's cached provenance map comes FIRST, and is the same
+			// test the board uses to give the VM a tile (board.go). Reading
+			// the registry alone hid R on every VM this machine's index does not
+			// hold under the member's current scope — one another controller
+			// built, one whose entry was pruned or quarantined, or every VM of a
+			// profile whose host/node/pool was edited, which moves the scope out
+			// from under the old entries. Nothing copies a marker INTO the index
+			// (AdoptOnce only goes the other way), so those VMs kept their tiles
+			// and silently lost R for good.
+			if mem, ok := m.memberByScope(v.scope); ok {
+				if _, marked := mem.provenance[v.Name]; marked {
+					return true
+				}
+			}
+			// legacy, remove after one release: the registry fallback for a
+			// marker-less instance, as manage.Recorded keeps.
 			_, ok := manage.RecreateBase(m.reg, v.Name, v.scope)
 			return ok
 		},

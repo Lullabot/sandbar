@@ -161,3 +161,61 @@ func TestResetFormRefusesToPreserveIntoAnUnrecordedRebuild(t *testing.T) {
 		t.Fatal("the provider's Reset ran")
 	}
 }
+
+// TestResetIsOfferedOnAMarkerOnlyVM pins the gate itself, which the tests above
+// skip by calling the command's action directly. A VM this machine's index does
+// not hold under the member's scope — another controller built it, its entry
+// was pruned, or the profile's host/node/pool was edited and moved the scope —
+// still has a tile, because the board accepts its marker. R must be offered on
+// that tile too; reading only the registry hid it there, so the key did nothing.
+func TestResetIsOfferedOnAMarkerOnlyVM(t *testing.T) {
+	isolateHostState(t)
+	reset := resetCommand(t)
+	m := New(singleFleet(&providerfake.Provider{}, registry.LocalScope)).(model)
+	m.members[0].provenance = map[string]provider.Provenance{
+		"web": provider.NewProvenance(markerRecordedVM(), false),
+	}
+	if _, found := m.reg.ConfigInScope("web", registry.LocalScope); found {
+		t.Fatal("precondition: the index must not know this VM")
+	}
+	on := func(name string) boardVM {
+		return boardVM{VM: vm.VM{Name: name, Status: limaRunning}, scope: registry.LocalScope}
+	}
+
+	if !reset.enabledFor(m, on("web")) {
+		t.Error("R is not offered on a VM managed by its marker alone")
+	}
+	if reset.enabledFor(m, on("stranger")) {
+		t.Error("R is offered on a VM with neither a marker nor an index entry")
+	}
+	if err := m.reg.AddScoped(vm.CreateConfig{Name: "legacy", BaseName: "sandbar-base"}, registry.LocalScope); err != nil {
+		t.Fatal(err)
+	}
+	if !reset.enabledFor(m, on("legacy")) {
+		t.Error("R is no longer offered on a marker-less VM the index records")
+	}
+}
+
+// TestTUIResetKeyOpensTheFormOnAMarkerOnlyVM drives the real program: the
+// member's refresh loads the marker, the board shows the tile, and pressing R
+// on it opens the reset form. This is the path the user takes, end to end.
+func TestTUIResetKeyOpensTheFormOnAMarkerOnlyVM(t *testing.T) {
+	isolateHostState(t)
+	pinHostCapacity(t, 16<<30, 500<<30)
+	p := markerResetProvider{
+		Provider: &providerfake.Provider{
+			HostFilesFunc: lima.LocalFiles,
+			ListFunc: func() ([]vm.VM, error) {
+				return []vm.VM{{Name: "web", Status: limaRunning}}, nil
+			},
+		},
+		markers: map[string]provider.Provenance{"web": provider.NewProvenance(markerRecordedVM(), false)},
+	}
+	m := New(singleFleet(p, registry.LocalScope)).(model)
+	tm := teatest.NewTestModel(t, m, teatest.WithInitialTermSize(100, 30))
+	waitForText(t, tm, "R reset")
+	tm.Send(tea.KeyPressMsg{Code: 'R', Text: "R"})
+	waitForText(t, tm, "Reset VM")
+	tm.Send(tea.KeyPressMsg{Code: tea.KeyEsc})
+	finalModel(t, tm)
+}
