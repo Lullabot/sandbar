@@ -2660,7 +2660,7 @@
 </code></pre></div>
 <p>For what each field means, and its default, see <a href="../../reference/profiles/#proxmox">Connection profile fields</a>.</p>
 <h2 id="create-your-first-vm">Create your first VM</h2>
-<p>Create a VM on the new profile as usual. See <a href="../../using-sandbar/manage-vms/">Create and manage VMs</a>. sandbar builds its base template from a cloud image the first time you create a VM. This takes a few minutes: it downloads the image, runs the same Ansible provisioning the other backends use, and converts the result to a PVE template. After that, it clones each new VM from the template. The board header shows the node's real CPU, memory and storage usage, sampled from the API.</p>
+<p>Create a VM on the new profile as usual. See <a href="../../using-sandbar/manage-vms/">Create and manage VMs</a>. sandbar builds its base template from a cloud image the first time you create a VM. This takes a few minutes: it downloads the image, boots it once to prepare it, and converts the result to a PVE template. After that, it clones each new VM from the template and runs the per-instance steps of the Ansible playbook on it, as the other backends do. Ansible runs on each new VM, never on the template. The board header shows the node's real CPU, memory and storage usage, sampled from the API.</p>
 <div class="admonition warning">
 <p class="admonition-title">Unflushed writes can be lost if the host loses power</p>
 <p>sandbar configures a VM's disk with writeback caching. Keep important work committed and pushed to a remote repository. See <a href="../../reference/proxmox/#vm-disk-settings">VM disk settings</a>.</p>
