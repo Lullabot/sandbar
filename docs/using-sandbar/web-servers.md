@@ -116,7 +116,7 @@ $ ssh -N -L 8443:127.0.0.1:8443 -p <port> -i <identity_path> <user>@<host>
 
 While it runs, `localhost:8443` on your workstation reaches port 8443 on the other machine, where Lima forwards the VM's port 8443. With DDEV's router on ports 8080 and 8443, as in [DDEV sites](#ddev-sites), `https://mysite.ddev.site:8443` then opens in your browser.
 
-The other machine runs Linux, so Lima there can't forward ports below 1024 either. Move DDEV's router to ports above 1024 first. Each `-L` forwards one port, and the forward stops when the `ssh` command does.
+If the other machine runs Linux, Lima there can't forward ports below 1024 either, so move DDEV's router to ports above 1024 first. A Mac doesn't have this limit. Each `-L` forwards one port, and the forward stops when the `ssh` command does.
 
 ## Related
 
