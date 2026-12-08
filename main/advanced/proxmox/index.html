@@ -2177,7 +2177,7 @@
 <a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="c1"># procedure: the user, the token and every ACL are derived from the pool, so two</span>
 <a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="c1"># runs produce two scopes that cannot see each other.</span>
 <a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="c1">#</span>
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="c1">#   ./proxmox-setup.sh                            # the pool sand uses: sandbar</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a><span class="c1">#   ./proxmox-setup.sh                            # the pool sandbar uses: sandbar</span>
 <a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="c1">#   SAND_DISK_STORAGE=tank ./proxmox-setup.sh</span>
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="c1">#   SAND_POOL=sandbar-test ./proxmox-setup.sh     # an isolated pool for the e2e suite</span>
 <a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>
@@ -2187,10 +2187,10 @@
 <a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="c1"># Everything you might need to change lives in this block.</span>
 <a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>
 <a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a><span class="c1"># The PVE node name — the identifier in /nodes/&lt;node&gt;/… paths, which is not</span>
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="c1"># always the same string as the host you point sand at.</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="c1"># always the same string as the host you point sandbar at.</span>
 <a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a><span class="nv">SAND_NODE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SAND_NODE</span><span class="k">:-$(</span>hostname<span class="w"> </span>-s<span class="k">)</span><span class="si">}</span><span class="s2">"</span>
 <a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a>
-<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="c1"># The dedicated pool. Every VM sand creates lands in it, and the token is scoped</span>
+<a id="__codelineno-2-33" name="__codelineno-2-33" href="#__codelineno-2-33"></a><span class="c1"># The dedicated pool. Every VM sandbar creates lands in it, and the token is scoped</span>
 <a id="__codelineno-2-34" name="__codelineno-2-34" href="#__codelineno-2-34"></a><span class="c1"># to it — this name is the whole isolation boundary, and it is the ONE setting</span>
 <a id="__codelineno-2-35" name="__codelineno-2-35" href="#__codelineno-2-35"></a><span class="c1"># you change to build a second, unrelated scope (e.g. sandbar-test for the e2e</span>
 <a id="__codelineno-2-36" name="__codelineno-2-36" href="#__codelineno-2-36"></a><span class="c1"># suite).</span>
@@ -2216,7 +2216,7 @@
 <a id="__codelineno-2-56" name="__codelineno-2-56" href="#__codelineno-2-56"></a><span class="nv">SAND_BRIDGE_VLAN</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SAND_BRIDGE_VLAN</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span>
 <a id="__codelineno-2-57" name="__codelineno-2-57" href="#__codelineno-2-57"></a>
 <a id="__codelineno-2-58" name="__codelineno-2-58" href="#__codelineno-2-58"></a><span class="c1"># Where to write the token file, if you are running this on the same machine</span>
-<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a><span class="c1"># that runs sand. Empty (the default) just prints the line to copy across.</span>
+<a id="__codelineno-2-59" name="__codelineno-2-59" href="#__codelineno-2-59"></a><span class="c1"># that runs sandbar. Empty (the default) just prints the line to copy across.</span>
 <a id="__codelineno-2-60" name="__codelineno-2-60" href="#__codelineno-2-60"></a><span class="nv">SAND_TOKEN_OUT</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SAND_TOKEN_OUT</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span>
 <a id="__codelineno-2-61" name="__codelineno-2-61" href="#__codelineno-2-61"></a>
 <a id="__codelineno-2-62" name="__codelineno-2-62" href="#__codelineno-2-62"></a><span class="c1"># Set to 1 to delete and recreate an existing token — the only way to learn a</span>
@@ -2224,7 +2224,7 @@
 <a id="__codelineno-2-64" name="__codelineno-2-64" href="#__codelineno-2-64"></a><span class="nv">SAND_TOKEN_RECREATE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SAND_TOKEN_RECREATE</span><span class="k">:-</span><span class="nv">0</span><span class="si">}</span><span class="s2">"</span>
 <a id="__codelineno-2-65" name="__codelineno-2-65" href="#__codelineno-2-65"></a>
 <a id="__codelineno-2-66" name="__codelineno-2-66" href="#__codelineno-2-66"></a><span class="c1"># Role names. Change these only if the names collide with roles you already</span>
-<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a><span class="c1"># have — the privilege sets below are what sand actually needs.</span>
+<a id="__codelineno-2-67" name="__codelineno-2-67" href="#__codelineno-2-67"></a><span class="c1"># have — the privilege sets below are what sandbar actually needs.</span>
 <a id="__codelineno-2-68" name="__codelineno-2-68" href="#__codelineno-2-68"></a><span class="c1">#</span>
 <a id="__codelineno-2-69" name="__codelineno-2-69" href="#__codelineno-2-69"></a><span class="c1"># They are deliberately NOT derived from the pool: a role is a privilege set and</span>
 <a id="__codelineno-2-70" name="__codelineno-2-70" href="#__codelineno-2-70"></a><span class="c1"># grants nothing until an ACL binds it to a user at a path, so every pool can</span>
@@ -2236,7 +2236,7 @@
 <a id="__codelineno-2-76" name="__codelineno-2-76" href="#__codelineno-2-76"></a><span class="c1"># The minimum-privilege set: create a base VM from a cloud image, clone it,</span>
 <a id="__codelineno-2-77" name="__codelineno-2-77" href="#__codelineno-2-77"></a><span class="c1"># resize, configure cloud-init, power on and off, snapshot, read node stats,</span>
 <a id="__codelineno-2-78" name="__codelineno-2-78" href="#__codelineno-2-78"></a><span class="c1"># and run a guest-agent command. Nothing more. Drop</span>
-<a id="__codelineno-2-79" name="__codelineno-2-79" href="#__codelineno-2-79"></a><span class="c1"># VM.GuestAgent.Unrestricted if you never need `sand` to exec via the agent.</span>
+<a id="__codelineno-2-79" name="__codelineno-2-79" href="#__codelineno-2-79"></a><span class="c1"># VM.GuestAgent.Unrestricted if you never need `sandbar` to exec via the agent.</span>
 <a id="__codelineno-2-80" name="__codelineno-2-80" href="#__codelineno-2-80"></a><span class="nv">SAND_PRIVS</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">SAND_PRIVS</span><span class="k">:-</span><span class="se">\</span>
 <a id="__codelineno-2-81" name="__codelineno-2-81" href="#__codelineno-2-81"></a><span class="nv">VM</span><span class="p">.Allocate VM.Clone VM.Audit VM.PowerMgmt VM.Snapshot </span><span class="se">\</span>
 <a id="__codelineno-2-82" name="__codelineno-2-82" href="#__codelineno-2-82"></a><span class="nv">VM</span><span class="p">.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network </span><span class="se">\</span>
@@ -2310,7 +2310,7 @@
 <a id="__codelineno-2-150" name="__codelineno-2-150" href="#__codelineno-2-150"></a>
 <a id="__codelineno-2-151" name="__codelineno-2-151" href="#__codelineno-2-151"></a><span class="nv">pve_major</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>pveversion<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span>-n<span class="w"> </span><span class="s1">'s|^pve-manager/\([0-9]\{1,\}\)\..*|\1|p'</span><span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-2-152" name="__codelineno-2-152" href="#__codelineno-2-152"></a><span class="k">if</span><span class="w"> </span>!<span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$pve_major</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-q<span class="w"> </span><span class="s1">'^[0-9]\{1,\}$'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$pve_major</span><span class="s2">"</span><span class="w"> </span>-lt<span class="w"> </span><span class="m">9</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
-<a id="__codelineno-2-153" name="__codelineno-2-153" href="#__codelineno-2-153"></a><span class="w">  </span>die<span class="w"> </span><span class="s2">"sand needs Proxmox VE 9.0 or newer (found: </span><span class="k">$(</span>pveversion<span class="k">)</span><span class="s2">)"</span>
+<a id="__codelineno-2-153" name="__codelineno-2-153" href="#__codelineno-2-153"></a><span class="w">  </span>die<span class="w"> </span><span class="s2">"sandbar needs Proxmox VE 9.0 or newer (found: </span><span class="k">$(</span>pveversion<span class="k">)</span><span class="s2">)"</span>
 <a id="__codelineno-2-154" name="__codelineno-2-154" href="#__codelineno-2-154"></a><span class="k">fi</span>
 <a id="__codelineno-2-155" name="__codelineno-2-155" href="#__codelineno-2-155"></a>info<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>pveversion<span class="k">)</span><span class="s2">"</span>
 <a id="__codelineno-2-156" name="__codelineno-2-156" href="#__codelineno-2-156"></a>
@@ -2408,7 +2408,7 @@
 <a id="__codelineno-2-248" name="__codelineno-2-248" href="#__codelineno-2-248"></a>grant<span class="w"> </span><span class="s2">"</span><span class="nv">$sdn_path</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_NET_ROLE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_USER</span><span class="s2">"</span>
 <a id="__codelineno-2-249" name="__codelineno-2-249" href="#__codelineno-2-249"></a>grant<span class="w"> </span><span class="s2">"/nodes/</span><span class="nv">$SAND_NODE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_NODE_ROLE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_USER</span><span class="s2">"</span>
 <a id="__codelineno-2-250" name="__codelineno-2-250" href="#__codelineno-2-250"></a>
-<a id="__codelineno-2-251" name="__codelineno-2-251" href="#__codelineno-2-251"></a><span class="c1"># Storage privileges on both storages sand uses — the disk storage to allocate</span>
+<a id="__codelineno-2-251" name="__codelineno-2-251" href="#__codelineno-2-251"></a><span class="c1"># Storage privileges on both storages sandbar uses — the disk storage to allocate</span>
 <a id="__codelineno-2-252" name="__codelineno-2-252" href="#__codelineno-2-252"></a><span class="c1"># VM disks, the image storage to download the cloud image.</span>
 <a id="__codelineno-2-253" name="__codelineno-2-253" href="#__codelineno-2-253"></a>grant<span class="w"> </span><span class="s2">"/storage/</span><span class="nv">$SAND_DISK_STORAGE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_ROLE</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_USER</span><span class="s2">"</span>
 <a id="__codelineno-2-254" name="__codelineno-2-254" href="#__codelineno-2-254"></a><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_IMAGE_STORAGE</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SAND_DISK_STORAGE</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
@@ -2458,13 +2458,13 @@
 <a id="__codelineno-2-298" name="__codelineno-2-298" href="#__codelineno-2-298"></a><span class="c1"># shellcheck disable=SC2088</span>
 <a id="__codelineno-2-299" name="__codelineno-2-299" href="#__codelineno-2-299"></a><span class="nv">token_file</span><span class="o">=</span><span class="s2">"~/.config/sandbar/</span><span class="si">${</span><span class="nv">SAND_POOL</span><span class="si">}</span><span class="s2">.token"</span>
 <a id="__codelineno-2-300" name="__codelineno-2-300" href="#__codelineno-2-300"></a>
-<a id="__codelineno-2-301" name="__codelineno-2-301" href="#__codelineno-2-301"></a>step<span class="w"> </span><span class="s2">"Done — finish the setup on the machine that runs sand"</span>
+<a id="__codelineno-2-301" name="__codelineno-2-301" href="#__codelineno-2-301"></a>step<span class="w"> </span><span class="s2">"Done — finish the setup on the machine that runs sandbar"</span>
 <a id="__codelineno-2-302" name="__codelineno-2-302" href="#__codelineno-2-302"></a>
 <a id="__codelineno-2-303" name="__codelineno-2-303" href="#__codelineno-2-303"></a><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$token_value</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
 <a id="__codelineno-2-304" name="__codelineno-2-304" href="#__codelineno-2-304"></a><span class="w">  </span>cat<span class="w"> </span><span class="s">&lt;&lt;EOF</span>
 <a id="__codelineno-2-305" name="__codelineno-2-305" href="#__codelineno-2-305"></a>
 <a id="__codelineno-2-306" name="__codelineno-2-306" href="#__codelineno-2-306"></a><span class="s">The token secret below is shown ONCE and cannot be retrieved again. Save it on</span>
-<a id="__codelineno-2-307" name="__codelineno-2-307" href="#__codelineno-2-307"></a><span class="s">the machine that runs sand — the file is named after the POOL, so a second</span>
+<a id="__codelineno-2-307" name="__codelineno-2-307" href="#__codelineno-2-307"></a><span class="s">the machine that runs sandbar — the file is named after the POOL, so a second</span>
 <a id="__codelineno-2-308" name="__codelineno-2-308" href="#__codelineno-2-308"></a><span class="s">scope's token never overwrites this one:</span>
 <a id="__codelineno-2-309" name="__codelineno-2-309" href="#__codelineno-2-309"></a>
 <a id="__codelineno-2-310" name="__codelineno-2-310" href="#__codelineno-2-310"></a><span class="s">  mkdir -p ~/.config/sandbar</span>
