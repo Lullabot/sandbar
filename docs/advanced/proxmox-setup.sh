@@ -17,7 +17,7 @@
 # procedure: the user, the token and every ACL are derived from the pool, so two
 # runs produce two scopes that cannot see each other.
 #
-#   ./proxmox-setup.sh                            # the pool sand uses: sandbar
+#   ./proxmox-setup.sh                            # the pool sandbar uses: sandbar
 #   SAND_DISK_STORAGE=tank ./proxmox-setup.sh
 #   SAND_POOL=sandbar-test ./proxmox-setup.sh     # an isolated pool for the e2e suite
 
@@ -27,10 +27,10 @@ set -euo pipefail
 # Everything you might need to change lives in this block.
 
 # The PVE node name — the identifier in /nodes/<node>/… paths, which is not
-# always the same string as the host you point sand at.
+# always the same string as the host you point sandbar at.
 SAND_NODE="${SAND_NODE:-$(hostname -s)}"
 
-# The dedicated pool. Every VM sand creates lands in it, and the token is scoped
+# The dedicated pool. Every VM sandbar creates lands in it, and the token is scoped
 # to it — this name is the whole isolation boundary, and it is the ONE setting
 # you change to build a second, unrelated scope (e.g. sandbar-test for the e2e
 # suite).
@@ -56,7 +56,7 @@ SAND_BRIDGE="${SAND_BRIDGE:-vmbr0}"
 SAND_BRIDGE_VLAN="${SAND_BRIDGE_VLAN:-}"
 
 # Where to write the token file, if you are running this on the same machine
-# that runs sand. Empty (the default) just prints the line to copy across.
+# that runs sandbar. Empty (the default) just prints the line to copy across.
 SAND_TOKEN_OUT="${SAND_TOKEN_OUT:-}"
 
 # Set to 1 to delete and recreate an existing token — the only way to learn a
@@ -64,7 +64,7 @@ SAND_TOKEN_OUT="${SAND_TOKEN_OUT:-}"
 SAND_TOKEN_RECREATE="${SAND_TOKEN_RECREATE:-0}"
 
 # Role names. Change these only if the names collide with roles you already
-# have — the privilege sets below are what sand actually needs.
+# have — the privilege sets below are what sandbar actually needs.
 #
 # They are deliberately NOT derived from the pool: a role is a privilege set and
 # grants nothing until an ACL binds it to a user at a path, so every pool can
@@ -76,7 +76,7 @@ SAND_NODE_ROLE="${SAND_NODE_ROLE:-SandbarNode}"
 # The minimum-privilege set: create a base VM from a cloud image, clone it,
 # resize, configure cloud-init, power on and off, snapshot, read node stats,
 # and run a guest-agent command. Nothing more. Drop
-# VM.GuestAgent.Unrestricted if you never need `sand` to exec via the agent.
+# VM.GuestAgent.Unrestricted if you never need `sandbar` to exec via the agent.
 SAND_PRIVS="${SAND_PRIVS:-\
 VM.Allocate VM.Clone VM.Audit VM.PowerMgmt VM.Snapshot \
 VM.Config.Disk VM.Config.CPU VM.Config.Memory VM.Config.Network \
@@ -150,7 +150,7 @@ command -v pveum >/dev/null 2>&1 ||
 
 pve_major="$(pveversion | sed -n 's|^pve-manager/\([0-9]\{1,\}\)\..*|\1|p')"
 if ! printf '%s' "$pve_major" | grep -q '^[0-9]\{1,\}$' || [ "$pve_major" -lt 9 ]; then
-  die "sand needs Proxmox VE 9.0 or newer (found: $(pveversion))"
+  die "sandbar needs Proxmox VE 9.0 or newer (found: $(pveversion))"
 fi
 info "$(pveversion)"
 
@@ -248,7 +248,7 @@ fi
 grant "$sdn_path" "$SAND_NET_ROLE" "$SAND_USER"
 grant "/nodes/$SAND_NODE" "$SAND_NODE_ROLE" "$SAND_USER"
 
-# Storage privileges on both storages sand uses — the disk storage to allocate
+# Storage privileges on both storages sandbar uses — the disk storage to allocate
 # VM disks, the image storage to download the cloud image.
 grant "/storage/$SAND_DISK_STORAGE" "$SAND_ROLE" "$SAND_USER"
 if [ "$SAND_IMAGE_STORAGE" != "$SAND_DISK_STORAGE" ]; then
@@ -298,13 +298,13 @@ fi
 # shellcheck disable=SC2088
 token_file="~/.config/sandbar/${SAND_POOL}.token"
 
-step "Done — finish the setup on the machine that runs sand"
+step "Done — finish the setup on the machine that runs sandbar"
 
 if [ -n "$token_value" ]; then
   cat <<EOF
 
 The token secret below is shown ONCE and cannot be retrieved again. Save it on
-the machine that runs sand — the file is named after the POOL, so a second
+the machine that runs sandbar — the file is named after the POOL, so a second
 scope's token never overwrites this one:
 
   mkdir -p ~/.config/sandbar
