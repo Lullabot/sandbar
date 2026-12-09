@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.21.1](https://github.com/Lullabot/sandbar/compare/v0.21.0...v0.21.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/charmbracelet/x/exp/teatest/v2 digest to 4cc49e8 ([#452](https://github.com/Lullabot/sandbar/issues/452)) ([90ad6cc](https://github.com/Lullabot/sandbar/commit/90ad6cc912504fcbc2893594fdf36b00c33eb529))
+* **reset:** say a reset can shrink a disk, down to the 20GiB floor ([#425](https://github.com/Lullabot/sandbar/issues/425)) ([53b335b](https://github.com/Lullabot/sandbar/commit/53b335bbca377936095e42e69fd8b6603571bf61))
+* **template:** describe template list STATUS as a base image check ([#444](https://github.com/Lullabot/sandbar/issues/444)) ([7a42ecc](https://github.com/Lullabot/sandbar/commit/7a42eccccce39797e1581e314cacfb94bd7d2a3c))
+* **ui:** offer reset on a VM known only by its provenance marker ([#442](https://github.com/Lullabot/sandbar/issues/442)) ([de2b52d](https://github.com/Lullabot/sandbar/commit/de2b52dc945462102607cc890aac56a09bef185c))
+
 ## [0.21.0](https://github.com/Lullabot/sandbar/compare/v0.20.0...v0.21.0) (2026-12-01)
 
 
