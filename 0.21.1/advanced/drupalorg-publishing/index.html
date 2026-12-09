@@ -1,0 +1,2597 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Disposable development VMs for coding agents, on your own machine or on a server.">
+      
+      
+      
+        <link rel="canonical" href="https://lullabot.github.io/sandbar/0.21.1/advanced/drupalorg-publishing/">
+      
+      
+        <link rel="prev" href="../templates/">
+      
+      
+        <link rel="next" href="../../reference/troubleshooting/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Publish to a drupal.org issue fork - sandbar</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#publish-to-a-drupalorg-issue-fork" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="sandbar" class="md-header__button md-logo" aria-label="sandbar" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <a href="../.." class="md-header__home-link" aria-label="sandbar">
+            <span class="md-ellipsis">
+              sandbar
+            </span>
+          </a>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Publish to a drupal.org issue fork
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/lullabot/sandbar" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../using-sandbar/manage-vms/" class="md-tabs__link">
+          
+  
+  
+  Using sandbar
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../connection-profiles/" class="md-tabs__link">
+          
+  
+  
+  Advanced setups
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/troubleshooting/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../background/why/" class="md-tabs__link">
+          
+  
+  
+  Background
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../contributing/development/" class="md-tabs__link">
+          
+  
+  
+  Contributing
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="sandbar" class="md-nav__button md-logo" aria-label="sandbar" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    sandbar
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/lullabot/sandbar" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install sandbar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart: a Drupal site with DDEV
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-pull-request/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your first pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/coding-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sign in to your coding agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using sandbar
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Using sandbar
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/manage-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Create and manage VMs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/shells/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open a shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/code-and-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get your code and data in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Copy files and paste images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/web-servers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open a web server in your browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Give a VM tokens and secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Review changes in a browser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/landing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Push your work and open a pull request
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using-sandbar/reset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reset or update a VM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced setups
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Advanced setups
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connection-profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run VMs on another machine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Set up a Proxmox VE host
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Save a VM as a template
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publish to a drupal.org issue fork
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Publish to a drupal.org issue fork
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-workflow-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workflow at a glance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#set-up-a-drupalorg-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set up a drupal.org token
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#get-the-issue-fork-into-a-vm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Get the issue fork into a VM
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Get the issue fork into a VM">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#create-the-issue-fork-on-drupalorg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create the issue fork on drupal.org
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#create-a-vm-that-clones-the-fork" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a VM that clones the fork
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose-the-branch-to-work-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose the branch to work on
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-your-branch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare your branch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#after-you-publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After you publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-publishing-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How publishing works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How publishing works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-publish-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a publish does
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-the-issue-number-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the issue number comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-merge-request-is-titled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the merge request is titled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-commits-get-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which commits get published
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-your-checkout-needs-updating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why your checkout needs updating
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why your checkout needs updating">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adopt-the-published-commits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adopt the published commits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#if-something-goes-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If something goes wrong
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="If something goes wrong">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-publish-fails-partway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A publish fails partway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-published-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repair published history
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publication-cant-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publication can't resume
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/board/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The board (TUI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/vm-tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Available tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/profiles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connection profile fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/proxmox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proxmox VE details
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/files-and-state/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files and state
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Background
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Background
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../background/why/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why sandbar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../background/how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How provisioning works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../background/security-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contributing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/ansible-playbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The embedded playbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/base-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Base image build
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/releases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/writing-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-workflow-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workflow at a glance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#set-up-a-drupalorg-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Set up a drupal.org token
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#get-the-issue-fork-into-a-vm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Get the issue fork into a VM
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Get the issue fork into a VM">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#create-the-issue-fork-on-drupalorg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create the issue fork on drupal.org
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#create-a-vm-that-clones-the-fork" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create a VM that clones the fork
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#choose-the-branch-to-work-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose the branch to work on
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-your-branch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare your branch
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#after-you-publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After you publish
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-publishing-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How publishing works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How publishing works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-publish-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a publish does
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#where-the-issue-number-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the issue number comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-merge-request-is-titled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the merge request is titled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-commits-get-published" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which commits get published
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-your-checkout-needs-updating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why your checkout needs updating
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why your checkout needs updating">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#adopt-the-published-commits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adopt the published commits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#if-something-goes-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If something goes wrong
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="If something goes wrong">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-publish-fails-partway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A publish fails partway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-published-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repair published history
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publication-cant-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Publication can't resume
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="publish-to-a-drupalorg-issue-fork">Publish to a drupal.org issue fork</h1>
+<p>If you work on a drupal.org issue in a sandbar VM, the VM can't push your commits the way it does when you <a href="../../using-sandbar/landing/">land a branch on GitHub or GitLab</a>. A drupal.org personal access token (PAT) is account-wide, and a working Drupal contributor's account may have push access to modules that run on tens of thousands of sites, so for security reasons no drupal.org credential goes in a VM an agent controls. Instead, you publish from your workstation: sandbar reads the commits in the VM and sends them to the issue fork, with a PAT that never leaves your machine. See the <a href="../../background/security-model/#publishing-to-drupalorg-agent-decides-what-host-decides-where">Security model</a> for the full reasoning.</p>
+<p>This page has two parts. The first takes you from setup to a merge request. The second, <a href="#how-publishing-works">How publishing works</a>, explains the details.</p>
+<h2 id="the-workflow-at-a-glance">The workflow at a glance</h2>
+<p>If you know the usual drupal.org workflow, most of this will look familiar. The difference is that the VM never pushes. sandbar passes your commits through your workstation and publishes them from there instead:</p>
+<ol>
+<li>Save a drupal.org token on your workstation. See <a href="#set-up-a-drupalorg-token">Set up a drupal.org token</a>.</li>
+<li>On drupal.org, create the issue fork, as you normally would.</li>
+<li>Create a VM that clones the issue fork. See <a href="#get-the-issue-fork-into-a-vm">Get the issue fork into a VM</a>.</li>
+<li>Work with your agent in the VM, and commit as usual.</li>
+<li>Rebase onto the project's branch and tidy your commits. See <a href="#prepare-your-branch">Prepare your branch</a>.</li>
+<li>Publish from the <em>Landing</em> pane or with <code>sandbar publish</code>. sandbar shows you every commit and file it's about to send, and you accept. See <a href="#publish">Publish</a>.</li>
+<li>sandbar writes your commits to the issue fork from your workstation, and opens a merge request (or reuses the open one).</li>
+<li>Review the merge request on drupal.org, as you normally would. For more changes, commit in the VM and publish again.</li>
+</ol>
+<p>What moves where:</p>
+<pre class="mermaid"><code>graph TD
+    subgraph dorg [On drupal.org]
+        F["Issue fork&lt;br&gt;issue/mymodule-3456789"]
+        M["Merge request from the fork&lt;br&gt;to project/mymodule"]
+    end
+    subgraph vm [Inside the VM, with no drupal.org credential]
+        C["Checkout of the issue fork"]
+        W["Your agent's commits"]
+    end
+    subgraph ws [On your workstation]
+        T["Your drupal.org token"]
+        P["Publish: you read every&lt;br&gt;commit and accept"]
+    end
+    F --&gt;|"anonymous git clone"| C
+    C --&gt; W
+    W --&gt;|"sandbar reads the commits"| P
+    T --&gt; P
+    P --&gt;|"writes each commit,&lt;br&gt;with your token"| F
+    F --&gt;|"sandbar opens or&lt;br&gt;reuses it"| M
+    F -.-&gt;|"fetched back into&lt;br&gt;the VM afterwards"| C</code></pre>
+<p>The only thing that crosses from the VM to your workstation is the commits themselves, as an inert list of messages and file changes. Your token never goes the other way. That matters because an agent can go wrong, or be tricked by something it reads. Without your token, it can't push to any of the modules your account can reach. The worst it can do is hand you commits, and you can see and review every one, before anything is published.</p>
+<p><a id="setup"></a></p>
+<h2 id="set-up-a-drupalorg-token">Set up a drupal.org token</h2>
+<p>Publishing needs a drupal.org account PAT on your workstation, at:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>${XDG_CONFIG_HOME:-~/.config}/sandbar/drupalorg.token
+</code></pre></div>
+<p>Create the file yourself, with the token as its only content, and make sure it's mode <code>0600</code>. sandbar never writes it.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gp">$ </span>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.config/sandbar
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="gp">$ </span>vi<span class="w"> </span>~/.config/sandbar/drupalorg.token<span class="w">   </span><span class="c1"># paste your token, save</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gp">$ </span>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>~/.config/sandbar/drupalorg.token
+</code></pre></div>
+<p>sandbar refuses to read the token file if it's readable by group or other. If the file doesn't exist, it refuses to publish at all, before touching the VM, the checkout or drupal.org. See <a href="../../reference/files-and-state/#host-paths">Files and state</a> for why this path is fixed, not something you configure.</p>
+<p>The token must be a real drupal.org account PAT, created the same way you'd create one for pushing from your own machine. sandbar doesn't issue you a narrower one, and can't easily, for the reasons in <a href="../../background/security-model/#why-publication-is-host-side">Why publication is host-side</a>.</p>
+<h2 id="get-the-issue-fork-into-a-vm">Get the issue fork into a VM</h2>
+<p>Publishing writes to the issue's fork on drupal.org, so the fork has to exist before you publish, and the VM works best with a clone of it. The examples below use a module named <code>mymodule</code> and issue 3456789.</p>
+<h3 id="create-the-issue-fork-on-drupalorg">Create the issue fork on drupal.org</h3>
+<p>On the issue's page, click <em>Create issue fork</em>. This needs a drupal.org account (cloning the fork doesn't). If someone else already created the fork, click <em>Get push access</em> instead, so the account your token belongs to can write to it.</p>
+<p>Without a fork, publishing stops before writing anything.</p>
+<h3 id="create-a-vm-that-clones-the-fork">Create a VM that clones the fork</h3>
+<p>Create a VM with the fork's HTTPS URL in <em>Repository URL</em>. See <a href="../../using-sandbar/manage-vms/#create-a-vm-on-the-board">Create a VM on the board</a> for the other fields.</p>
+<table>
+<thead>
+<tr>
+<th>You're working on</th>
+<th>Repository URL</th>
+<th>sandbar clones it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An issue</td>
+<td><code>https://git.drupalcode.org/issue/mymodule-3456789.git</code></td>
+<td><code>~/git.drupalcode.org/issue/mymodule-3456789</code></td>
+</tr>
+<tr>
+<td>The module (create the issue fork before you publish)</td>
+<td><code>https://git.drupalcode.org/project/mymodule.git</code></td>
+<td><code>~/git.drupalcode.org/project/mymodule</code></td>
+</tr>
+</tbody>
+</table>
+<p>Leave <em>Git service</em> on <em>Auto</em> and <em>Clone token</em> empty. drupal.org repositories are public, so the VM clones them anonymously.</p>
+<p>From the command line:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="gp">$ </span>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>mymodule<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span>--clone-url<span class="w"> </span>https://git.drupalcode.org/issue/mymodule-3456789.git<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span>--with-claude
+</code></pre></div>
+<p>We recommend cloning the issue fork rather than the project, because publishing reads the issue number from the checkout's remote. With a clone of the project, you give the issue number every time you publish. See <a href="#where-the-issue-number-comes-from">Where the issue number comes from</a>.</p>
+<p>Clone it when you create the VM, not later in a shell. sandbar records the URL, and warns you if a publish is headed for a different module.</p>
+<h3 id="choose-the-branch-to-work-on">Choose the branch to work on</h3>
+<p>sandbar checks out the repository's default branch, such as <code>2.x</code>. Whichever branch you work on in the VM, publishing writes to the fork's <code>mymodule-3456789</code> branch.</p>
+<ul>
+<li>If that branch doesn't have any commits yet, work on the branch sandbar checked out.</li>
+<li>
+<p>If it already has commits, for example from another contributor, switch to it before you start, so your work builds on theirs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gp">$ </span><span class="nb">cd</span><span class="w"> </span>~/git.drupalcode.org/issue/mymodule-3456789
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="gp">$ </span>git<span class="w"> </span>switch<span class="w"> </span>mymodule-3456789
+</code></pre></div>
+</li>
+</ul>
+<p>Publishing needs a branch that tracks a branch on drupal.org, so it knows which commits are yours. Both of these do. A new branch you make with <code>git switch -c</code>, though, has nothing on drupal.org to compare against, so publishing refuses it.</p>
+<p><a id="rebase-onto-the-base-branch-dont-merge-it-in"></a>
+<a id="replay-not-squash-your-local-history-is-what-lands"></a></p>
+<h2 id="prepare-your-branch">Prepare your branch</h2>
+<p><strong>Rebase onto the base branch. Don't merge it in.</strong> Before your first publish, update an issue branch by rebasing onto the canonical project's base branch. Replace <code>&lt;module&gt;</code> and <code>2.x</code> below with your project and its base branch:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="gp">$ </span>git<span class="w"> </span>fetch<span class="w"> </span>https://git.drupalcode.org/project/&lt;module&gt;.git<span class="w"> </span><span class="m">2</span>.x
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="gp">$ </span>git<span class="w"> </span>rebase<span class="w"> </span>FETCH_HEAD
+</code></pre></div>
+<p>Tidy your commits before you publish too, for example with <code>git rebase -i</code>. Each commit is published as it is, so your local history is what shows up on drupal.org. Once you've published, keep that history and only add new commits. See <a href="#which-commits-get-published">Which commits get published</a> for why.</p>
+<h2 id="publish">Publish</h2>
+<p><strong>From the board:</strong> move to a running VM and press <code>l</code> to open the <em>Landing</em> pane. Any checkout on a drupal.org remote, <code>git.drupalcode.org</code> over HTTPS or <code>git.drupal.org</code> over SSH, offers <em>publish to drupal.org</em> (<code>enter</code> or <code>o</code>) once a workstation PAT is on file. Without one, the row says <em>on drupal.org · no PAT on file, publish disabled</em>. See <a href="#set-up-a-drupalorg-token">Set up a drupal.org token</a>.</p>
+<p><strong>From the command line:</strong> run <code>sandbar publish NAME PATH [ISSUE]</code>. Use it for scripting, or when you want to read a longer confirmation than the <em>Landing</em> pane can show at once. See <a href="../../reference/cli/#sandbar-publish-name-path-issue"><code>sandbar publish</code></a>.</p>
+<p>Either way, sandbar shows you a confirmation before it writes anything: the destination fork and branch, the merge request's title, then every commit, with every file it touches. Check that the destination is the issue you mean (see <a href="#where-the-issue-number-comes-from">Where the issue number comes from</a>), then accept. Declining publishes nothing.</p>
+<p>When it's done, sandbar reports one line per commit, followed by the merge request's URL.</p>
+<p><a id="update-your-checkout-after-a-publish"></a></p>
+<h2 id="after-you-publish">After you publish</h2>
+<p>Publishing gives your commits new SHAs on the fork, so afterwards sandbar fetches the fork branch in the VM and offers to reset your checkout onto the published commits. Say yes. The content is identical, and it keeps a later <code>git pull</code> from piling up duplicate commits. sandbar only offers when you have no uncommitted changes to tracked files and the content matches. See <a href="#why-your-checkout-needs-updating">Why your checkout needs updating</a>.</p>
+<p>For more changes, commit in the VM and publish again. Don't rewrite commits you've already published. See <a href="#repair-published-history">Repair published history</a>.</p>
+<h2 id="how-publishing-works">How publishing works</h2>
+<p>You don't need this section to publish. It explains what sandbar does at each step, and why.</p>
+<p><a id="what-actually-gets-published-and-how"></a></p>
+<h3 id="what-a-publish-does">What a publish does</h3>
+<p>For a checkout <code>PATH</code>, publication:</p>
+<ol>
+<li>Reads the checkout's origin remote and upstream branch to identify the module and issue. See <a href="#where-the-issue-number-comes-from">Where the issue number comes from</a>.</li>
+<li>Looks up the issue fork (<code>issue/&lt;module&gt;-&lt;nid&gt;</code>) anonymously on drupal.org. The fork's <code>forked_from_project</code> identifies the canonical parent project, such as <code>project/&lt;module&gt;</code>. By default, sandbar refuses to write outside the <code>issue/</code> namespace. The command-line flag <code>--allow-outside-issue-namespace</code> overrides that restriction.</li>
+<li>Collects local commits, oldest first, leaving out commits already in the checkout's upstream branch or the canonical project's base branch. The collected data contains commit messages, authors and file changes, including their content. If the range contains a merge commit, sandbar names it and stops without publishing anything. See <a href="#which-commits-get-published">Which commits get published</a>.</li>
+<li>Shows you a confirmation: the destination and branch, the merge request's target and title, then every commit in order, with its message, its author, and every file it touches, with the resulting content in full. Large files are cut short with a marked count, never silently summarized. See <a href="#how-the-merge-request-is-titled">How the merge request is titled</a>. When the module differs from the drupal.org project the VM was created for, the confirmation also shows a warning. See <a href="#where-the-issue-number-comes-from">Where the issue number comes from</a>. Nothing before this point writes anything, in the VM or on drupal.org.</li>
+<li>Waits for an explicit yes. On the command line, that's a <code>y</code>/<code>N</code> prompt, or <code>--yes</code> after you've reviewed the printed confirmation yourself, never an environment variable. Without a terminal on <code>stdin</code> and without <code>--yes</code>, it refuses instead of guessing. <code>--yes</code> requires an explicit <code>ISSUE</code>. In the <em>Landing</em> pane it's the <code>[y] yes [n] cancel</code> prompt, which can't be skipped. Declining publishes nothing.</li>
+<li>Replays each commit as its own API call onto the fork, then opens a merge request against the canonical parent, or reuses one that's already open for that branch.</li>
+<li>Brings your checkout in line with what just landed. See <a href="#why-your-checkout-needs-updating">Why your checkout needs updating</a>.</li>
+<li>Reports what happened: one line per commit, in order, naming its status (<code>landed</code>, <code>already-present</code>, <code>failed</code> or <code>not-attempted</code>) and its SHA on the fork where it has one, followed by the merge request's URL and any warnings.</li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">Commits published this way are not GPG-signed</p>
+<p><code>git push</code> can carry a GPG-signed commit end to end. Publishing through the content API can't. A commit created this way isn't signed, whether or not your usual Git setup signs commits. The commit's author is whatever the VM recorded. Its committer on drupal.org is always the owner of the PAT that published it, not you or the agent that wrote the code. If your contribution workflow depends on signed commits landing on a fork, this doesn't provide that. Pushing over Git yourself is the only way to get a signed commit onto drupal.org.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">This is a human-initiated action</p>
+<p>drupal.org's PAT policy permits automation "of an individual action a user could already perform". A single person, confirming a single publish, using their own credential, is that. It isn't a standing, unattended integration. Nothing in sandbar runs a publish without the confirmation step above, and the token is never used for anything but the one authenticated call a confirmed publish makes. That's sandbar's own reading of the policy, so you can judge it against your own drupal.org account's standing. <strong>The Drupal Association hasn't been formally consulted</strong> about this tool, and this isn't a claim that they've endorsed it.</p>
+</div>
+<h3 id="where-the-issue-number-comes-from">Where the issue number comes from</h3>
+<p>The usual way to work on a drupal.org issue is to clone its issue fork, so the checkout's <code>origin</code> is already <code>issue/&lt;module&gt;-&lt;nid&gt;</code>, which names both the module and the issue. Publication reads the number from that remote, and neither the board nor the command line asks you for it:</p>
+<ul>
+<li><strong>The <em>Landing</em> pane</strong> resolves the remote first and goes straight to the confirmation. The issue prompt appears only if the remote can't answer.</li>
+<li><strong><code>sandbar publish NAME PATH</code></strong> takes no <code>ISSUE</code> argument in this case, and prints the number it derived (<code>issue 3619578, read from this checkout's remote</code>) above the confirmation.</li>
+</ul>
+<p>You're asked only when the checkout was cloned from the canonical <code>project/&lt;module&gt;</code> repository instead. That remote names no issue, so there's nothing to derive:</p>
+<ul>
+<li><strong>The <em>Landing</em> pane</strong> shows its issue prompt. A bare number, a <code>#</code>-prefixed one and a pasted drupal.org issue URL are all accepted.</li>
+<li><strong><code>sandbar publish</code></strong> needs the <code>ISSUE</code> argument, and says so rather than guessing.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Read the destination before you accept</p>
+<p>The remote is read inside the VM, and anything running there can change it. So the module, and the issue when you don't give one, come from a source the agent controls. The confirmation is your control over where the commits go. If the destination isn't the one you want, decline. On the command line, run it again with an explicit <code>ISSUE</code>. In the <em>Landing</em> pane, the prompt is filled in with the derived number whenever the flow returns to it, so you can edit it there.</p>
+</div>
+<p>The confirmation adds a warning line when the destination's module differs from the drupal.org project the VM was created for:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Warning: this VM was created for project/mymodule, but this destination's module, other_module, comes from the checkout's remote. Decline unless you meant to publish to other_module.
+</code></pre></div>
+<p>A VM can hold checkouts of other modules that you cloned later, so a warning isn't always a problem, and no warning isn't proof of the right destination. A VM created without a drupal.org project URL never shows it.</p>
+<p><code>sandbar publish --yes</code> requires an explicit <code>ISSUE</code>. With <code>--yes</code>, nobody reads the confirmation, so the issue must come from you and not from the remote. The fork is then <code>issue/&lt;module&gt;-&lt;ISSUE&gt;</code>, and a changed remote can only name a fork for the issue you typed.</p>
+<h3 id="how-the-merge-request-is-titled">How the merge request is titled</h3>
+<p>A merge request is titled after its issue, following drupal.org's own convention:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Issue #3619578: Fix very slow Overview page loads
+</code></pre></div>
+<p>The title is read from the issue on drupal.org, with an anonymous lookup of a public page on the same host you filed the issue on. It's never taken from the commits. That way an agent's text in the VM can't become the headline of a permanent, public proposal, and the title doesn't change between a first publish and a resumed one.</p>
+<p>If drupal.org can't confirm a title, the merge request falls back to the branch name (<code>dubbot-3619578</code>). That happens when:</p>
+<ul>
+<li>The lookup fails or times out, because drupal.org is down or slow, or its edge refuses the request.</li>
+<li>The node isn't an issue.</li>
+<li>The issue belongs to a different project than the one you're publishing to. A wrong title is worse than a short one.</li>
+</ul>
+<p>None of these fails the publish. Whichever title you get is printed in the confirmation before you accept it.</p>
+<h3 id="which-commits-get-published">Which commits get published</h3>
+<p>sandbar publishes through an API that creates commits from file changes and can't represent a merge commit's second parent. If the commits to publish include a merge, sandbar names it and stops before writing anything.</p>
+<p>To select your work, sandbar leaves out commits already in the checkout's upstream branch and the canonical project's base branch. This keeps upstream commits introduced by a rebase out of your publication. It reads the base branch from <code>project/&lt;module&gt;</code>, because the issue fork's copy may be out of date.</p>
+<p>The guest must have the canonical base branch's latest commit locally. The fetch in <a href="#prepare-your-branch">Prepare your branch</a> supplies it. If it's missing, publication stops and explains why. sandbar doesn't fetch it while it collects your commits.</p>
+<p>A publish doesn't squash your work into one commit, and doesn't push a ref the way <code>git push</code> would. It replays each local commit as its own write to drupal.org's content API, in the order you made them. Whatever your local history looks like, one commit per fix or a handful of work-in-progress commits, is exactly what shows up on the fork and in the merge request. Nothing tidies it for you. If you want a tidier history on drupal.org, tidy it in the VM before you publish, for example with <code>git rebase -i</code>, as you would before any other push.</p>
+<p>Once you've published, keep that history and add new commits. Rebasing published commits can stop publication from resuming correctly. See <a href="#repair-published-history">Repair published history</a>.</p>
+<p><a id="your-checkout-after-a-publish"></a></p>
+<h3 id="why-your-checkout-needs-updating">Why your checkout needs updating</h3>
+<p>Because publication replays commits instead of pushing them, every commit that lands is a new commit object, with a new SHA, a new committer (the owner of the PAT) and a new timestamp. Your checkout still holds the originals. So after a successful publish, your local branch and the fork hold the same content under different commits, with no commits in common.</p>
+<p>That's expected, and resuming a publish copes with it, because it matches commits by message and author, never by SHA. But your checkout doesn't know. Left alone, <code>git log origin/&lt;branch&gt;</code> shows a stale picture, and a later <code>git pull</code> merges the two histories into a pile of duplicated commits.</p>
+<p>So after every successful publish, sandbar fetches the fork branch in the VM and tells you where you stand:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>this checkout and the fork hold the same content under different commits
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>(3 local, 3 published) — publication replays commits rather than pushing
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>them, so the SHAs differ
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>  published: 891e13e…
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  local:     9c2d5f2…
+</code></pre></div>
+<p>The fetch only reads. It moves no branch and touches no file, so it happens without asking. Afterwards, <code>git diff HEAD FETCH_HEAD</code> and <code>git log origin/&lt;branch&gt;</code> show what is public.</p>
+<h4 id="adopt-the-published-commits">Adopt the published commits</h4>
+<p>sandbar offers to reset your branch onto the published commits when all three of these are true:</p>
+<ul>
+<li>Your history and the fork's differ.</li>
+<li>Their content is identical.</li>
+<li>Your working tree is clean.</li>
+</ul>
+<p>The offer looks like this:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Reset this checkout onto the published commits? [y/N]
+</code></pre></div>
+<p>On the board this is the usual <code>[y] yes  [n] cancel</code> confirmation, on whichever screen the finished publish left you: the run's progress screen, the board or the <em>Landing</em> pane. Saying yes runs <code>git reset --hard</code> onto the fetched commits, so your checkout matches what is public. Nothing is lost: the content is identical, and the only things discarded are local commit objects whose changes are already public under other SHAs.</p>
+<p>Say no and nothing happens. This is a separate decision from the publish: <code>--yes</code> confirms the publish, never the reset. Without a terminal, <code>sandbar publish</code> prints the reset command instead of running it.</p>
+<p>The offer is withheld, with the reason printed, when:</p>
+<ul>
+<li><strong>You have uncommitted changes to tracked files.</strong> Publication carries committed work only, so the uncommitted rest was left behind on purpose, and a reset would destroy it. Commit or stash it, then publish again.</li>
+<li><strong>The content differs.</strong> You have real local changes the fork doesn't, and a reset would discard them.</li>
+</ul>
+<p>Untracked files don't withhold the offer. In a VM that runs agents, untracked scratch files are normal. They also can't be harmed: the offer is only made when the fork's tree is identical to yours, and an untracked file is in neither tree, so the reset has nothing to collide with. They're counted in the summary and left where they are.</p>
+<p>The reset checks both conditions again inside the VM, immediately before it acts, because agent code in the VM can write files at any moment. If anything changed while you were deciding, the reset refuses.</p>
+<p>This only ever moves your checkout onto the fork. The fork branch can only grow (see <a href="#repair-published-history">Repair published history</a>), so nothing here rewrites drupal.org to match you.</p>
+<p><a id="five-things-youll-otherwise-learn-the-hard-way"></a>
+<a id="publication-limits-and-recovery"></a></p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><a id="a-failure-partway-leaves-earlier-commits-public-and-there-is-no-rollback"></a></p>
+<h3 id="a-publish-fails-partway">A publish fails partway</h3>
+<p>Because each commit is its own API call, a replay of five commits where the third fails leaves the first two already public on the fork, and you can't revoke them. There's no rollback. The report always names exactly what landed, what failed and why, and what was never attempted.</p>
+<p>To recover, run the publish again. Don't fix up the fork by hand. <code>sandbar publish</code>, or the <em>Landing</em> row, resumes automatically: it reads what's already on the branch, recognizes the commits that already landed, and sends only the rest. That works whether the failure was temporary, such as a dropped connection or a rate limit, or you fixed something in the VM first.</p>
+<p><a id="there-is-no-force-push-the-fork-branch-only-ever-grows"></a></p>
+<h3 id="repair-published-history">Repair published history</h3>
+<p><code>sandbar publish</code> never pushes a ref. Every commit goes through drupal.org's content API, which can only add a commit to the end of a branch. There's no non-fast-forward update, no rewind and no branch deletion. Nothing sandbar does can rewrite or remove something already published. That's deliberate. One <code>y</code> authorizes the writes in front of it, and a force push would let a single approval destroy public history an earlier approval created.</p>
+<p>So rewriting local history after you've published isn't supported. It goes wrong in two ways, depending on what you rewrote:</p>
+<ul>
+<li><strong>You change a commit's content but keep its message and author.</strong> Resuming recognizes it as already landed, so your change isn't published. It's reported as a skipped commit, so you can see it in the output, but the fork's copy now differs from yours, and nothing will reconcile them.</li>
+<li><strong>You change a commit message, or reorder, drop or insert a commit.</strong> The match against the branch breaks, and the replay sends commits the fork already has again. It can't rewrite them, so you get some mix of duplicate commits on top and failures partway: a create for a path that now exists is rejected, and an update whose recorded parent has moved comes back as <em>"the fork moved underneath this publish; re-derive the change set and retry"</em>.</li>
+</ul>
+<p>Once commits are public on the fork, treat that history as fixed and add to it.</p>
+<p>If published history must change, for example to remove an unrelated commit before resuming a publish, repair it outside sandbar. Two options:</p>
+<ul>
+<li>
+<p><strong>Force-push from your workstation</strong>, with your own Git and credentials. After checking which commit should be the branch's new tip, move the branch back to it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="gp">$ </span>git<span class="w"> </span>push<span class="w"> </span>--force<span class="w"> </span>&lt;fork-remote&gt;<span class="w"> </span>&lt;good-sha&gt;:refs/heads/&lt;module&gt;-&lt;nid&gt;
+</code></pre></div>
+<p>This rewrites the branch and keeps the existing merge request and its discussion.</p>
+</li>
+<li>
+<p><strong>Delete the fork branch in drupal.org's web interface and publish again.</strong> sandbar recreates <code>&lt;module&gt;-&lt;nid&gt;</code> from the canonical project's base branch and replays your local change set. Deleting the source branch closes the old merge request. The next publish opens a new one, and the review discussion stays on the old one.</p>
+</li>
+</ul>
+<p><a id="sand-publish-refuses-a-branch-it-cannot-line-up-with"></a></p>
+<h3 id="publication-cant-resume">Publication can't resume</h3>
+<p>To resume, sandbar matches the first commits in your change set against the most recent commits on the fork branch. If it finds commits you published before but can't match that sequence at the branch tip, it stops before writing. For example, an unrelated commit added after your last publish can produce:</p>
+<blockquote>
+<p>the fork branch's newest commit ("…") is not part of this change set, but 3 of its commits are already on the branch.</p>
+</blockquote>
+<p>Repair the fork with one of the options in <a href="#repair-published-history">Repair published history</a>. This refusal writes nothing, so the failed attempt needs no cleanup.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><a href="../../using-sandbar/landing/">Push your work and open a pull request</a>: the <em>Landing</em> pane.</li>
+<li><a href="../../reference/cli/#sandbar-publish-name-path-issue"><code>sandbar publish</code></a>: every flag.</li>
+<li><a href="../../background/security-model/#publishing-to-drupalorg-agent-decides-what-host-decides-where">Security model</a>: why no drupal.org credential enters a VM.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.top", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/palette-sync.js"></script>
+      
+    
+  </body>
+</html>
