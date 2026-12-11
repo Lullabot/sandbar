@@ -30,6 +30,7 @@ import (
 
 	"github.com/lullabot/sandbar/internal/lima"
 	"github.com/lullabot/sandbar/internal/provision"
+	"github.com/lullabot/sandbar/internal/sshconfig"
 	"github.com/lullabot/sandbar/internal/sshx"
 	"github.com/lullabot/sandbar/internal/vm"
 )
@@ -260,6 +261,29 @@ type MemoryReclaimer interface {
 // its VM currently occupies. A zero reading means unknown.
 type VMHostMemoryProvider interface {
 	VMHostMemory(ctx context.Context, name string) (int64, error)
+}
+
+// SSHEndpointer is the optional capability for a backend that can say how an
+// ssh run on the workstation reaches one VM, for sandbar's managed ssh config
+// file. Callers detect support with a type assertion, like
+// VMHostMemoryProvider, or through SSHEndpointOf. ok=false means "no entry
+// for this VM right now" (stopped, not yet reachable, or a backend whose
+// guest the workstation cannot reach directly) and is not an error. The
+// returned Endpoint leaves ProfileID and ProfileName blank: the provider does
+// not know which connection profile it is bound to, so the caller fills them
+// in.
+type SSHEndpointer interface {
+	SSHEndpoint(ctx context.Context, v vm.VM) (sshconfig.Endpoint, bool, error)
+}
+
+// SSHEndpointOf asks p for v's workstation ssh endpoint, reporting ok=false
+// for a provider without the SSHEndpointer capability.
+func SSHEndpointOf(ctx context.Context, p Provider, v vm.VM) (sshconfig.Endpoint, bool, error) {
+	e, ok := p.(SSHEndpointer)
+	if !ok {
+		return sshconfig.Endpoint{}, false, nil
+	}
+	return e.SSHEndpoint(ctx, v)
 }
 
 // Advisor is the optional capability for a backend that can warn about itself

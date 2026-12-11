@@ -2,7 +2,7 @@
 id: 2
 group: "provider-endpoints"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-11
 skills:
   - go
@@ -18,21 +18,21 @@ Define an optional provider capability that reports how a workstation `ssh` reac
 Go; Lima's instance layout and generated `ssh.config`.
 
 ## Acceptance Criteria
-- [ ] `internal/provider` declares `type SSHEndpointer interface { SSHEndpoint(ctx context.Context, v vm.VM) (sshconfig.Endpoint, bool, error) }`. `ok=false` means "no entry for this VM right now" and is not an error. Its doc comment says that callers detect support with a type assertion, like `VMHostMemoryProvider`.
-- [ ] Add a helper, `provider.SSHEndpointOf(p Provider, ctx, v)`, that performs the type assertion and returns `ok=false` for a provider without the capability.
-- [ ] `*limaProvider` implements it by reading `<v.Dir>/ssh.config` through `p.hostFiles`.
+- [x] `internal/provider` declares `type SSHEndpointer interface { SSHEndpoint(ctx context.Context, v vm.VM) (sshconfig.Endpoint, bool, error) }`. `ok=false` means "no entry for this VM right now" and is not an error. Its doc comment says that callers detect support with a type assertion, like `VMHostMemoryProvider`.
+- [x] Add a helper, `provider.SSHEndpointOf(ctx, p, v)`, that performs the type assertion and returns `ok=false` for a provider without the capability.
+- [x] `*limaProvider` implements it by reading `<v.Dir>/ssh.config` through `p.hostFiles`.
   - It copies `Hostname`, `Port`, `User` and the first `IdentityFile`. Keys are matched case-insensitively, and surrounding quotes are stripped from values.
   - It also copies a `ProxyCommand` if Lima emitted one.
   - It sets KnownHostsFile `/dev/null` and StrictHostKeyChecking false, matching Lima's own posture.
   - It returns `ok=false` when the VM isn't Running, the file is missing, or HostName or User is empty.
   - Profile ID and name are left blank; the caller fills them in.
-- [ ] `*remoteLimaProvider` overrides `SSHEndpoint` and always returns `ok=false`. It embeds `*limaProvider`, so without the override it would inherit an entry pointing at a remote-host loopback port the workstation can't reach. Its comment explains why: the guest accepts only Lima's key, which lives on the remote host.
-- [ ] Tests in `internal/provider`:
+- [x] `*remoteLimaProvider` overrides `SSHEndpoint` and always returns `ok=false`. It embeds `*limaProvider`, so without the override it would inherit an entry pointing at a remote-host loopback port the workstation can't reach. Its comment explains why: the guest accepts only Lima's key, which lives on the remote host.
+- [x] Tests in `internal/provider`:
   - parse a fixture `ssh.config` in Lima's real format (indented directives, quoted IdentityFile, `ControlMaster`/`ControlPath` lines that must NOT be copied) and assert on the resulting Endpoint;
   - a stopped VM gives `ok=false`;
   - remote Lima gives `ok=false`.
   - `go test ./internal/provider/ -run SSHEndpoint` passes.
-- [ ] `gofmt` is clean and `go vet ./internal/provider/` passes.
+- [x] `gofmt` is clean and `go vet ./internal/provider/` passes.
 
 ## Technical Requirements
 - Use the existing `lima.HostFiles` seam (`ReadFile`), as `lima.GuestUserVia` does in `internal/lima/guest.go`.

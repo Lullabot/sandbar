@@ -216,9 +216,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Build the `internal/sshconfig` package
 
-### Phase 2: Provider capability (Lima)
+### ✅ Phase 2: Provider capability (Lima)
 **Parallel Tasks:**
-- Task 002: `provider.SSHEndpointer` and the local Lima implementation (depends on: 001)
+- ✔️ Task 002: `provider.SSHEndpointer` and the local Lima implementation (depends on: 001)
 
 ### Phase 3: Provider capability (Proxmox)
 **Parallel Tasks:**
