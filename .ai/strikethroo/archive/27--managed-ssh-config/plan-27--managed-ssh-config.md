@@ -237,3 +237,36 @@ graph TD
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-11
+
+### Results
+- `internal/sshconfig`: renders, validates and per-profile-merges the managed file at `${XDG_CONFIG_HOME:-~/.config}/sandbar/ssh/config`. It writes under a statelock, only on a change, at mode 0600.
+- `provider.SSHEndpointer` and `SSHEndpointOf`:
+  - Local Lima copies the connection directives from the instance's `ssh.config`.
+  - Proxmox uses the cached guest address and the recorded pin (`HostKeyAlias`, sandbar's known_hosts, `StrictHostKeyChecking yes`) and never connects or pins.
+  - Remote Lima opts out.
+- Wiring:
+  - Each TUI refresh reconciles its profile's entries; a failed listing or marker read writes nothing.
+  - The TUI prunes disabled and deleted profiles.
+  - `sandbar create` and `sandbar reset` update the VM's entry and only warn on problems.
+- Docs: new page `docs/using-sandbar/ssh-config.md`, plus updates to files-and-state, the security model and AGENTS.md.
+- Commits: 3957e23, ddf7b1f, bbf7b35, efabdfc, f368ac4, 3cd07f2.
+
+### Noteworthy Events
+- Code review gate: the `st-code-review` skill is not installed in this repository, so no review result was produced and the gate did not run. No findings were acted on or ignored.
+- `SSHEndpointOf`'s parameter order was changed to put `ctx` first, as Go convention expects.
+- Task 4 changed the writer so a write with nothing to write creates no file. Without it, every TUI start with no running VMs would create a header-only file.
+- `ClearAllForwardings yes`, which was in the task 1 spec but not in the user's template, was removed after the docs work showed it silently disables `ssh -L` on `sb-` entries. Agent and X11 forwarding stay denied.
+- Self Validation:
+  - Steps 2–4, 6 and 7 need a real Lima or Proxmox VM. This guest has no `limactl` or QEMU, and no Proxmox profile, so those steps were **not run**.
+  - Ran instead: rendered entries through the production package and checked them with real `ssh -G`. Injected values were rejected, and collision aliases (`sb-local-dev`, `sb-home-lab-dev`) rendered.
+  - Real `ssh` against the guest's own sshd refused a wrong pinned key ("Host key verification failed"). With the right pin it got past host-key checking to authentication.
+  - Steps 1, 5 and 8 passed: gofmt, vet, `go test ./... -race`, coverage 90.5% against the 90.2% floor, and `mkdocs build --strict`.
+
+### Necessary follow-ups
+- Run the real-VM self-validation (create, start and stop a local Lima VM; a Proxmox VM if available) on a host with Lima or Proxmox before merging.
+- A stale local Lima entry, left by a VM stopped while the TUI was closed, can reach another local VM that Lima gave the same port, because Lima's posture doesn't check host keys. This is documented. Consider whether that is acceptable.
