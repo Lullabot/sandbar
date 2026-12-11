@@ -170,6 +170,37 @@ it is not where prose belongs.
   (the `LIMA_HOME=… limactl` prefix, instance files, the two-stage copy, the
   remote lock); the Proxmox provider uses a `Conn` directly, and imports
   `internal/lima` only for the `HostFiles` seam.
+- `sshconfig` — the ssh client config sandbar generates at
+  `${XDG_CONFIG_HOME:-~/.config}/sandbar/ssh/config` (one `Host sb-<name>`
+  block per running local-Lima or Proxmox VM; the user `Include`s it, and
+  sandbar never edits `~/.ssh/config`). Backends describe a VM through the
+  optional `provider.SSHEndpointer` capability (`SSHEndpointOf`); remote Lima
+  opts out with an explicit `SSHEndpoint` override returning ok=false,
+  because it embeds `*limaProvider` and would otherwise inherit the local
+  method and publish a loopback port that exists only on the remote host.
+  `manage.ReconcileSSHConfig` (TUI refresh), `UpdateSSHConfig` (CLI create
+  and reset) and `PruneSSHConfig` (TUI startup and profile disable/delete)
+  are the only callers, and they return warnings, never fail the lifecycle
+  action. **Writes are per profile**: `ReplaceProfile` replaces only its own
+  profile's entries, so a CLI command or a single TUI member, each holding a
+  partial view of the fleet, never deletes another profile's entries; a
+  failed listing (including the #5236 clone race) or a lookup cut short by
+  its deadline writes nothing, because an absent VM loses its entry. Every
+  write goes through `File.mutate` (lock, re-read, apply, write only on a
+  byte change, 0600 in a 0700 directory, no file created when there is
+  nothing to write). **Validate before rendering**: the Proxmox address
+  comes from the guest agent, and a newline or space in any value would add
+  directives such as a `ProxyCommand` to the user's ssh config, which is code
+  execution on the workstation; `validate` rejects such an endpoint and the
+  VM is omitted, never escaped and written. The Proxmox `SSHEndpoint` uses
+  `guestAddr`, never `guestConn`: it neither connects nor pins (a VM with no
+  recorded key gets no entry until `pinOnFirstUse` runs on some real
+  connection). It reads the address and pin from the guest cache that
+  `guestAddr` fills, so a VM already resolved costs the node no request,
+  and under `provider.AsPoll` a VM whose agent is failing is backed off per
+  VM. Do not give it a lookup that bypasses that cache: the reconcile runs
+  on every refresh, and `TestProxmoxSSHEndpointCostDoesNotGrowWithFleetSize`
+  keeps it off the per-VM polling path.
 - `keepawake` — keeps the workstation out of idle sleep during a create or
   reset, so the SSH connection those depend on survives someone walking
   away. It uses native APIs with no subprocess; see "What a reset preserves"

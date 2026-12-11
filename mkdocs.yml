@@ -90,6 +90,7 @@ nav:
   - Using sandbar:
     - Create and manage VMs: using-sandbar/manage-vms.md
     - Open a shell: using-sandbar/shells.md
+    - Connect with your own ssh client: using-sandbar/ssh-config.md
     - Get your code and data in and out: using-sandbar/code-and-data.md
     - Copy files and paste images: using-sandbar/files.md
     - Open a web server in your browser: using-sandbar/web-servers.md
