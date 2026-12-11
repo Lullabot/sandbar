@@ -263,3 +263,51 @@ graph TD
 ### Execution Summary
 - Total Phases: 2
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully (real-VM validation still outstanding; see follow-ups)
+**Completed Date**: 2026-12-11
+
+### Results
+- `internal/provision/lifecycle.go`: `RunLifecycleScripts` and `LifecycleScriptsDir`, plus the `after-create`, `after-reset` and `after-start` constants.
+  - Discovers executable regular files in `${XDG_CONFIG_HOME:-~/.config}/sandbar/scripts/<lifecycle>/`, in name order.
+  - Streams each one over stdin into the guest. There it runs as `sudo -H -u <user>`, with the `SANDBAR_*` variables, under `timeout --kill-after=10 300`, with output redirected so detached children can't hold the session open, and its temp dir removed afterwards.
+  - Returns warnings, never errors.
+- CLI (`cmd/sandbar/lifecycle.go`):
+  - `sandbar create` runs after-create.
+  - `sandbar create --recreate`, `sandbar reset` and a completed `--from-backup` resume run after-reset.
+  - All of these run after `settleSecrets`.
+- TUI:
+  - `settleGuestCmd` runs after-create or after-reset after a successful build, chosen by `job.Recreates`.
+  - `startCmd` and `restartCmd` run after-start, after `ApplySecrets`.
+  - Warnings go through the existing `actionDoneMsg` → `logMsg` path, which sanitizes them with `guesttext.Line`.
+- Docs:
+  - New page `docs/using-sandbar/lifecycle-scripts.md`, with the Ghostty terminfo and Claude Remote Control examples.
+  - A nav entry, and a row in `files-and-state.md`.
+  - An `AGENTS.md` paragraph on the runner's invariants.
+
+### Noteworthy Events
+- **Delivery mechanism:** scripts reach the guest over stdin via `Shell`, the `ApplySecrets` pattern, instead of `Provider.Copy` as the plan sketched. This works on every backend with no new provider surface.
+- **actionDoneMsg change:** the handler now shows `warn` even when `err` is set, so a failed secrets apply cannot hide script warnings.
+- **New test seam:** `cmd/sandbar/reset.go` gained a `resetProviderFor` function-var seam so `runReset` can be tested against `providerfake`.
+- **Gates passed:**
+  - `gofmt -l .` is empty;
+  - `go vet ./...`, `go build ./cmd/sandbar` and `go test ./...` all exit 0;
+  - `mkdocs build --strict` exits 0;
+  - all four tasks are `completed`.
+- **Self Validation steps 4–9 (real Lima VM) could not run:** `limactl` is not installed in this dev VM. Substitute check: the real `RunLifecycleScripts` drove a local runner that executes its exact argv, with real `sudo -H -u` and the real guest script. Confirmed:
+  - the `SANDBAR_*` values and the user;
+  - the non-executable file skipped;
+  - exit 3 producing a warning while later scripts still ran;
+  - the docs' Ghostty example installing an entry `infocmp` resolves;
+  - the docs' Claude example leaving a detached tmux `main` session whose (fake) `claude` received `--dangerously-skip-permissions --remote-control demo-vm`;
+  - after-start re-run exiting cleanly through the guard;
+  - the runner returning in under 0.1 s;
+  - no temp dirs left behind.
+- **Code review gate:** the `st-code-review` skill is not installed in this repository, so the review gate did not run. No review JSON line was produced.
+
+### Necessary follow-ups
+- Run Self Validation steps 4–9 on a host with Lima (and ideally a Proxmox profile), including `sandbar shell` from Ghostty, to confirm the terminfo warning is gone.
+- Confirm that `claude --remote-control <name>` takes the session name as its argument, as the docs example assumes.
+- Run a code review of the branch (for example `/code-review`), since the strikethroo review gate was unavailable.
