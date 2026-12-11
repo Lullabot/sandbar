@@ -757,7 +757,7 @@ func fleetShellResolver(members []fleetMember) shellFor {
 // member. An error binding (nil provider) has nothing to connect.
 func (m model) Init() tea.Cmd {
 	var cmds []tea.Cmd
-	cmds = append(cmds, releaseCheckCmd(m.releaseChecker))
+	cmds = append(cmds, releaseCheckCmd(m.releaseChecker), m.pruneSSHConfigCmd())
 	for i := range m.members {
 		cmds = append(cmds, m.requestRefresh(i, true, true))
 	}
@@ -1227,6 +1227,10 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
 
+	case sshConfigPrunedMsg:
+		m.logWarn(strings.Join(msg.warnings, "; "))
+		return m, nil
+
 	case vmsLoadedMsg:
 		// Route the result to the member that produced it (a fleet lists every
 		// member on its own tea.Cmd). A zero-scope message — a hand-built test —
@@ -1387,6 +1391,19 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		} else {
 			mem.provenanceWarned = false
+		}
+		// The managed ssh config was already rewritten in refreshCmd; all that
+		// is left is to say what went wrong, once per distinct problem.
+		if msg.sshReconciled {
+			said := strings.Join(msg.sshWarnings, "; ")
+			if said != "" && said != mem.sshWarned {
+				if isRemoteProfile(mem.profile) {
+					m.logWarn(mem.profile.Name + ": " + said)
+				} else {
+					m.logWarn(said)
+				}
+			}
+			mem.sshWarned = said
 		}
 		// everListed latches on the FIRST success and never clears — see its
 		// doc comment (fleet.go) and boardReady.

@@ -224,9 +224,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: Proxmox `SSHEndpoint` (depends on: 001, 002)
 
-### Phase 4: Wiring
+### ✅ Phase 4: Wiring
 **Parallel Tasks:**
-- Task 004: Reconcile on TUI refresh; update after CLI create and reset (depends on: 001, 002, 003)
+- ✔️ Task 004: Reconcile on TUI refresh; update after CLI create and reset (depends on: 001, 002, 003)
 
 ### Phase 5: Documentation
 **Parallel Tasks:**

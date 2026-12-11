@@ -210,6 +210,22 @@ func (f File) PruneProfiles(keep []string) (Result, error) {
 // every refresh without touching the file each time.
 func (f File) mutate(rejected []Rejected, apply func(map[key]Endpoint)) (Result, error) {
 	res := Result{Rejected: rejected}
+	// With no file yet, a write that would leave no entries has nothing to
+	// say. The TUI reconciles every profile on every refresh, so without
+	// this a workstation with no running VM would grow a header-only file
+	// (and its directory) the first time sandbar ran. apply only edits the
+	// map it is given, so running it on an empty one is a dry run. If another
+	// controller creates the file between this check and the lock, an entry
+	// this write would have removed survives until the next write that
+	// covers it, which is no worse than that controller writing a moment
+	// later.
+	if _, err := os.Stat(f.Path); errors.Is(err, fs.ErrNotExist) {
+		probe := map[key]Endpoint{}
+		apply(probe)
+		if len(probe) == 0 {
+			return res, nil
+		}
+	}
 	dir := filepath.Dir(f.Path)
 	// The lock file lives beside the config, so the directory must exist
 	// before the lock can be taken.

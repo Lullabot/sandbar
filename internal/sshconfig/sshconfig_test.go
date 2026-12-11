@@ -305,3 +305,44 @@ func TestPathHonoursXDGConfigHome(t *testing.T) {
 		t.Fatalf("Path() without XDG_CONFIG_HOME = %q, want %q", got, want)
 	}
 }
+
+// TestNothingToWriteCreatesNoFile: a write that leaves no entries must not
+// create the file (or its directory) when there is none yet. The TUI
+// reconciles every profile on every refresh, so on a workstation with no
+// running VM a header-only file would otherwise appear in ~/.config the first
+// time sandbar ran, for a feature the user may never Include.
+func TestNothingToWriteCreatesNoFile(t *testing.T) {
+	path := testPath(t)
+	f := File{Path: path}
+	if _, err := f.ReplaceProfile("p1", nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Remove("p1", "web"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.PruneProfiles([]string{"p1"}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := f.Upsert(Endpoint{VM: "bad vm", ProfileID: "p1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Rejected) != 1 {
+		t.Errorf("rejected = %v, want the invalid endpoint reported", res.Rejected)
+	}
+	if _, err := os.Stat(filepath.Dir(path)); !os.IsNotExist(err) {
+		t.Fatalf("directory created by a write with nothing to write (stat err %v)", err)
+	}
+
+	// Once the file exists, removing its last entry still rewrites it.
+	if _, err := f.Upsert(proxmoxEP("p1", "Work", "web", "10.0.0.5")); err != nil {
+		t.Fatal(err)
+	}
+	res, err = f.Remove("p1", "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Changed || strings.Contains(readFile(t, path), "Host ") {
+		t.Errorf("removing the last entry: changed=%v, file=%q", res.Changed, readFile(t, path))
+	}
+}
