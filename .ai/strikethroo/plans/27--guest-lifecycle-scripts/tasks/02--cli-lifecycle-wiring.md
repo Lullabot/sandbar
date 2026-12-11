@@ -2,7 +2,7 @@
 id: 2
 group: "lifecycle-wiring"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-11
 skills:
   - go
@@ -17,12 +17,12 @@ Run after-create and after-reset scripts from the headless CLI on success, after
 Go (`cmd/sandbar`).
 
 ## Acceptance Criteria
-- [ ] `sandbar create`, without `--recreate`, calls `provision.RunLifecycleScripts(..., provision.LifecycleAfterCreate, os.Stdout)` after `settleSecrets`, and only when `doHeadlessCreate` succeeded.
-- [ ] `sandbar create --recreate` and `sandbar reset`, including a completed `--from-backup` resume, run `LifecycleAfterReset` after `settleSecrets`. A recreate rebuilds an existing VM, matching the TUI's `job.Recreates`.
-- [ ] The profile name passed is the target profile's `Name`, and the user is `cfg.User`, falling back to `p.HostUser()`/`vm.HostUser()` as `settleSecretsIn` does.
-- [ ] Each returned warning is printed to stdout as `warning: VM ready, but lifecycle script …`, and the command still exits 0.
-- [ ] A test in `cmd/sandbar` proves, with an isolated `XDG_CONFIG_HOME` holding one executable script and a fake provider via `providerfake`, that create runs it with lifecycle `after-create` and reset with `after-reset`. A test also proves a failed create runs nothing. Mirror the existing `settleSecrets` test seams; add a function-var seam (like `guestSecretsApplier`) if that is the simplest.
-- [ ] `go test ./cmd/sandbar` passes, and `gofmt -l cmd` is empty.
+- [x] `sandbar create`, without `--recreate`, calls `provision.RunLifecycleScripts(..., provision.LifecycleAfterCreate, os.Stdout)` after `settleSecrets`, and only when `doHeadlessCreate` succeeded.
+- [x] `sandbar create --recreate` and `sandbar reset`, including a completed `--from-backup` resume, run `LifecycleAfterReset` after `settleSecrets`. A recreate rebuilds an existing VM, matching the TUI's `job.Recreates`.
+- [x] The profile name passed is the target profile's `Name`, and the user is `cfg.User`, falling back to `p.HostUser()`/`vm.HostUser()` as `settleSecretsIn` does.
+- [x] Each returned warning is printed to stdout as `warning: VM ready, but lifecycle script …`, and the command still exits 0.
+- [x] A test in `cmd/sandbar` proves, with an isolated `XDG_CONFIG_HOME` holding one executable script and a fake provider via `providerfake`, that create runs it with lifecycle `after-create` and reset with `after-reset`. A test also proves a failed create runs nothing. Mirror the existing `settleSecrets` test seams; add a function-var seam (like `guestSecretsApplier`) if that is the simplest.
+- [x] `go test ./cmd/sandbar` passes, and `gofmt -l cmd` is empty.
 
 ## Technical Requirements
 - Call sites: `cmd/sandbar/create.go`, around the `settleSecrets(ctx, p, scope, cfg, os.Stdout)` call (~line 426), and `cmd/sandbar/reset.go` (~line 318).

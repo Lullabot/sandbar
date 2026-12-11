@@ -2,7 +2,7 @@
 id: 3
 group: "lifecycle-wiring"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-11
 skills:
   - go
@@ -24,16 +24,16 @@ Each runs after secrets are applied. Failures surface as warnings.
 Go and the Bubble Tea v2 command/message model (`internal/ui`).
 
 ## Acceptance Criteria
-- [ ] In the `provisionDoneMsg` success path (`internal/ui/model.go`, where `applySecretsCmd` is built), the apply becomes a command that applies secrets and then runs lifecycle scripts, in sequence and in one goroutine. The lifecycle is `LifecycleAfterReset` when `job.Recreates` is set, otherwise `LifecycleAfterCreate`. Script output goes to `io.Discard` or a buffer, never to the terminal.
-- [ ] Script warnings reach the user through the existing `actionDoneMsg` warn path or `logWarn`. Any guest-derived text is sanitized with `guesttext.Line`.
-- [ ] `startCmd` and `restartCmd` (`internal/ui/commands.go`) run `LifecycleAfterStart` after `ApplySecrets`, appending any warnings to the existing `warn` string (joined with `; `).
-- [ ] The profile name is the owning member's profile `Name`. The command builders take it as a parameter, the way they take `scope`.
-- [ ] Failed or cancelled builds and failed starts run no scripts.
-- [ ] Tests in `internal/ui`, using `isolateHostState(t)` plus a `t.Setenv("XDG_CONFIG_HOME", t.TempDir())` holding an executable script, and a `providerfake.Provider` whose `Shell` records argv, prove that:
+- [x] In the `provisionDoneMsg` success path (`internal/ui/model.go`, where `applySecretsCmd` is built), the apply becomes a command that applies secrets and then runs lifecycle scripts, in sequence and in one goroutine. The lifecycle is `LifecycleAfterReset` when `job.Recreates` is set, otherwise `LifecycleAfterCreate`. Script output goes to `io.Discard` or a buffer, never to the terminal.
+- [x] Script warnings reach the user through the existing `actionDoneMsg` warn path or `logWarn`. Any guest-derived text is sanitized with `guesttext.Line`.
+- [x] `startCmd` and `restartCmd` (`internal/ui/commands.go`) run `LifecycleAfterStart` after `ApplySecrets`, appending any warnings to the existing `warn` string (joined with `; `).
+- [x] The profile name is the owning member's profile `Name`. The command builders take it as a parameter, the way they take `scope`.
+- [x] Failed or cancelled builds and failed starts run no scripts.
+- [x] Tests in `internal/ui`, using `isolateHostState(t)` plus a `t.Setenv("XDG_CONFIG_HOME", t.TempDir())` holding an executable script, and a `providerfake.Provider` whose `Shell` records argv, prove that:
   - start runs the script with lifecycle `after-start` and the right VM/profile argv;
   - a failing `Shell` produces a warning on the action result;
   - with no scripts directory, start makes no lifecycle `Shell` call.
-- [ ] `go test ./internal/ui` passes, including the goldens (regenerate only if a rendering change is intended, then review the diff). `gofmt -l internal` is empty.
+- [x] `go test ./internal/ui` passes, including the goldens (regenerate only if a rendering change is intended, then review the diff). `gofmt -l internal` is empty.
 
 ## Technical Requirements
 - Keep guest I/O off the Update goroutine: everything runs inside the returned `tea.Cmd` closures.

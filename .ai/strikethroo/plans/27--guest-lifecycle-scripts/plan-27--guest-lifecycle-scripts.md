@@ -252,11 +252,11 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Shared lifecycle-script runner
 
-### Phase 2: Wiring and documentation
+### ✅ Phase 2: Wiring and documentation
 **Parallel Tasks:**
-- Task 002: Run lifecycle scripts from `sandbar create` and `sandbar reset` (depends on: 001)
-- Task 003: Run lifecycle scripts from the TUI's create, reset, start and restart (depends on: 001)
-- Task 004: Document lifecycle scripts (depends on: 001)
+- ✔️ Task 002: Run lifecycle scripts from `sandbar create` and `sandbar reset` (depends on: 001)
+- ✔️ Task 003: Run lifecycle scripts from the TUI's create, reset, start and restart (depends on: 001)
+- ✔️ Task 004: Document lifecycle scripts (depends on: 001)
 
 ### Post-phase Actions
 
