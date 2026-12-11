@@ -2,7 +2,7 @@
 id: 3
 group: "provider-endpoints"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-11
 skills:
   - go
@@ -19,7 +19,7 @@ Give each running, pinned Proxmox VM an endpoint whose `ssh` checks the same pin
 Go; the Proxmox provider's guest-address cache and host-key pinning (`internal/provider/proxmox.go`, `proxmoxhostkey.go`, `proxmoxcache.go`).
 
 ## Acceptance Criteria
-- [ ] `*proxmoxProvider` implements `SSHEndpoint`. When the VM is Running, it returns:
+- [x] `*proxmoxProvider` implements `SSHEndpoint`. When the VM is Running, it returns:
   - HostName: the address from `guestAddr`;
   - User: `p.ciUser`;
   - IdentityFile: `p.identityPath`, already ~-expanded;
@@ -27,14 +27,14 @@ Go; the Proxmox provider's guest-address cache and host-key pinning (`internal/p
   - HostKeyAlias: `hostKeyAlias(name)`;
   - StrictHostKeyChecking: true;
   - Port: 0.
-- [ ] It returns `ok=false` with no error when the VM isn't Running, when the pin has no keys (a marker from before pinning), or when the address can't be resolved yet. A guest-agent failure or backoff is `ok=false`, not an error that fails the whole write. It never calls `pinOnFirstUse` or opens an ssh connection.
-- [ ] Address resolution goes through `guestAddr`, whose cache and `isPoll` backoff already exist. A caller passing a `provider.AsPoll` context gets the per-VM agent backoff. A VM whose address is already cached costs no API call.
-- [ ] A test shows that calling `SSHEndpoint` for every VM of an N-VM fleet with cached addresses makes no further API requests. Extend `TestProxmoxRefreshCostDoesNotGrowWithFleetSize`, or add a sibling with the same fake API counter.
-- [ ] Tests cover:
+- [x] It returns `ok=false` with no error when the VM isn't Running, when the pin has no keys (a marker from before pinning), or when the address can't be resolved yet. A guest-agent failure or backoff is `ok=false`, not an error that fails the whole write. It never calls `pinOnFirstUse` or opens an ssh connection.
+- [x] Address resolution goes through `guestAddr`, whose cache and `isPoll` backoff already exist. A caller passing a `provider.AsPoll` context gets the per-VM agent backoff. A VM whose address is already cached costs no API call.
+- [x] A test shows that calling `SSHEndpoint` for every VM of an N-VM fleet with cached addresses makes no further API requests. Extend `TestProxmoxRefreshCostDoesNotGrowWithFleetSize`, or add a sibling with the same fake API counter.
+- [x] Tests cover:
   - a pinned VM yields a strict endpoint whose known_hosts file exists and contains `sandbar-vm-<name>`;
   - an unpinned managed VM yields `ok=false`, and the fake records no ssh or pin attempt;
   - a stopped VM yields `ok=false`.
-- [ ] `go test ./internal/provider/ -run 'Proxmox.*SSHEndpoint|TestProxmoxRefreshCost'` passes, and `gofmt` and `go vet` are clean.
+- [x] `go test ./internal/provider/ -run 'Proxmox.*SSHEndpoint|TestProxmoxRefreshCost'` passes, and `gofmt` and `go vet` are clean.
 
 ## Technical Requirements
 - Never build an `sshx.Conn` here; this method only describes the connection.

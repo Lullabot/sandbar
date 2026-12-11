@@ -220,9 +220,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: `provider.SSHEndpointer` and the local Lima implementation (depends on: 001)
 
-### Phase 3: Provider capability (Proxmox)
+### ✅ Phase 3: Provider capability (Proxmox)
 **Parallel Tasks:**
-- Task 003: Proxmox `SSHEndpoint` (depends on: 001, 002)
+- ✔️ Task 003: Proxmox `SSHEndpoint` (depends on: 001, 002)
 
 ### Phase 4: Wiring
 **Parallel Tasks:**
