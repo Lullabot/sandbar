@@ -76,7 +76,7 @@ A Proxmox VM created before sandbar recorded host keys has no key yet, so it has
 
 ## Limits
 
-- **No port forwarding, agent forwarding or X11 forwarding.** Each entry sets `ForwardAgent no`, `ForwardX11 no` and `ClearAllForwardings yes`. `ClearAllForwardings` also makes ssh ignore `-L`, `-R` and `-D` on the command line, so a tool that opens its own port forward over ssh doesn't get one. To reach a server in the VM, see [Open a web server in your browser](web-servers.md).
+- **No agent or X11 forwarding.** Each entry sets `ForwardAgent no` and `ForwardX11 no`, so the VM can't use your SSH agent or X display. Port forwards you ask for still work, for example `ssh -L 8080:localhost:8080 sb-NAME`. You can also use [Open a web server in your browser](web-servers.md).
 - **Only the VM's key.** Each entry sets `IdentitiesOnly yes`, so ssh offers only the key sandbar uses for that VM, not the other keys in your SSH agent.
 
 ## Related

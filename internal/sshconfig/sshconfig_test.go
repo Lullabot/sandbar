@@ -77,7 +77,6 @@ Host sb-dev
   StrictHostKeyChecking yes
   ForwardAgent no
   ForwardX11 no
-  ClearAllForwardings yes
 
 # sandbar: profile=local vm=web profile-name=local
 Host sb-web
@@ -90,7 +89,6 @@ Host sb-web
   StrictHostKeyChecking no
   ForwardAgent no
   ForwardX11 no
-  ClearAllForwardings yes
 `
 	if got := readFile(t, path); got != want {
 		t.Fatalf("rendered file mismatch\n--- got ---\n%s\n--- want ---\n%s", got, want)

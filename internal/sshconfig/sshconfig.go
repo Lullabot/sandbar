@@ -486,7 +486,7 @@ func render(entries map[key]Endpoint) ([]byte, []Rejected) {
 			strict = "yes"
 		}
 		fmt.Fprintf(&b, "  StrictHostKeyChecking %s\n", strict)
-		b.WriteString("  ForwardAgent no\n  ForwardX11 no\n  ClearAllForwardings yes\n")
+		b.WriteString("  ForwardAgent no\n  ForwardX11 no\n")
 	}
 	return []byte(b.String()), rejected
 }
