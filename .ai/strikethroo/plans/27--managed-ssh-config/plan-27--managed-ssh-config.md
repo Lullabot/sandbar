@@ -228,9 +228,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 004: Reconcile on TUI refresh; update after CLI create and reset (depends on: 001, 002, 003)
 
-### Phase 5: Documentation
+### ✅ Phase 5: Documentation
 **Parallel Tasks:**
-- Task 005: Docs site and AGENTS.md (depends on: 004)
+- ✔️ Task 005: Docs site and AGENTS.md (depends on: 004)
 
 ### Post-phase Actions
 
