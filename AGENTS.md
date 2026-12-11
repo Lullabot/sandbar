@@ -314,6 +314,19 @@ Create/reset checks and bookkeeping belong in `internal/manage`
 `provisionDoneMsg` handling. Both shell entrypoints must use
 `provider.AttachArgv()` to construct their guest attach command.
 
+**Guest lifecycle scripts** (`~/.config/sandbar/scripts/{after-create,after-reset,after-start}/`
+on the workstation) run only through `provision.RunLifecycleScripts`, the one
+runner both surfaces share, and only on success paths, after saved secrets are
+applied. `sandbar create` runs after-create; `sandbar reset`, a completed
+`--from-backup` resume and `sandbar create --recreate` run after-reset; the TUI
+runs the same pair after a successful build and after-start after the board's
+start and restart. Wire a new create/reset/start path on both surfaces or
+neither. A script failure or timeout is a warning, never a failed operation:
+the VM is already built. Script names, the VM name and the profile reach the
+guest as argv to a literal runner script, never spliced into shell text.
+after-start covers only starts sandbar performs; there is no hook for a boot,
+a bare `limactl start` or a Proxmox UI start, and none should be faked.
+
 Create and the TUI build providers through `provider.BuildFleet` from the
 enabled profiles. A CLI create binds only its target profile; the TUI binds
 all enabled profiles. Commands acting on an existing VM
