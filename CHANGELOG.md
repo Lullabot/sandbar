@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.2](https://github.com/Lullabot/sandbar/compare/v0.21.1...v0.21.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update module charm.land/bubbletea/v2 to v2.3.0 ([#465](https://github.com/Lullabot/sandbar/issues/465)) ([0c4b684](https://github.com/Lullabot/sandbar/commit/0c4b684c654e21d9c09139bdaf16532ccf533ff6))
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#453](https://github.com/Lullabot/sandbar/issues/453)) ([bb09d38](https://github.com/Lullabot/sandbar/commit/bb09d383a7acafffeff09462d6fa7cd2a1833868))
+
 ## [0.21.1](https://github.com/Lullabot/sandbar/compare/v0.21.0...v0.21.1) (2026-12-09)
 
 
