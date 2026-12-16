@@ -65,6 +65,9 @@ func (r *sequentialRunner) Output(_ context.Context, args ...string) ([]byte, er
 	return out, err
 }
 
+// widgets is the fixture repository.
+var widgets = Repo{Host: GitHubHost, OrgRepo: "acme/widgets"}
+
 // errGhMissing simulates exec.LookPath's "not found" failure mode.
 var errGhMissing = errors.New("exec: \"gh\": executable file not found in $PATH")
 

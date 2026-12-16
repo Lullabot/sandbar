@@ -107,3 +107,21 @@ func (c CreateConfig) validateCloneToken() error {
 	}
 	return nil
 }
+
+// GitHubEnterpriseHost is the GitHub Enterprise host in the recorded clone URL,
+// lower-cased, or "" when the project is on github.com, on another service, or
+// was never recorded. Landing treats it as the one enterprise host the
+// workstation's gh may contact for this VM, because unlike a checkout's remote
+// the guest cannot change it. A URL with a port is excluded: gh has no way to
+// name one.
+func (c CreateConfig) GitHubEnterpriseHost() string {
+	forge, err := ResolveCloneForge(c.CloneURL, c.CloneForge)
+	if err != nil || forge != "github" {
+		return ""
+	}
+	u, err := url.Parse(c.CloneURL)
+	if err != nil || u.Port() != "" || strings.EqualFold(u.Hostname(), "github.com") {
+		return ""
+	}
+	return strings.ToLower(u.Hostname())
+}

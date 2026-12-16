@@ -9,26 +9,26 @@ import (
 // branch by string concatenation only, so it works even with no host gh at
 // all — the graceful-degradation fallback for the one-key draft-create
 // action. branch is never shell-interpreted; it becomes URL text.
-func CompareURL(orgRepo, branch string) (string, error) {
-	if err := validateOrgRepo(orgRepo); err != nil {
+func CompareURL(repo Repo, branch string) (string, error) {
+	if err := repo.validate(); err != nil {
 		return "", err
 	}
 	if branch == "" {
 		return "", fmt.Errorf("landgh: CompareURL: branch is empty")
 	}
-	return fmt.Sprintf("https://github.com/%s/pull/new/%s", orgRepo, branch), nil
+	return fmt.Sprintf("https://%s/%s/pull/new/%s", repo.Host, repo.OrgRepo, branch), nil
 }
 
-// PRURL is gh-free: it constructs the URL of an existing PR from orgRepo and
+// PRURL is gh-free: it constructs the URL of an existing PR from repo and
 // its number, for the "open in browser" action once a PR is known to exist.
-func PRURL(orgRepo string, number int) (string, error) {
-	if err := validateOrgRepo(orgRepo); err != nil {
+func PRURL(repo Repo, number int) (string, error) {
+	if err := repo.validate(); err != nil {
 		return "", err
 	}
 	if number <= 0 {
 		return "", fmt.Errorf("landgh: PRURL: invalid PR number %d", number)
 	}
-	return fmt.Sprintf("https://github.com/%s/pull/%d", orgRepo, number), nil
+	return fmt.Sprintf("https://%s/%s/pull/%d", repo.Host, repo.OrgRepo, number), nil
 }
 
 // OpenInBrowser opens target — a URL built by CompareURL/PRURL, or the URL

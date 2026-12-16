@@ -52,12 +52,16 @@ type Availability struct {
 // OK reports whether host gh is usable for the one-key draft-create action.
 func (a Availability) OK() bool { return a.Installed && a.Authenticated }
 
-// Availability probes host gh: present on PATH, and authenticated (`gh auth
-// status` succeeds). It never touches a VM or the guest — this is a purely
+// Availability probes host gh for one GitHub host: present on PATH, and
+// authenticated there (`gh auth status --hostname <host>` succeeds). Asking about
+// one host matters: the unqualified form fails when ANY login is broken, and
+// succeeds for a user signed in only somewhere else.
+//
+// It never touches a VM or the guest — this is a purely
 // workstation-local check. Callers use it to decide whether to offer the
 // one-key draft-create action or fall back to the gh-free browser URL helpers
 // (CompareURL/PRURL/OpenInBrowser), and to explain which of the two it is.
-func (c *Client) Availability(ctx context.Context) Availability {
+func (c *Client) Availability(ctx context.Context, host string) Availability {
 	bin := c.ghBinary
 	if bin == "" {
 		bin = "gh"
@@ -71,7 +75,7 @@ func (c *Client) Availability(ctx context.Context) Availability {
 	// `gh auth status` writes its human output to stderr, so the exit code is
 	// the entire signal here; Output discards stderr and returns a non-nil
 	// error for any non-zero exit, which is exactly the bit needed.
-	if _, err := c.run.Output(ctx, "auth", "status"); err != nil {
+	if _, err := c.run.Output(ctx, "auth", "status", "--hostname", host); err != nil {
 		return Availability{Installed: true, ViaOnePassword: viaOp}
 	}
 	return Availability{Installed: true, Authenticated: true, ViaOnePassword: viaOp}

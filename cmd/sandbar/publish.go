@@ -243,15 +243,22 @@ func requireIssueForYes(issue int, yes bool) error {
 // used only for the confirmation's module-mismatch warning, so any failure to
 // read it means "nothing recorded" — no warning — rather than an error.
 func recordedCloneURL(ctx context.Context, reg *registry.Registry, scope registry.Scope, p provider.Provider, name string) string {
+	return recordedProject(ctx, reg, scope, p, name).CloneURL
+}
+
+// recordedProject is the recorded config that names a clone URL for the VM, from
+// the same two host-side sources, or the zero value. `sandbar land` reads the
+// project's GitHub Enterprise host from it.
+func recordedProject(ctx context.Context, reg *registry.Registry, scope registry.Scope, p provider.Provider, name string) vm.CreateConfig {
 	if cfg, ok := reg.ConfigInScope(name, scope); ok && cfg.CloneURL != "" {
-		return cfg.CloneURL
+		return cfg
 	}
 	if pv, ok := p.(provider.Provenancer); ok {
 		if marker, found, err := pv.ProvenanceOf(ctx, name); err == nil && found {
-			return marker.Config.CloneURL
+			return marker.Config
 		}
 	}
-	return ""
+	return vm.CreateConfig{}
 }
 
 // rewordRequireRunningVMError re-prefixes a requireRunningVM error (land.go)

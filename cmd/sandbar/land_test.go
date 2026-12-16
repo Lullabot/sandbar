@@ -18,7 +18,8 @@ import (
 // gh binary or browser — mirrors landgh's own fakeRunner/fakeOpener pattern
 // one level up.
 type fakeGh struct {
-	available bool
+	available         bool
+	availabilityHosts []string
 
 	prState    map[string]*landgh.PR
 	prStateErr map[string]error
@@ -34,12 +35,21 @@ type fakeGh struct {
 
 func prKey(orgRepo, branch string) string { return orgRepo + "|" + branch }
 
-func (f *fakeGh) Availability(context.Context) landgh.Availability {
+// repoKey is prKey for a github.com repository, and names the host otherwise.
+func repoKey(repo landgh.Repo, branch string) string {
+	if repo.Host == landgh.GitHubHost {
+		return prKey(repo.OrgRepo, branch)
+	}
+	return prKey(repo.Host+"/"+repo.OrgRepo, branch)
+}
+
+func (f *fakeGh) Availability(_ context.Context, host string) landgh.Availability {
+	f.availabilityHosts = append(f.availabilityHosts, host)
 	return landgh.Availability{Installed: f.available, Authenticated: f.available}
 }
 
-func (f *fakeGh) PRState(_ context.Context, orgRepo, branch string) (*landgh.PR, error) {
-	key := prKey(orgRepo, branch)
+func (f *fakeGh) PRState(_ context.Context, repo landgh.Repo, branch string) (*landgh.PR, error) {
+	key := repoKey(repo, branch)
 	f.prCalls = append(f.prCalls, key)
 	if f.prStateErr != nil {
 		if err, ok := f.prStateErr[key]; ok {
@@ -52,8 +62,8 @@ func (f *fakeGh) PRState(_ context.Context, orgRepo, branch string) (*landgh.PR,
 	return f.prState[key], nil
 }
 
-func (f *fakeGh) CreateDraftPR(_ context.Context, orgRepo, branch string) (*landgh.PR, error) {
-	f.createCalls = append(f.createCalls, prKey(orgRepo, branch))
+func (f *fakeGh) CreateDraftPR(_ context.Context, repo landgh.Repo, branch string) (*landgh.PR, error) {
+	f.createCalls = append(f.createCalls, repoKey(repo, branch))
 	if f.createErr != nil {
 		return nil, f.createErr
 	}
@@ -105,6 +115,7 @@ func TestListCheckoutsAnnotatesPRState(t *testing.T) {
 				Kind:      checkouts.KindWorktree,
 				Parent:    "/home/dev/proj",
 				Branch:    "another-feature",
+				Forge:     "github.com",
 				OrgRepo:   "acme/proj",
 				PushState: checkouts.PushStatePushed,
 			},
@@ -119,7 +130,7 @@ func TestListCheckoutsAnnotatesPRState(t *testing.T) {
 	}
 
 	var buf strings.Builder
-	if err := listCheckouts(context.Background(), &buf, gh, vc); err != nil {
+	if err := listCheckouts(context.Background(), &buf, gh, vc, ""); err != nil {
 		t.Fatalf("listCheckouts: unexpected error: %v", err)
 	}
 	out := buf.String()
@@ -171,7 +182,7 @@ func TestListCheckoutsWritesNoGuestControlSequences(t *testing.T) {
 	}
 
 	var buf strings.Builder
-	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, vc); err != nil {
+	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, vc, ""); err != nil {
 		t.Fatalf("listCheckouts: %v", err)
 	}
 	out := buf.String()
@@ -205,7 +216,7 @@ func TestListCheckoutsPRStateErrorDoesNotAbortListing(t *testing.T) {
 	}
 
 	var buf strings.Builder
-	if err := listCheckouts(context.Background(), &buf, gh, vc); err != nil {
+	if err := listCheckouts(context.Background(), &buf, gh, vc, ""); err != nil {
 		t.Fatalf("listCheckouts: unexpected error: %v", err)
 	}
 	out := buf.String()
@@ -219,7 +230,7 @@ func TestListCheckoutsPRStateErrorDoesNotAbortListing(t *testing.T) {
 
 func TestListCheckoutsEmpty(t *testing.T) {
 	var buf strings.Builder
-	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, checkouts.VMCheckouts{}); err != nil {
+	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, checkouts.VMCheckouts{}, ""); err != nil {
 		t.Fatalf("listCheckouts: unexpected error: %v", err)
 	}
 	if !strings.Contains(buf.String(), "no git checkouts found") {
@@ -233,7 +244,7 @@ func TestListCheckoutsTruncatedFlag(t *testing.T) {
 		Truncated: true,
 	}
 	var buf strings.Builder
-	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, vc); err != nil {
+	if err := listCheckouts(context.Background(), &buf, &fakeGh{}, vc, ""); err != nil {
 		t.Fatalf("listCheckouts: unexpected error: %v", err)
 	}
 	if !strings.Contains(buf.String(), "truncated") {
@@ -248,7 +259,7 @@ func TestLandPRUsesGhWhenAvailable(t *testing.T) {
 	gh := &fakeGh{available: true, createPR: &landgh.PR{Number: 7, URL: "https://github.com/acme/proj/pull/7", Draft: true}}
 
 	var stdout strings.Builder
-	err := landPR(context.Background(), &stdout, gh, false /* tty irrelevant when gh available */, func() bool { return false }, co)
+	err := landPR(context.Background(), &stdout, gh, false /* tty irrelevant when gh available */, func() bool { return false }, co, "")
 	if err != nil {
 		t.Fatalf("landPR: unexpected error: %v", err)
 	}
@@ -266,7 +277,7 @@ func TestLandPRGhCreateErrorIsWrapped(t *testing.T) {
 	gh := &fakeGh{available: true, createErr: wantErr}
 
 	var stdout strings.Builder
-	err := landPR(context.Background(), &stdout, gh, false, func() bool { return false }, co)
+	err := landPR(context.Background(), &stdout, gh, false, func() bool { return false }, co, "")
 	if err == nil || !errors.Is(err, wantErr) {
 		t.Fatalf("landPR error = %v, want it to wrap %v", err, wantErr)
 	}
@@ -279,7 +290,7 @@ func TestLandPRNoGhOnTTYOffersToOpen(t *testing.T) {
 	t.Run("user accepts the offer", func(t *testing.T) {
 		gh := &fakeGh{available: false}
 		var stdout strings.Builder
-		err := landPR(context.Background(), &stdout, gh, true /* tty */, func() bool { return true }, co)
+		err := landPR(context.Background(), &stdout, gh, true /* tty */, func() bool { return true }, co, "")
 		if err != nil {
 			t.Fatalf("landPR: unexpected error on a TTY: %v", err)
 		}
@@ -294,7 +305,7 @@ func TestLandPRNoGhOnTTYOffersToOpen(t *testing.T) {
 	t.Run("user declines the offer", func(t *testing.T) {
 		gh := &fakeGh{available: false}
 		var stdout strings.Builder
-		err := landPR(context.Background(), &stdout, gh, true, func() bool { return false }, co)
+		err := landPR(context.Background(), &stdout, gh, true, func() bool { return false }, co, "")
 		if err != nil {
 			t.Fatalf("landPR: unexpected error on a TTY: %v", err)
 		}
@@ -313,7 +324,7 @@ func TestLandPRNoGhInPipeExitsNonZeroWithURLOnStderr(t *testing.T) {
 	err := landPR(context.Background(), &stdout, gh, false /* not a tty: piped/scripted */, func() bool {
 		t.Fatal("confirmOpen must not be consulted outside a TTY")
 		return false
-	}, co)
+	}, co, "")
 
 	// The acceptance criterion is "exits non-zero with the URL on stderr".
 	// main.go's dispatch (identical to create/shell: `if err != nil {
@@ -337,13 +348,13 @@ func TestLandPRNoGhInPipeExitsNonZeroWithURLOnStderr(t *testing.T) {
 
 func TestLandPRRejectsUnpushedOrNoRemote(t *testing.T) {
 	unpushed := checkouts.Checkout{Path: "/x", Branch: "wip", OrgRepo: "acme/x", PushState: checkouts.PushStateUnpushed, Ahead: 1}
-	err := landPR(context.Background(), &strings.Builder{}, &fakeGh{}, false, nil, unpushed)
+	err := landPR(context.Background(), &strings.Builder{}, &fakeGh{}, false, nil, unpushed, "")
 	if err == nil || !strings.Contains(err.Error(), "no pushed branch") {
 		t.Errorf("landPR(unpushed) error = %v, want a 'no pushed branch' error", err)
 	}
 
 	noRemote := checkouts.Checkout{Path: "/y", Branch: "main", PushState: checkouts.PushStatePushed}
-	err = landPR(context.Background(), &strings.Builder{}, &fakeGh{}, false, nil, noRemote)
+	err = landPR(context.Background(), &strings.Builder{}, &fakeGh{}, false, nil, noRemote, "")
 	if err == nil || !strings.Contains(err.Error(), "no recognized remote") {
 		t.Errorf("landPR(no remote) error = %v, want a 'no recognized remote' error", err)
 	}
@@ -355,7 +366,7 @@ func TestLandWebOpensCompareURLWithoutCallingGh(t *testing.T) {
 	co := pushedCheckout("/home/dev/proj", "acme/proj", "feature-x")
 	gh := &fakeGh{available: false} // if landWeb ever calls Available/PRState, this would surface as a mismatch below
 
-	if err := landWeb(context.Background(), gh, co); err != nil {
+	if err := landWeb(context.Background(), gh, co, ""); err != nil {
 		t.Fatalf("landWeb: unexpected error: %v", err)
 	}
 
@@ -373,7 +384,7 @@ func TestLandWebOpenErrorIsWrapped(t *testing.T) {
 	wantErr := errors.New("no browser opener on this system")
 	gh := &fakeGh{openErr: wantErr}
 
-	err := landWeb(context.Background(), gh, co)
+	err := landWeb(context.Background(), gh, co, "")
 	if err == nil || !errors.Is(err, wantErr) {
 		t.Fatalf("landWeb error = %v, want it to wrap %v", err, wantErr)
 	}
@@ -381,12 +392,12 @@ func TestLandWebOpenErrorIsWrapped(t *testing.T) {
 
 func TestLandWebRejectsUnpushedOrNoRemote(t *testing.T) {
 	unpushed := checkouts.Checkout{Path: "/x", Branch: "wip", OrgRepo: "acme/x", PushState: checkouts.PushStateUnpushed}
-	if err := landWeb(context.Background(), &fakeGh{}, unpushed); err == nil {
+	if err := landWeb(context.Background(), &fakeGh{}, unpushed, ""); err == nil {
 		t.Error("landWeb(unpushed): want an error, got nil")
 	}
 
 	noRemote := checkouts.Checkout{Path: "/y", Branch: "main", PushState: checkouts.PushStatePushed}
-	if err := landWeb(context.Background(), &fakeGh{}, noRemote); err == nil {
+	if err := landWeb(context.Background(), &fakeGh{}, noRemote, ""); err == nil {
 		t.Error("landWeb(no remote): want an error, got nil")
 	}
 }
@@ -612,6 +623,61 @@ func TestSplitLandDiffArgs(t *testing.T) {
 			before, diff := splitLandDiffArgs(tc.args)
 			if !reflect.DeepEqual(before, tc.wantBefore) || !reflect.DeepEqual(diff, tc.wantDiff) {
 				t.Errorf("splitLandDiffArgs(%v) = %v, %v; want %v, %v", tc.args, before, diff, tc.wantBefore, tc.wantDiff)
+			}
+		})
+	}
+}
+
+// --- GitHub Enterprise, and hosts gh must never be pointed at ---
+
+func TestLandActsOnTheRecordedEnterpriseHost(t *testing.T) {
+	co := pushedCheckout("/home/dev/proj", "acme/proj", "feature-x")
+	co.Forge = "acme.ghe.com"
+	ctx := context.Background()
+	key := prKey("acme.ghe.com/acme/proj", "feature-x")
+
+	gh := &fakeGh{available: true, createPR: &landgh.PR{Number: 7, URL: "https://acme.ghe.com/acme/proj/pull/7"}, prState: map[string]*landgh.PR{key: {Number: 4, State: "OPEN"}}}
+	if err := landPR(ctx, &strings.Builder{}, gh, false, nil, co, "acme.ghe.com"); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(gh.createCalls, []string{key}) || !reflect.DeepEqual(gh.availabilityHosts, []string{"acme.ghe.com"}) {
+		t.Errorf("create calls %v, availability hosts %v", gh.createCalls, gh.availabilityHosts)
+	}
+	if err := landWeb(ctx, gh, co, "acme.ghe.com"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"https://acme.ghe.com/acme/proj/pull/new/feature-x"}; !reflect.DeepEqual(gh.openCalls, want) {
+		t.Errorf("opened %v, want %v", gh.openCalls, want)
+	}
+	var out strings.Builder
+	if err := listCheckouts(ctx, &out, gh, checkouts.VMCheckouts{Checkouts: []checkouts.Checkout{co}}, "acme.ghe.com"); err != nil || !strings.Contains(out.String(), "#4 OPEN") {
+		t.Errorf("listing = %q, %v", out.String(), err)
+	}
+}
+
+// A checkout on any other host used to be looked up on github.com under the same
+// org/repo. It must reach neither gh nor the browser.
+func TestLandNeverActsOnAnUnrecordedHost(t *testing.T) {
+	for _, tc := range []struct{ forge, enterprise string }{
+		{"gitlab.com", ""}, {"acme.ghe.com", ""}, {"evil.example", "acme.ghe.com"},
+	} {
+		t.Run(tc.forge, func(t *testing.T) {
+			co := pushedCheckout("/home/dev/proj", "acme/proj", "feature-x")
+			co.Forge = tc.forge
+			gh := &fakeGh{available: true}
+			ctx := context.Background()
+			if err := landPR(ctx, &strings.Builder{}, gh, true, func() bool { return true }, co, tc.enterprise); err == nil || !strings.Contains(err.Error(), tc.forge) {
+				t.Errorf("landPR error = %v, want a refusal naming the host", err)
+			}
+			if err := landWeb(ctx, gh, co, tc.enterprise); err == nil {
+				t.Error("landWeb accepted an unrecorded host")
+			}
+			var out strings.Builder
+			if err := listCheckouts(ctx, &out, gh, checkouts.VMCheckouts{Checkouts: []checkouts.Checkout{co}}, tc.enterprise); err != nil || !strings.Contains(out.String(), "other host") {
+				t.Errorf("listing = %q, %v", out.String(), err)
+			}
+			if len(gh.prCalls)+len(gh.createCalls)+len(gh.openCalls)+len(gh.availabilityHosts) != 0 {
+				t.Errorf("gh or the browser was used: %+v", gh)
 			}
 		})
 	}

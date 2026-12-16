@@ -18,10 +18,10 @@ func TestAvailability(t *testing.T) {
 
 	t.Run("gh on PATH and authed", func(t *testing.T) {
 		c := &Client{
-			run:      &fakeRunner{outputs: map[string][]byte{argvKey([]string{"auth", "status"}): []byte("Logged in\n")}},
+			run:      &fakeRunner{outputs: map[string][]byte{argvKey([]string{"auth", "status", "--hostname", "github.com"}): []byte("Logged in\n")}},
 			lookPath: func(string) (string, error) { return "/usr/bin/gh", nil },
 		}
-		got := c.Availability(ctx)
+		got := c.Availability(ctx, GitHubHost)
 		if !got.OK() || !got.Installed || !got.Authenticated {
 			t.Fatalf("Availability() = %+v, want fully OK", got)
 		}
@@ -30,7 +30,7 @@ func TestAvailability(t *testing.T) {
 	t.Run("gh missing from PATH", func(t *testing.T) {
 		run := &fakeRunner{}
 		c := &Client{run: run, lookPath: func(string) (string, error) { return "", errGhMissing }}
-		got := c.Availability(ctx)
+		got := c.Availability(ctx, GitHubHost)
 		if got.OK() || got.Installed {
 			t.Fatalf("Availability() = %+v, want not-installed", got)
 		}
@@ -45,7 +45,7 @@ func TestAvailability(t *testing.T) {
 			run:      &fakeRunner{err: errors.New("not logged in to any GitHub hosts")},
 			lookPath: func(string) (string, error) { return "/usr/bin/gh", nil },
 		}
-		got := c.Availability(ctx)
+		got := c.Availability(ctx, GitHubHost)
 		if got.OK() || got.Authenticated {
 			t.Fatalf("Availability() = %+v, want not-OK", got)
 		}
