@@ -303,8 +303,15 @@ only an explicit token is saved after success, so inherited GitLab tokens are
 not copied into narrower scopes. Preserving the checkout skips the clone.
 Rotation and removal update a running guest immediately. `glab` sees a scoped
 GitLab token after changing into the matching project directory.
-Landing's `--pr` and `--web` actions remain github.com-only; drupal.org publishing
-is separate.
+Landing's pull request actions (`--pr`, `--web`, the pane's rows) cover github.com
+and one enterprise host: `CreateConfig.GitHubEnterpriseHost()` of the RECORDED
+clone URL. `landgh.RepoFor` is the only way to build a `landgh.Repo`, and a
+checkout's remote may only select between those two. Never pass a host from a
+sweep to `gh`: it sends `GH_ENTERPRISE_TOKEN` to any host it does not know, and
+the guest can rewrite its remotes. `Repo.validate` must stay ahead of every `gh`
+call for the same reason: `-R` reads a third path segment as a host. Always name
+the host, github.com included, because `GH_HOST` redirects an unqualified call.
+drupal.org publishing is separate.
 
 The executable is `sandbar`. Release archives and Homebrew temporarily install
 a `sand → sandbar` symlink; invoking it warns on stderr before dispatch.

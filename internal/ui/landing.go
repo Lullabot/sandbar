@@ -67,9 +67,9 @@ import (
 // landgh.New() (a *landgh.Client) implements it; model.New wires that in as
 // the model's default (m.ghActions).
 type ghActions interface {
-	Availability(ctx context.Context) landgh.Availability
-	PRState(ctx context.Context, orgRepo, branch string) (*landgh.PR, error)
-	CreateDraftPR(ctx context.Context, orgRepo, branch string) (*landgh.PR, error)
+	Availability(ctx context.Context, host string) landgh.Availability
+	PRState(ctx context.Context, repo landgh.Repo, branch string) (*landgh.PR, error)
+	CreateDraftPR(ctx context.Context, repo landgh.Repo, branch string) (*landgh.PR, error)
 	OpenInBrowser(ctx context.Context, target string) error
 }
 
@@ -150,7 +150,8 @@ const (
 // (repo or worktree) plus its resolved state and action.
 type landRow struct {
 	Checkout   checkouts.Checkout
-	Indent     bool // true for a worktree nested under its parent repo
+	Repo       landgh.Repo // zero unless the checkout is on GitHub
+	Indent     bool        // true for a worktree nested under its parent repo
 	PR         *landgh.PR
 	PRResolved bool
 	Kind       landRowKind
@@ -196,16 +197,6 @@ type resolvedPR struct {
 // still perfectly pushable: `git push` names the REMOTE, not the parsed URL.
 func hasRemote(c checkouts.Checkout) bool {
 	return c.OrgRepo != "" || c.Forge != ""
-}
-
-// isGitHubForge reports whether forge is the one forge land's one-key action
-// covers. The plan scopes the one-key action to GitHub only; other forges
-// (GitLab, drupal.org) still show state but get no one-key action — and,
-// since landgh's CompareURL/PRURL are GitHub-specific by construction, "at
-// most browser-open" is realized here as no action at all rather than a
-// guessed-at, wrong non-GitHub URL.
-func isGitHubForge(forge string) bool {
-	return strings.EqualFold(forge, "github.com")
 }
 
 // isDrupalOrgForge reports whether forge is drupal.org's, the one non-GitHub
@@ -270,8 +261,15 @@ func isDrupalOrgForge(forge string) bool {
 //
 //  6. Pushed on GitHub: "no PR" (offer Open draft PR) or "PR #N" (offer Open
 //     in browser), depending on the authoritative check.
-func classifyLandRow(c checkouts.Checkout, pr *landgh.PR, check prCheck, tokenAvailable bool) landRow {
+//
+// "On GitHub" means github.com or enterpriseHost, the host-side record of where
+// this VM's project lives; landgh.RepoFor decides, and explains why the remote
+// alone must not. landgh's URLs are GitHub-specific by construction, so any
+// other forge gets no action rather than a guessed-at, wrong URL.
+func classifyLandRow(c checkouts.Checkout, pr *landgh.PR, check prCheck, tokenAvailable bool, enterpriseHost string) landRow {
 	row := landRow{Checkout: c, PR: pr, PRResolved: check == prCheckDone}
+	repo, onGitHub := landgh.RepoFor(c.Forge, c.OrgRepo, enterpriseHost)
+	row.Repo = repo
 
 	switch {
 	case !hasRemote(c):
@@ -342,7 +340,7 @@ func classifyLandRow(c checkouts.Checkout, pr *landgh.PR, check prCheck, tokenAv
 		row.Kind = landRowNothingToLand
 		row.Action = landActionNone
 		row.Label = "nothing to land"
-	case !isGitHubForge(c.Forge):
+	case !onGitHub:
 		row.Kind = landRowOtherForge
 		row.Action = landActionNone
 		row.Label = fmt.Sprintf("pushed on %s (no landing action)", guesttext.Name(c.Forge))
@@ -463,26 +461,28 @@ func groupCheckouts(cs []checkouts.Checkout) []landGroup {
 // buildLandRows flattens groups into the pane's display/cursor order — each
 // repo row followed immediately by its worktrees — resolving every
 // checkout's row state against resolved (keyed by Checkout.Path).
-// dflt is the state a checkout with no recorded outcome takes — prCheckPending
-// while the pane still expects lookups to fire, prCheckSkipped once host gh is
-// known to be unusable and none ever will. tokenAvailable is passed straight
-// through to classifyLandRow — see its doc comment.
-func buildLandRows(groups []landGroup, resolved map[string]resolvedPR, dflt prCheck, tokenAvailable bool) []landRow {
-	at := func(path string) resolvedPR {
-		if rp, ok := resolved[path]; ok {
+// dflt gives the state a checkout with no recorded outcome takes, by GitHub host
+// — prCheckPending while the pane still expects lookups to fire, prCheckSkipped
+// once gh is known to be unusable for that host and none ever will.
+// tokenAvailable and enterpriseHost are passed straight through to
+// classifyLandRow — see its doc comment.
+func buildLandRows(groups []landGroup, resolved map[string]resolvedPR, dflt func(host string) prCheck, tokenAvailable bool, enterpriseHost string) []landRow {
+	at := func(c checkouts.Checkout) resolvedPR {
+		if rp, ok := resolved[c.Path]; ok {
 			return rp
 		}
-		return resolvedPR{state: dflt}
+		repo, _ := landgh.RepoFor(c.Forge, c.OrgRepo, enterpriseHost)
+		return resolvedPR{state: dflt(repo.Host)}
 	}
 	var rows []landRow
 	for _, g := range groups {
 		if g.HasRepo {
-			rp := at(g.Repo.Path)
-			rows = append(rows, classifyLandRow(g.Repo, rp.pr, rp.state, tokenAvailable))
+			rp := at(g.Repo)
+			rows = append(rows, classifyLandRow(g.Repo, rp.pr, rp.state, tokenAvailable, enterpriseHost))
 		}
 		for _, wt := range g.Worktrees {
-			rp := at(wt.Path)
-			r := classifyLandRow(wt, rp.pr, rp.state, tokenAvailable)
+			rp := at(wt)
+			r := classifyLandRow(wt, rp.pr, rp.state, tokenAvailable, enterpriseHost)
 			r.Indent = true
 			rows = append(rows, r)
 		}
@@ -507,14 +507,19 @@ type landingPane struct {
 	cursor   int
 	resolved map[string]resolvedPR
 
-	// ghAvailability/ghChecked describe the lazy host-gh probe fired on open.
-	// ghChecked is false until that result lands, so the header can say
-	// "checking…" rather than guessing a mode before it knows one. The full
-	// Availability (not just its OK bit) is retained so the header can name
-	// WHICH failure it hit — installed-but-unauthenticated is a different fix
-	// from not-installed, and the pane is where the user reads about it.
-	ghAvailability landgh.Availability
-	ghChecked      bool
+	// gh holds the lazy host-gh probe's result per GitHub host: gh can be signed
+	// in to an enterprise host and not to github.com, or the reverse. A host is
+	// absent until its result lands, so the header can say "checking…" rather
+	// than guessing a mode before it knows one. The full Availability (not just
+	// its OK bit) is retained so the header can name WHICH failure it hit —
+	// installed-but-unauthenticated is a different fix from not-installed, and
+	// the pane is where the user reads about it.
+	gh map[string]landgh.Availability
+
+	// enterpriseHost is the GitHub Enterprise host of the clone URL recorded for
+	// this VM, or "". It is the only host besides github.com that the pane may
+	// point gh at (landgh.RepoFor), and is never taken from a checkout.
+	enterpriseHost string
 
 	// sweptAt is when the data on screen was collected, carried from the
 	// registry entry the pane was built from, and shown in the header — the
@@ -630,6 +635,7 @@ func (a activeReview) isFor(scope registry.Scope, vm string) bool {
 type landingAvailableMsg struct {
 	scope        registry.Scope
 	vm           string
+	host         string
 	availability landgh.Availability
 }
 
@@ -721,31 +727,72 @@ func (m *model) openLandingPane(v boardVM) tea.Cmd {
 		// through its own lazy-probe message, unlike the host-gh check below.
 		tokenAvailable: m.drupalOrgActions.TokenAvailable(),
 	}
-	// Pending: the availability probe is about to fire, and will fire lookups
+	m.landing.enterpriseHost = m.landingRecordedProject().GitHubEnterpriseHost()
+	// Pending: the availability probes are about to fire, and will fire lookups
 	// if gh turns out to be usable. handleLandingAvailable downgrades these to
 	// prCheckSkipped if it is not.
-	m.landing.rows = buildLandRows(groups, m.landing.resolved, prCheckPending, m.landing.tokenAvailable)
+	m.landing.rebuildRows()
 	m.view = viewLanding
-	return checkLandingAvailableCmd(m.ghActions, v.scope, v.Name)
+	return m.checkLandingAvailableCmd()
 }
 
-// checkLandingAvailableCmd fires the lazy host-gh-availability check.
-func checkLandingAvailableCmd(gh ghActions, scope registry.Scope, name string) tea.Cmd {
-	return func() tea.Msg {
-		return landingAvailableMsg{scope: scope, vm: name, availability: gh.Availability(context.Background())}
+// rebuildRows re-derives the pane's rows from everything it currently knows.
+func (p *landingPane) rebuildRows() {
+	p.rows = buildLandRows(p.groups, p.resolved, p.defaultPRCheck, p.tokenAvailable, p.enterpriseHost)
+}
+
+// ghHosts lists the GitHub hosts the pane's checkouts live on, github.com first.
+// With no GitHub checkout it is github.com alone, so the header always has a gh
+// state to report.
+func (p landingPane) ghHosts() []string {
+	var public, enterprise bool
+	for _, row := range p.rows {
+		switch row.Repo.Host {
+		case "":
+		case landgh.GitHubHost:
+			public = true
+		default:
+			enterprise = true
+		}
 	}
+	var hosts []string
+	if public || !enterprise {
+		hosts = append(hosts, landgh.GitHubHost)
+	}
+	if enterprise {
+		hosts = append(hosts, p.enterpriseHost)
+	}
+	return hosts
+}
+
+// checkLandingAvailableCmd fires the lazy host-gh-availability check for every
+// host the pane needs and has no answer for.
+func (m *model) checkLandingAvailableCmd() tea.Cmd {
+	gh, scope, name := m.ghActions, m.landing.scope, m.landing.vmName
+	var cmds []tea.Cmd
+	for _, host := range m.landing.ghHosts() {
+		if _, known := m.landing.gh[host]; known {
+			continue
+		}
+		cmds = append(cmds, func() tea.Msg {
+			return landingAvailableMsg{scope: scope, vm: name, host: host, availability: gh.Availability(context.Background(), host)}
+		})
+	}
+	return tea.Batch(cmds...)
 }
 
 // handleLandingAvailable folds the lazy Available() result into the pane
 // and, only once gh is known to be usable, fires the authoritative PRState
-// lookup for every pushed GitHub checkout the pane is showing — see
+// lookup for every pushed checkout the pane is showing on that host — see
 // checkLandingAvailableCmd's doc for why that ordering matters.
 func (m *model) handleLandingAvailable(msg landingAvailableMsg) tea.Cmd {
 	if msg.scope != m.landing.scope || msg.vm != m.landing.vmName {
 		return nil // stale: the pane has since moved on
 	}
-	m.landing.ghAvailability = msg.availability
-	m.landing.ghChecked = true
+	if m.landing.gh == nil {
+		m.landing.gh = map[string]landgh.Availability{}
+	}
+	m.landing.gh[msg.host] = msg.availability
 	if !msg.availability.OK() {
 		// Graceful degradation: with no usable host gh there is nothing
 		// authoritative to check, and — the part that used to be wrong —
@@ -753,11 +800,11 @@ func (m *model) handleLandingAvailable(msg landingAvailableMsg) tea.Cmd {
 		// state is unknown, rather than sitting on "(checking…)" forever with
 		// no lookup in flight. "Open draft PR" still works, falling back to
 		// the compare URL (landDraftPRRun).
-		m.landing.rows = buildLandRows(m.landing.groups, m.landing.resolved, prCheckSkipped, m.landing.tokenAvailable)
+		m.landing.rebuildRows()
 		return nil
 	}
 
-	cmds := m.prStateCmdsFor(msg.scope, msg.vm)
+	cmds := m.prStateCmdsFor(msg.scope, msg.vm, msg.host)
 	if len(cmds) == 0 {
 		return nil
 	}
@@ -765,23 +812,24 @@ func (m *model) handleLandingAvailable(msg landingAvailableMsg) tea.Cmd {
 }
 
 // defaultPRCheck is the state a checkout with no recorded outcome should take,
-// given what the pane currently knows about host gh. Before the availability
-// probe answers, a lookup may still be coming; once gh is known unusable, none
-// ever will.
-func (p landingPane) defaultPRCheck() prCheck {
-	if p.ghChecked && !p.ghAvailability.OK() {
+// given what the pane currently knows about gh on the checkout's host. Before the
+// availability probe answers, a lookup may still be coming; once gh is known
+// unusable there, none ever will.
+func (p landingPane) defaultPRCheck(host string) prCheck {
+	if a, checked := p.gh[host]; checked && !a.OK() {
 		return prCheckSkipped
 	}
 	return prCheckPending
 }
 
 // prStateCmdsFor returns a lookup command for every row that still needs an
-// authoritative answer, skipping the ones already resolved and the ones with
-// no branch-vs-trunk PR to look for. It is shared by the pane's initial
+// authoritative answer and whose host gh can give one for, skipping the ones already resolved and the ones with
+// no branch-vs-trunk PR to look for. A non-empty host limits it to that host, so
+// one host's probe landing does not repeat another's lookups in flight. It is shared by the pane's initial
 // availability handler and its post-rescan refresh: a rescan can surface a
 // checkout that did not exist when the pane opened, and without this that row
 // would sit on "(checking…)" with no lookup ever dispatched for it.
-func (m *model) prStateCmdsFor(scope registry.Scope, name string) []tea.Cmd {
+func (m *model) prStateCmdsFor(scope registry.Scope, name, host string) []tea.Cmd {
 	var cmds []tea.Cmd
 	for _, row := range m.landing.rows {
 		c := row.Checkout
@@ -791,21 +839,22 @@ func (m *model) prStateCmdsFor(scope registry.Scope, name string) []tea.Cmd {
 		// network round trip per pristine clone to answer a question that is
 		// already settled.
 		if c.PushState != checkouts.PushStatePushed || c.OrgRepo == "" ||
-			!isGitHubForge(c.Forge) || c.NothingToLand() {
+			!m.landing.gh[row.Repo.Host].OK() || c.NothingToLand() ||
+			(host != "" && row.Repo.Host != host) {
 			continue
 		}
 		if _, done := m.landing.resolved[c.Path]; done {
 			continue
 		}
-		cmds = append(cmds, prStateCmd(m.ghActions, scope, name, c.Path, c.OrgRepo, c.Branch))
+		cmds = append(cmds, prStateCmd(m.ghActions, scope, name, c.Path, row.Repo, c.Branch))
 	}
 	return cmds
 }
 
 // prStateCmd fires one checkout's authoritative gh PRState lookup.
-func prStateCmd(gh ghActions, scope registry.Scope, vmName, path, orgRepo, branch string) tea.Cmd {
+func prStateCmd(gh ghActions, scope registry.Scope, vmName, path string, repo landgh.Repo, branch string) tea.Cmd {
 	return func() tea.Msg {
-		pr, err := gh.PRState(context.Background(), orgRepo, branch)
+		pr, err := gh.PRState(context.Background(), repo, branch)
 		return landingPRStateMsg{scope: scope, vm: vmName, path: path, pr: pr, err: err}
 	}
 }
@@ -830,7 +879,7 @@ func (m *model) handleLandingPRState(msg landingPRStateMsg) {
 	} else {
 		m.landing.resolved[msg.path] = resolvedPR{pr: msg.pr, state: prCheckDone}
 	}
-	m.landing.rows = buildLandRows(m.landing.groups, m.landing.resolved, m.landing.defaultPRCheck(), m.landing.tokenAvailable)
+	m.landing.rebuildRows()
 }
 
 // landDraftPRRun builds the streamFunc for "Open draft PR": CreateDraftPR
@@ -839,17 +888,17 @@ func (m *model) handleLandingPRState(msg landingPRStateMsg) {
 // simply dead without gh. Both branches are gh-token-scoped,
 // workstation-local calls; neither touches a guest or writes repository code
 // to the host (only the returned PR's metadata/URL).
-func landDraftPRRun(gh ghActions, available bool, orgRepo, branch string) streamFunc {
+func landDraftPRRun(gh ghActions, available bool, repo landgh.Repo, branch string) streamFunc {
 	return func(ctx context.Context, out io.Writer) error {
 		if !available {
-			url, err := landgh.CompareURL(orgRepo, branch)
+			url, err := landgh.CompareURL(repo, branch)
 			if err != nil {
 				return err
 			}
 			fmt.Fprintf(out, "host gh unavailable — opening the compare URL in your browser instead:\n%s\n", url)
 			return gh.OpenInBrowser(ctx, url)
 		}
-		pr, err := gh.CreateDraftPR(ctx, orgRepo, branch)
+		pr, err := gh.CreateDraftPR(ctx, repo, branch)
 		if err != nil {
 			return fmt.Errorf("create draft PR: %w", err)
 		}
@@ -861,14 +910,14 @@ func landDraftPRRun(gh ghActions, available bool, orgRepo, branch string) stream
 // landOpenBrowserRun builds the streamFunc for "Open in browser": always
 // gh-free, targeting the PR's own URL (falling back to PRURL if gh's
 // response happened not to carry one).
-func landOpenBrowserRun(gh ghActions, orgRepo string, pr *landgh.PR) streamFunc {
+func landOpenBrowserRun(gh ghActions, repo landgh.Repo, pr *landgh.PR) streamFunc {
 	return func(ctx context.Context, out io.Writer) error {
 		if pr == nil {
 			return fmt.Errorf("landing: no PR to open")
 		}
 		url := pr.URL
 		if url == "" {
-			u, err := landgh.PRURL(orgRepo, pr.Number)
+			u, err := landgh.PRURL(repo, pr.Number)
 			if err != nil {
 				return err
 			}
@@ -897,10 +946,10 @@ func (m *model) runLandingAction() tea.Cmd {
 	switch row.Action {
 	case landActionOpenDraftPR:
 		title = "Open draft PR: " + c.OrgRepo + "#" + c.DisplayBranch()
-		run = landDraftPRRun(m.ghActions, m.landing.ghAvailability.OK(), c.OrgRepo, c.Branch)
+		run = landDraftPRRun(m.ghActions, m.landing.gh[row.Repo.Host].OK(), row.Repo, c.Branch)
 	case landActionOpenInBrowser:
 		title = "Open in browser: " + c.OrgRepo + "#" + c.DisplayBranch()
-		run = landOpenBrowserRun(m.ghActions, c.OrgRepo, row.PR)
+		run = landOpenBrowserRun(m.ghActions, row.Repo, row.PR)
 	case landActionCommitAndPush:
 		// Not a streamFunc: this one suspends the TUI and hands the terminal
 		// to the guest so `git commit` can open an editor. It therefore
@@ -1265,15 +1314,31 @@ func (p landingPane) scanLabel(now time.Time) string {
 // same command works when typed at a prompt. Saying "not authenticated" and
 // naming `gh auth login` points at the actual gap instead of denying the
 // binary exists.
+//
+// With checkouts on two GitHub hosts the line is about the first one gh cannot
+// serve, since that is the one with something to fix.
 func (p landingPane) ghModeLabel() string {
+	var host string
+	var a landgh.Availability
+	for _, h := range p.ghHosts() {
+		got, checked := p.gh[h]
+		if !checked {
+			return "checking host gh…"
+		}
+		host, a = h, got
+		if !a.OK() {
+			break
+		}
+	}
 	switch {
-	case !p.ghChecked:
-		return "checking host gh…"
-	case p.ghAvailability.OK():
+	case a.OK():
 		return "gh: available — Open draft PR creates it directly"
-	case !p.ghAvailability.Installed:
+	case !a.Installed:
 		return "gh: not installed — Open draft PR opens the compare URL in your browser"
-	case p.ghAvailability.ViaOnePassword:
+	case host != landgh.GitHubHost:
+		return fmt.Sprintf("gh: not signed in to %s (run `gh auth login --hostname %s`) — ", host, host) +
+			"Open draft PR opens the compare URL in your browser"
+	case a.ViaOnePassword:
 		// Their gh is fine and their token is in 1Password — telling them to
 		// run `gh auth login` would send them to fix the wrong thing.
 		return "gh: 1Password did not authorize (unlock 1Password, or export GH_TOKEN) — " +
@@ -1948,17 +2013,23 @@ func (m *model) handleLandingFork(msg landingForkMsg) tea.Cmd {
 // prints (cmd/sandbar's recordedCloneURL), and it reads no guest and makes no
 // call: this runs on the update loop.
 func (m *model) landingRecordedCloneURL() string {
+	return m.landingRecordedProject().CloneURL
+}
+
+// landingRecordedProject is the recorded config that names the pane's VM's clone
+// URL, from the same two host-side sources, or the zero value.
+func (m *model) landingRecordedProject() vm.CreateConfig {
 	if m.reg != nil {
 		if cfg, ok := m.reg.ConfigInScope(m.landing.vmName, m.landing.scope); ok && cfg.CloneURL != "" {
-			return cfg.CloneURL
+			return cfg
 		}
 	}
 	if mem, ok := m.memberByScope(m.landing.scope); ok {
 		if marker, ok := mem.provenance[m.landing.vmName]; ok {
-			return marker.Config.CloneURL
+			return marker.Config
 		}
 	}
-	return ""
+	return vm.CreateConfig{}
 }
 
 // publishSyncTarget is what a dispatched publish job leaves behind so that
@@ -2759,12 +2830,12 @@ func (m *model) handleLandRefresh(msg landRefreshMsg) tea.Cmd {
 	_ = m.checkouts.Set(msg.scope, msg.vm, msg.vc)
 	m.landing.sweptAt = msg.vc.SweptAt
 	m.landing.groups = groupCheckouts(msg.vc.Checkouts)
-	// Re-checked on every rescan (unlike ghAvailability, which stays lazy and
-	// once-only) — a token file is cheap to stat, and a user who just dropped
+	// Re-checked on every rescan (unlike gh's availability, which stays lazy and
+	// once-only per host) — a token file is cheap to stat, and a user who just dropped
 	// one in mid-session should not have to close and reopen the pane to see
 	// publish become available.
 	m.landing.tokenAvailable = m.drupalOrgActions.TokenAvailable()
-	m.landing.rows = buildLandRows(m.landing.groups, m.landing.resolved, m.landing.defaultPRCheck(), m.landing.tokenAvailable)
+	m.landing.rebuildRows()
 	if m.landing.cursor >= len(m.landing.rows) {
 		m.landing.cursor = len(m.landing.rows) - 1
 	}
@@ -2774,13 +2845,8 @@ func (m *model) handleLandRefresh(msg landRefreshMsg) tea.Cmd {
 	// A rescan can surface a checkout that did not exist when the pane opened
 	// — the user just created a branch, or cloned another repo. Those rows
 	// have no recorded outcome and no lookup in flight, so without this they
-	// would sit on "(checking…)" with nothing ever checking them.
-	if !m.landing.ghAvailability.OK() {
-		return nil
-	}
-	cmds := m.prStateCmdsFor(msg.scope, msg.vm)
-	if len(cmds) == 0 {
-		return nil
-	}
-	return tea.Batch(cmds...)
+	// would sit on "(checking…)" with nothing ever checking them. The new
+	// checkout may also be the first on its GitHub host, which still needs its
+	// own probe.
+	return tea.Batch(append(m.prStateCmdsFor(msg.scope, msg.vm, ""), m.checkLandingAvailableCmd())...)
 }
