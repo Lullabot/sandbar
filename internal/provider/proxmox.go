@@ -1693,6 +1693,11 @@ func (p *proxmoxProvider) attachArgvMode(v vm.VM, mode guestsh.AttachMode) []str
 // as a directory name, never as shell to interpret; expr stays a fixed literal
 // that must compute anything it needs about the checkout from the cwd it lands
 // in, never receive it by host-side interpolation.
+//
+// The shell must be a LOGIN shell, as `limactl shell` gives the Lima providers.
+// A global GH_TOKEN reaches the guest only through ~/.profile and ~/.bashrc, and
+// Debian's ~/.bashrc returns early when not interactive, so a plain `bash -c`
+// has no token and `git push` asks for a username.
 func (p *proxmoxProvider) RunArgv(v vm.VM, workdir, expr string) []string {
 	ctx, cancel := context.WithTimeout(context.Background(), attachResolveTimeout)
 	defer cancel()
@@ -1708,7 +1713,7 @@ func (p *proxmoxProvider) RunArgv(v vm.VM, workdir, expr string) []string {
 [ -n "$2" ] && export COLORTERM="$2"
 shift 2
 ` + expr
-	return h.SSHArgv(true, "bash", "-c", script, "sand-run", workdir, os.Getenv("COLORTERM"))
+	return h.SSHArgv(true, "bash", "-lc", script, "sand-run", workdir, os.Getenv("COLORTERM"))
 }
 
 // ForwardArgv returns the ssh -N -L argv that bridges hostPort on the
