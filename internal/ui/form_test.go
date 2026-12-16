@@ -51,6 +51,22 @@ func TestCreateFormSelectsSelfHostedGitLab(t *testing.T) {
 	}
 }
 
+func TestCreateFormDetectsGitHubEnterpriseCloud(t *testing.T) {
+	m := resized(newTestModel(t), 100, 40)
+	m.openForm()
+	m.inputs[fCloneURL].SetValue("https://acme.ghe.com/ORG/repo.git")
+	m.inputs[fCloneToken].SetValue("secret")
+	m.focusIdx = fCloneToken
+	view := ansi.Strip(m.formView())
+	if !strings.Contains(view, "Auto (GitHub)") || !strings.Contains(view, "https://acme.ghe.com/settings/personal-access-tokens/new") {
+		t.Fatalf("form did not detect ghe.com as GitHub:\n%s", view)
+	}
+	m.inputs[fCloneURL].SetValue("https://github.com/org/repo")
+	if help := m.cloneTokenHelp(); !strings.Contains(help, "https://github.com/settings/") {
+		t.Fatalf("github.com help lost its own token link: %s", help)
+	}
+}
+
 func TestAgentChoicesSurviveLateBaseRead(t *testing.T) {
 	m := newTestModel(t)
 	m.openForm()

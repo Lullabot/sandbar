@@ -14,11 +14,12 @@ func TestResolveCloneToken(t *testing.T) {
 	}
 	scope := registry.Scope{Provider: "remote-ssh", RemoteTarget: "remote"}
 	all := map[string]map[string]string{
-		"":                      {"GH_TOKEN": "github", "GITLAB_TOKEN": "unsafe-global"},
+		"":                      {"GH_TOKEN": "github", "GITLAB_TOKEN": "unsafe-global", "GH_ENTERPRISE_TOKEN": "unsafe-global"},
 		"gitlab.com":            {"GITLAB_TOKEN": "host"},
 		"gitlab.com/group":      {"GITLAB_TOKEN": "group"},
 		"gitlab.com/group/sub":  {"GITLAB_TOKEN": "subgroup"},
 		"git.example.test/team": {"GITLAB_TOKEN": "self-hosted"},
+		"ghes.example.test/org": {"GH_ENTERPRISE_TOKEN": "server"},
 	}
 	if err := store.SetAll("web", scope, all); err != nil {
 		t.Fatal(err)
@@ -33,6 +34,9 @@ func TestResolveCloneToken(t *testing.T) {
 		{"gitlab-group", "https://gitlab.com/group/other/repo", "", "", "group", scope},
 		{"gitlab-host", "https://gitlab.com/group-other/repo", "", "", "host", scope},
 		{"self-hosted", "https://git.example.test/team/repo", "gitlab", "", "self-hosted", scope},
+		{"enterprise-cloud", "https://acme.ghe.com/org/repo", "", "", "github", scope},
+		{"enterprise-server", "https://ghes.example.test/org/repo", "github", "", "server", scope},
+		{"enterprise-other-org", "https://ghes.example.test/other/repo", "github", "", "", scope},
 		{"other-group", "https://git.example.test/team-other/repo", "gitlab", "", "", scope},
 		{"other-host", "https://other.test/team/repo", "gitlab", "", "", scope},
 		{"other-connection", "https://github.com/org/repo", "", "", "", registry.LocalScope},

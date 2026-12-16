@@ -1560,6 +1560,21 @@ func TestGitLabResetRetainsForgeAndExplainsSavedToken(t *testing.T) {
 	}
 }
 
+func TestEnterpriseServerProvisionSavesScopedToken(t *testing.T) {
+	isolateHostState(t)
+	m := New(singleFleet(&providerfake.Provider{}, registry.LocalScope)).(model)
+	cfg := resetConfig()
+	cfg.CloneURL = "https://ghes.example.test/org/repo"
+	cfg.CloneForge = "github"
+	cfg.CloneToken = "server-token"
+	seedJob(t, &m, cfg.Name, cfg)
+	done, _ := m.dispatch(provisionDoneMsg{job: provisionKey(registry.LocalScope, cfg.Name)})
+	all := done.(model).sec.GetAll(cfg.Name, registry.LocalScope)
+	if all["ghes.example.test/org"]["GH_ENTERPRISE_TOKEN"] != "server-token" || len(all[""]) != 0 {
+		t.Fatal("Enterprise Server token not saved under its own scope only")
+	}
+}
+
 func TestGitLabProvisionSavesScopedToken(t *testing.T) {
 	isolateHostState(t)
 	type shellCall struct {

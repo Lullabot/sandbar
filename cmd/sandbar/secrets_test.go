@@ -91,6 +91,24 @@ func TestSettleSecretsSeedsScopedGitLabToken(t *testing.T) {
 	}
 }
 
+// An Enterprise Server token is only for its own host, so it must not be saved
+// VM-wide beside (or over) a github.com token.
+func TestSettleSecretsSeedsScopedEnterpriseServerToken(t *testing.T) {
+	store := newFakeSecretStore()
+	store.scopes[""] = map[string]string{"GH_TOKEN": "github-token"}
+	applied := captureApply(t, nil)
+	cfg := vm.CreateConfig{Name: "web", User: "ada", CloneURL: "https://ghes.example.test/org/repo.git", CloneForge: "github", CloneToken: "server-token"}
+	settleSecretsIn(context.Background(), nil, store, registry.LocalScope, cfg, io.Discard)
+	for name, scopes := range map[string]map[string]map[string]string{"stored": store.scopes, "applied": applied.scopes} {
+		if got := scopes["ghes.example.test/org"]["GH_ENTERPRISE_TOKEN"]; got != "server-token" {
+			t.Errorf("%s scoped token = %q", name, got)
+		}
+		if len(scopes[""]) != 1 || scopes[""]["GH_TOKEN"] != "github-token" {
+			t.Errorf("%s global secrets changed", name)
+		}
+	}
+}
+
 // captureApply swaps the guest-apply seam for the duration of a test and
 // returns what it was called with.
 type applyCall struct {

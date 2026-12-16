@@ -6,8 +6,20 @@ import (
 	"strings"
 )
 
+// IsGitHubEnterpriseCloudHost reports whether host is a GitHub Enterprise Cloud
+// data-residency site, <enterprise>.ghe.com. GitHub owns ghe.com, so the
+// hostname identifies the service. The rule matches gh's own: gh sends GH_TOKEN
+// to github.com and to subdomains of ghe.com, and to nothing else. A GitHub
+// Enterprise Server on its own domain is excluded: its hostname identifies
+// nothing, and gh reads GH_ENTERPRISE_TOKEN for it (see CloneTokenKey).
+func IsGitHubEnterpriseCloudHost(host string) bool {
+	sub, ok := strings.CutSuffix(strings.ToLower(host), ".ghe.com")
+	return ok && sub != ""
+}
+
 // ResolveCloneForge identifies public forges automatically. Self-hosted GitLab
-// needs an explicit selection because its hostname cannot identify the service.
+// and GitHub Enterprise Server need an explicit selection because their
+// hostnames cannot identify the service.
 func ResolveCloneForge(cloneURL, selection string) (string, error) {
 	selection = strings.ToLower(strings.TrimSpace(selection))
 	if selection != "" && selection != "auto" && selection != "github" && selection != "gitlab" {
@@ -19,7 +31,7 @@ func ResolveCloneForge(cloneURL, selection string) (string, error) {
 	}
 	host := strings.ToLower(u.Hostname())
 	inferred := ""
-	if host == "github.com" {
+	if host == "github.com" || IsGitHubEnterpriseCloudHost(host) {
 		inferred = "github"
 	}
 	if host == "gitlab.com" {
@@ -28,13 +40,17 @@ func ResolveCloneForge(cloneURL, selection string) (string, error) {
 	if selection == "" || selection == "auto" {
 		return inferred, nil
 	}
-	if cloneURL != "" && ((selection == "github" && host != "github.com") || (inferred != "" && inferred != selection)) {
+	if inferred != "" && inferred != selection {
 		return "", fmt.Errorf("clone forge %s does not match repository host", selection)
 	}
 	return selection, nil
 }
 
 // CloneTokenKey returns the conventional token name for the selected forge.
+// GitHub has two, because gh does: GH_TOKEN for github.com and *.ghe.com, and
+// GH_ENTERPRISE_TOKEN for a GitHub Enterprise Server. Every key except GH_TOKEN
+// belongs to one self-hosted or group-specific host, so it is stored under the
+// repository-parent scope and never globally (see IsScopedCloneTokenKey).
 func CloneTokenKey(cloneURL, selection string) string {
 	forge, err := ResolveCloneForge(cloneURL, selection)
 	if err != nil {
@@ -42,11 +58,22 @@ func CloneTokenKey(cloneURL, selection string) string {
 	}
 	switch forge {
 	case "github":
+		// ResolveCloneForge already parsed the URL, so this cannot fail.
+		u, _ := url.Parse(cloneURL)
+		if host := u.Hostname(); host != "" && !strings.EqualFold(host, "github.com") && !IsGitHubEnterpriseCloudHost(host) {
+			return "GH_ENTERPRISE_TOKEN"
+		}
 		return "GH_TOKEN"
 	case "gitlab":
 		return "GITLAB_TOKEN"
 	}
 	return ""
+}
+
+// IsScopedCloneTokenKey reports whether a clone token saved under key belongs in
+// its repository-parent scope rather than in the VM-wide one.
+func IsScopedCloneTokenKey(key string) bool {
+	return key == "GITLAB_TOKEN" || key == "GH_ENTERPRISE_TOKEN"
 }
 
 func (c CreateConfig) validateCloneToken() error {
@@ -76,7 +103,7 @@ func (c CreateConfig) validateCloneToken() error {
 		return fmt.Errorf("clone token requires a repository URL with a namespace and repository")
 	}
 	if forge == "" {
-		return fmt.Errorf("cannot detect repository forge; for self-hosted GitLab select GitLab or pass --clone-forge gitlab")
+		return fmt.Errorf("cannot detect repository forge (auto detects github.com, *.ghe.com and gitlab.com); for a self-hosted server select its Git service or pass --clone-forge github or gitlab")
 	}
 	return nil
 }

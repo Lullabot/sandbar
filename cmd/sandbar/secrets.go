@@ -88,7 +88,7 @@ func settleSecretsIn(ctx context.Context, p provider.Provider, store secretStore
 			pairs := store.Get(cfg.Name, scope)
 			pairs[key] = cfg.CloneToken
 			saveErr = store.Set(cfg.Name, scope, pairs)
-		case "GITLAB_TOKEN":
+		case "GITLAB_TOKEN", "GH_ENTERPRISE_TOKEN":
 			all := store.GetAll(cfg.Name, scope)
 			dir, _ := provision.OrgRelDir(cfg.CloneURL)
 			if all[dir] == nil {

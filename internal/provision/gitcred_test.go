@@ -251,3 +251,39 @@ func TestApplySecrets_GitCredReconcileRunsUnconditionally(t *testing.T) {
 		t.Fatalf("expected the reconcile pass to run even with no scoped secrets; calls=%v", f.calls)
 	}
 }
+
+// gh refuses an enterprise checkout when its token comes from the environment and
+// GH_HOST does not name the site, so the scoped .env must carry both.
+func TestApplySecrets_EnterpriseScopeSetsGHHost(t *testing.T) {
+	for _, tc := range []struct {
+		name, scope string
+		pairs       map[string]string
+		want        string
+	}{
+		{"ghe", "Acme.ghe.com/org", map[string]string{"GH_TOKEN": "t"}, "GH_HOST='acme.ghe.com'\nGH_TOKEN='t'\n"},
+		{"user value wins", "acme.ghe.com/org", map[string]string{"GH_TOKEN": "t", "GH_HOST": "other.ghe.com"}, "GH_HOST='other.ghe.com'\nGH_TOKEN='t'\n"},
+		{"enterprise server", "ghes.example.com/org", map[string]string{"GH_ENTERPRISE_TOKEN": "t"}, "GH_ENTERPRISE_TOKEN='t'\nGH_HOST='ghes.example.com'\n"},
+		{"enterprise token on github.com", "github.com/org", map[string]string{"GH_ENTERPRISE_TOKEN": "t"}, "GH_ENTERPRISE_TOKEN='t'\n"},
+		{"github.com token on another host", "ghes.example.com/org", map[string]string{"GH_TOKEN": "t"}, "GH_TOKEN='t'\n"},
+		{"no token", "acme.ghe.com/org", map[string]string{"OTHER": "v"}, "OTHER='v'\n"},
+		{"github.com", "github.com/org", map[string]string{"GH_TOKEN": "t"}, "GH_TOKEN='t'\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := len(tc.pairs)
+			f := &fakeRunner{}
+			if err := ApplySecrets(context.Background(), lima.New(f), "claude", "andrew", map[string]map[string]string{tc.scope: tc.pairs}, io.Discard); err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, s := range f.streams {
+				found = found || s == tc.want
+			}
+			if !found {
+				t.Fatalf("no stream wrote %q; streams=%q", tc.want, f.streams)
+			}
+			if len(tc.pairs) != before {
+				t.Fatal("ApplySecrets modified the caller's secrets")
+			}
+		})
+	}
+}

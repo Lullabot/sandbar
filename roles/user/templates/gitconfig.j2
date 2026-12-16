@@ -3,5 +3,10 @@
 	email = {{ user_git_user_email }}
 [push]
 	autoSetupRemote = true
+{# This helper answers for every host, and gh offers GH_ENTERPRISE_TOKEN to any
+   host it does not know, so an unrelated server that asks Git for a login would
+   receive it. Drop it here; its own server gets it from the host-bound
+   credential in internal/provision/gitcred.go. GH_TOKEN is safe: gh offers it
+   only to github.com and *.ghe.com. #}
 [credential]
-	helper = !/usr/bin/gh auth git-credential
+	helper = !env -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN /usr/bin/gh auth git-credential
