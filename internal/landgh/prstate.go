@@ -37,6 +37,9 @@ type prListEntry struct {
 // list -R orgRepo --head branch --json number,url,state,isDraft`. An empty
 // result means no PR exists for branch (nil, nil) — that is not an error.
 func (c *Client) PRState(ctx context.Context, orgRepo, branch string) (*PR, error) {
+	if err := validateOrgRepo(orgRepo); err != nil {
+		return nil, err
+	}
 	out, err := c.run.Output(ctx, prListArgs(orgRepo, branch)...)
 	if err != nil {
 		return nil, fmt.Errorf("landgh: gh pr list: %w", err)
