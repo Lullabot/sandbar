@@ -17,7 +17,7 @@ files load when a shell's prompt enters the directory. Claude Code also loads
 them through its `SessionStart` and `CwdChanged` hooks, which run
 `direnv export` for the session's working directory.
 
-`GH_TOKEN` or `GITLAB_TOKEN` in a directory scope also configures Git
+`GH_TOKEN`, `GH_ENTERPRISE_TOKEN` or `GITLAB_TOKEN` in a directory scope also configures Git
 credentials for repositories under that directory, so `git` and `gh` (or
 `glab`) authenticate there without a login. A global `GH_TOKEN` is only an
 environment variable and configures no Git credential helper. A linked
