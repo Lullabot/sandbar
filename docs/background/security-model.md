@@ -356,3 +356,14 @@ configured and authenticate to on your own terms, so an agent key or an
 it.
 
 We recommend a key you use only for `sandbar`, not your everyday `~/.ssh/id_ed25519`. Every connection `sandbar` makes to a guest presents this key, and the agent in that guest has root. The host-key pin keeps those connections from reaching any machine except the VM; a dedicated key means that, if that check ever failed, the key would open nothing else you log in to. You can also replace it without touching your other logins.
+
+## The managed ssh config
+
+`sandbar` writes an ssh config file with an entry for each running local Lima or Proxmox VM, so your own `ssh` can reach it (see [Connect with your own ssh client](../using-sandbar/ssh-config.md)). The file does nothing until you `Include` it from `~/.ssh/config`. Once you do, your own ssh connections to a VM keep the same limits as `sandbar`'s:
+
+- **No agent or X11 forwarding.** Every entry sets `ForwardAgent no` and `ForwardX11 no`, so the guest gets no access to your SSH agent or your X display. Port forwards you request yourself, such as `ssh -L`, still work: you open them from the workstation, and the guest cannot start one.
+- **Proxmox entries reuse the pin.** They point at the known-hosts file `sandbar` writes from the VM's recorded host key, under the same per-VM alias, with `StrictHostKeyChecking yes`. Your ssh refuses a machine that doesn't hold the VM's key, as `sandbar` does. A VM with no recorded key gets no entry, rather than an unchecked one.
+- **Local Lima entries don't check the host key**, which is Lima's own posture. The address is a port on your workstation's loopback, not one the guest reports, but a stale entry can reach another local VM that Lima gave the same port.
+- **Values from the guest are checked before they are written.** A Proxmox guest reports its own address, and could report anything. `sandbar` writes an entry only if the address parses as an IP address and every other value is limited to characters that can't start a new ssh option. Otherwise it leaves the VM out.
+
+The pin's limits, listed above, apply to these entries too.

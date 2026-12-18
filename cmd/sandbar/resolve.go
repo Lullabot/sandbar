@@ -157,3 +157,13 @@ func warnAdvisories(w io.Writer, p provider.Provider) {
 		fmt.Fprintln(w, "warning:", a)
 	}
 }
+
+// warnSSHConfig prints the managed ssh config's warnings from a create or
+// reset to stderr. They are warnings only: the VM the command acted on is
+// fine, and a stale convenience entry must not turn its success into a
+// reported failure.
+func warnSSHConfig(warnings []string) {
+	for _, w := range warnings {
+		fmt.Fprintln(os.Stderr, "warning:", w)
+	}
+}

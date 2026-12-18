@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lullabot/sandbar/internal/profiles"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/registry"
 	"github.com/lullabot/sandbar/internal/vm"
@@ -23,10 +24,10 @@ func TestBackendAdvisoryIsLoggedOnceFromPreflight(t *testing.T) {
 		},
 	}
 
-	if msg := refreshCmd(registry.LocalScope, p, nil, false)().(vmsLoadedMsg); len(msg.advisories) != 0 || calls != 0 {
+	if msg := refreshCmd(registry.LocalScope, profiles.Profile{}, p, nil, false)().(vmsLoadedMsg); len(msg.advisories) != 0 || calls != 0 {
 		t.Fatalf("a refresh without Preflight asked for advisories (%d calls, %v)", calls, msg.advisories)
 	}
-	msg := refreshCmd(registry.LocalScope, p, nil, true)().(vmsLoadedMsg)
+	msg := refreshCmd(registry.LocalScope, profiles.Profile{}, p, nil, true)().(vmsLoadedMsg)
 	if len(msg.advisories) != 1 {
 		t.Fatalf("preflight refresh advisories = %v, want one", msg.advisories)
 	}
@@ -63,7 +64,7 @@ func TestBackendNoticeIsLoggedOnEachRefresh(t *testing.T) {
 
 	m := newTestModel(t)
 	for i := 0; i < 3; i++ {
-		next, _ := m.Update(refreshCmd(registry.LocalScope, p, nil, false)())
+		next, _ := m.Update(refreshCmd(registry.LocalScope, profiles.Profile{}, p, nil, false)())
 		m = next.(model)
 	}
 	if n := countMessages(m, "recorded its SSH host key"); n != 1 {
