@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -96,7 +97,7 @@ var fieldInfo = []string{
 	"Disk size for the VM, e.g. 100GiB. Blank → 100GiB.",
 	"", // fStartAtBoot: no help; the "< value >" row speaks for itself
 	"Optional. HTTPS repository to clone into the VM now. Blank to skip.",
-	"Auto detects github.com and gitlab.com. For a self-hosted GitLab URL, choose GitLab with space or ←/→.",
+	"Auto detects github.com, *.ghe.com and gitlab.com. For a self-hosted server, choose GitHub or GitLab with space or ←/→.",
 	"Optional. Token for a private GitHub repo (blank = public / set up later).\n" +
 		"Create a fine-grained token scoped to the repo at:\n" +
 		"  https://github.com/settings/personal-access-tokens/new\n" +
@@ -1625,9 +1626,14 @@ func (m model) cloneTokenHelp() string {
 	case "gitlab":
 		return resetAdvice + "GitLab: create a fine-grained personal access token in your profile's Access → Personal access tokens, scoped to the project/group. Grant Code Download for clone/pull; add Code Push for push. Saved as scoped GITLAB_TOKEN."
 	case "github":
-		return resetAdvice + fieldInfo[fCloneToken]
+		// An enterprise account lives on its own host, so its tokens are created there.
+		help := fieldInfo[fCloneToken]
+		if u, err := url.Parse(m.inputs[fCloneURL].Value()); err == nil && u.Hostname() != "" {
+			help = strings.Replace(help, "https://github.com/", "https://"+strings.ToLower(u.Hostname())+"/", 1)
+		}
+		return resetAdvice + help
 	default:
-		return resetAdvice + "Optional clone token. Auto detects github.com and gitlab.com; for a self-hosted GitLab URL, select GitLab above before entering a token."
+		return resetAdvice + "Optional clone token. Auto detects github.com, *.ghe.com and gitlab.com; for a self-hosted server, select GitHub or GitLab above before entering a token."
 	}
 }
 

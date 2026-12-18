@@ -1760,7 +1760,7 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 					pairs := m.sec.Get(cfg.Name, msg.job.scope)
 					pairs[key] = cfg.CloneToken
 					err = m.sec.Set(cfg.Name, msg.job.scope, pairs)
-				case "GITLAB_TOKEN":
+				case "GITLAB_TOKEN", "GH_ENTERPRISE_TOKEN":
 					all := m.sec.GetAll(cfg.Name, msg.job.scope)
 					dir, _ := provision.OrgRelDir(cfg.CloneURL)
 					if all[dir] == nil {

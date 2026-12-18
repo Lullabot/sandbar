@@ -56,7 +56,7 @@ The form's fields:
 | *CPUs*, *Memory*, *Disk* | The VM's size. sandbar suggests half your machine's CPU cores (at least 2), 8 GiB of memory (or half your machine's memory, if that's less) and a 100 GiB disk. |
 | *Start at boot* | Shown only for a Proxmox VE profile. See [Start at host boot](../reference/proxmox.md#start-at-host-boot). |
 | *Repository URL* | Optional. An HTTPS URL to clone into the VM. With a clone token, the URL needs a host name with no port number. sandbar clones it to `~/<host>/<owner>/<repository>`, for example `~/github.com/acme/mysite`. |
-| *Git service* | GitHub and GitLab.com are detected from the URL. For a self-hosted GitLab, press `space` or `←`/`→` to choose GitLab. |
+| *Git service* | GitHub, including GitHub Enterprise Cloud at `*.ghe.com`, and GitLab.com are detected from the URL. For GitLab or GitHub Enterprise Server on your own domain, press `space` or `←`/`→` to choose the service. |
 | *Clone token* | A token that can clone the repository. Leave it blank for a public repository. See [Give a VM tokens and secrets](secrets.md#github-and-gitlab-tokens). |
 | *Docker proxy host* | Optional. A Docker registry pull-through proxy for the VM to use. |
 
