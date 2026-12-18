@@ -2197,12 +2197,12 @@ can read half of an event that is still being written. It then exits with an
 error, although the VM keeps booting. Lima 2.3.0 writes many more events
 during boot, so this happens much more often than before. The upstream fix is
 <a href="https://github.com/lima-vm/lima/pull/5742">lima-vm/lima#5742</a>.</p>
-<p><strong>Fix:</strong> none needed. <code>sandbar</code> recognizes this exact failure, shows
+<p><strong>Fix:</strong> upgrade to Lima 2.3.1 or later, which includes the fix. Until you
+do, <code>sandbar</code> recognizes this exact failure, shows
 <code>==&gt; Lima 2.3.0 bug: waiting for boot</code>, and waits up to 10 minutes for the VM
 to report <code>Running</code> and finish booting. Any other <code>limactl start</code> failure is
 reported unchanged. If the VM still hasn't booted by then, the error names
-this bug so you can tell it apart from an ordinary boot failure. To avoid it
-entirely, use Lima 2.2.x, or a release that includes the fix once one ships.</p>
+this bug so you can tell it apart from an ordinary boot failure.</p>
 <h2 id="a-build-failed-and-the-tile-is-red">A build failed and the tile is red</h2>
 <p>A red tile means the last provision on that VM failed. Its Ansible log is
 still available — press <code>l</code> on the tile to reopen it, whether the build is
