@@ -6,10 +6,13 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"maps"
 	"net/url"
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/lullabot/sandbar/internal/vm"
 )
 
 // forgeWiring describes how one recognized token env-var KEY wires into git's
@@ -18,10 +21,13 @@ type forgeWiring struct{ host, user string }
 
 // recognizedForgeTokens maps scoped-secret names to Git credential defaults.
 // internal/secrets stores plain (scope, KEY, VALUE) triples; forge-specific
-// delivery belongs here. GitLab scopes can select their self-hosted endpoint.
+// delivery belongs here. GitLab and GitHub Enterprise Server scopes select
+// their self-hosted endpoint (an empty host has no default), and GitHub scopes
+// their GitHub Enterprise Cloud site (see gheScopeHost).
 var recognizedForgeTokens = map[string]forgeWiring{
-	"GH_TOKEN":     {host: "github.com", user: "x-access-token"},
-	"GITLAB_TOKEN": {host: "gitlab.com", user: "oauth2"},
+	"GH_TOKEN":            {host: "github.com", user: "x-access-token"},
+	"GH_ENTERPRISE_TOKEN": {host: "", user: "x-access-token"},
+	"GITLAB_TOKEN":        {host: "gitlab.com", user: "oauth2"},
 }
 
 // gitCredSlug turns a scope into the filesystem-safe basename used for its
@@ -45,6 +51,51 @@ func gitCredSlug(scope string) string {
 	}
 	sum := sha256.Sum256([]byte(scope))
 	return slugNonAlnumRE.ReplaceAllString(scope, "-") + "-" + hex.EncodeToString(sum[:])[:8]
+}
+
+// gheScopeHost returns the GitHub Enterprise Cloud host a scope's checkouts come
+// from, or "" when its top-level directory names any other host.
+func gheScopeHost(scope string) string {
+	host, _, _ := strings.Cut(scope, "/")
+	if !vm.IsGitHubEnterpriseCloudHost(host) {
+		return ""
+	}
+	return host
+}
+
+// ghesScopeHost returns the GitHub Enterprise Server host a scope's checkouts
+// come from, or "" for github.com and ghe.com, where gh ignores
+// GH_ENTERPRISE_TOKEN.
+func ghesScopeHost(scope string) string {
+	host, _, _ := strings.Cut(scope, "/")
+	if strings.EqualFold(host, "github.com") || vm.IsGitHubEnterpriseCloudHost(host) {
+		return ""
+	}
+	return host
+}
+
+// withGHHost adds GH_HOST to a scope that holds the token gh uses for a GitHub
+// Enterprise host: GH_TOKEN on ghe.com, GH_ENTERPRISE_TOKEN on an Enterprise
+// Server. Git needs only the token, but gh does not: with a token from the
+// environment it knows only github.com, and refuses a checkout whose remote is
+// elsewhere ("none of the git remotes ... point to a known GitHub host"). A
+// GH_HOST the user set wins. roles/project writes the same pair for the initial
+// clone; keep the two in step. pairs is never modified, because it belongs to
+// the secrets store's caller.
+func withGHHost(scope string, pairs map[string]string) map[string]string {
+	host := ""
+	if pairs["GH_TOKEN"] != "" {
+		host = gheScopeHost(scope)
+	}
+	if host == "" && pairs["GH_ENTERPRISE_TOKEN"] != "" {
+		host = ghesScopeHost(scope)
+	}
+	if host == "" || pairs["GH_HOST"] != "" {
+		return pairs
+	}
+	out := maps.Clone(pairs)
+	out["GH_HOST"] = strings.ToLower(host)
+	return out
 }
 
 // gitCredEntry is one resolved git-credential wiring: a recognized token
@@ -91,6 +142,18 @@ func collectGitCredEntries(scopes map[string]map[string]string) []gitCredEntry {
 			}
 			w := recognizedForgeTokens[key]
 			slug := gitCredSlug(scope)
+			if key == "GH_TOKEN" {
+				if host := gheScopeHost(scope); host != "" {
+					w.host = host
+				}
+			}
+			if key == "GH_ENTERPRISE_TOKEN" {
+				w.host = ghesScopeHost(scope)
+				if w.host == "" {
+					continue
+				}
+				slug += "-ghes"
+			}
 			if key == "GITLAB_TOKEN" {
 				// Scopes are home-relative directories. The checkout convention
 				// puts the forge hostname in the top-level directory, including

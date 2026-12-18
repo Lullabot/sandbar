@@ -12,8 +12,14 @@ import (
 // used to build a URL or a `repos/<org/repo>` gh API path segment. This is
 // defense in depth, not the injection guard itself: every gh call in this
 // package passes orgRepo as one argv element via os/exec, never through a
-// shell, so it cannot execute regardless. Validation just keeps obviously
-// malformed input from becoming a broken URL or gh API call.
+// shell, so it cannot execute regardless.
+//
+// For `gh pr list -R` it IS a security control, and every gh call must pass
+// through it. -R also accepts HOST/OWNER/REPO and whole URLs, and orgRepo comes
+// from a remote the guest can rewrite: https://github.com/evil.example/o/r
+// parses as host github.com and path evil.example/o/r, which gh reads as a repo
+// on evil.example and sends the workstation's GH_ENTERPRISE_TOKEN to. Exactly
+// one slash leaves no room for a host.
 var orgRepoPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 
 // validateOrgRepo reports whether orgRepo has the "owner/repo" shape gh and

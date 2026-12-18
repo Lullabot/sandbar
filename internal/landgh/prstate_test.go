@@ -7,8 +7,8 @@ import (
 )
 
 func TestPRListArgs(t *testing.T) {
-	got := prListArgs("acme/widgets", "feature-x")
-	want := []string{"pr", "list", "-R", "acme/widgets", "--head", "feature-x", "--json", "number,url,state,isDraft"}
+	got := prListArgs(widgets, "feature-x")
+	want := []string{"pr", "list", "-R", "github.com/acme/widgets", "--head", "feature-x", "--json", "number,url,state,isDraft"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("prListArgs = %v, want %v", got, want)
 	}
@@ -20,8 +20,8 @@ func TestPRListArgs(t *testing.T) {
 // could break out of.
 func TestPRListArgsArgvInjectionSafety(t *testing.T) {
 	evilBranch := "main; rm -rf / #`id`$(whoami)"
-	got := prListArgs("acme/widgets", evilBranch)
-	want := []string{"pr", "list", "-R", "acme/widgets", "--head", evilBranch, "--json", "number,url,state,isDraft"}
+	got := prListArgs(widgets, evilBranch)
+	want := []string{"pr", "list", "-R", "github.com/acme/widgets", "--head", evilBranch, "--json", "number,url,state,isDraft"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("prListArgs with metacharacter branch = %v, want %v", got, want)
 	}
@@ -44,11 +44,11 @@ func TestPRState(t *testing.T) {
 	t.Run("no PR: empty array decodes to nil, nil", func(t *testing.T) {
 		run := &fakeRunner{
 			outputs: map[string][]byte{
-				argvKey(prListArgs("acme/widgets", "feature-x")): []byte(`[]`),
+				argvKey(prListArgs(widgets, "feature-x")): []byte(`[]`),
 			},
 		}
 		c := &Client{run: run}
-		pr, err := c.PRState(ctx, "acme/widgets", "feature-x")
+		pr, err := c.PRState(ctx, widgets, "feature-x")
 		if err != nil {
 			t.Fatalf("PRState() error = %v", err)
 		}
@@ -60,13 +60,13 @@ func TestPRState(t *testing.T) {
 	t.Run("PR exists: decodes number/url/state/isDraft", func(t *testing.T) {
 		run := &fakeRunner{
 			outputs: map[string][]byte{
-				argvKey(prListArgs("acme/widgets", "feature-x")): []byte(
+				argvKey(prListArgs(widgets, "feature-x")): []byte(
 					`[{"number":42,"url":"https://github.com/acme/widgets/pull/42","state":"OPEN","isDraft":true}]`,
 				),
 			},
 		}
 		c := &Client{run: run}
-		pr, err := c.PRState(ctx, "acme/widgets", "feature-x")
+		pr, err := c.PRState(ctx, widgets, "feature-x")
 		if err != nil {
 			t.Fatalf("PRState() error = %v", err)
 		}
@@ -82,7 +82,7 @@ func TestPRState(t *testing.T) {
 	t.Run("gh error propagates without panicking", func(t *testing.T) {
 		run := &fakeRunner{err: errGhMissing}
 		c := &Client{run: run}
-		pr, err := c.PRState(ctx, "acme/widgets", "feature-x")
+		pr, err := c.PRState(ctx, widgets, "feature-x")
 		if err == nil {
 			t.Fatal("PRState() error = nil, want error when gh invocation fails")
 		}
@@ -94,11 +94,11 @@ func TestPRState(t *testing.T) {
 	t.Run("malformed JSON returns an error, not a panic", func(t *testing.T) {
 		run := &fakeRunner{
 			outputs: map[string][]byte{
-				argvKey(prListArgs("acme/widgets", "feature-x")): []byte("not json"),
+				argvKey(prListArgs(widgets, "feature-x")): []byte("not json"),
 			},
 		}
 		c := &Client{run: run}
-		if _, err := c.PRState(ctx, "acme/widgets", "feature-x"); err == nil {
+		if _, err := c.PRState(ctx, widgets, "feature-x"); err == nil {
 			t.Fatal("PRState() error = nil, want decode error for malformed JSON")
 		}
 	})

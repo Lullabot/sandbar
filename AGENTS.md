@@ -274,9 +274,19 @@ it is not where prose belongs.
   registry bookkeeping, file browser, domain types.
 
 Clone tokens preserve the GitHub convention (`GH_TOKEN`) and support GitLab
-with `GITLAB_TOKEN`. GitHub and GitLab.com are inferred from their HTTPS host;
-self-hosted GitLab requires `--clone-forge gitlab` or choosing GitLab in the
-TUI. Store GitLab tokens in a non-empty repository-parent scope beginning
+with `GITLAB_TOKEN`. GitHub and GitLab.com are inferred from their HTTPS host.
+GitHub includes GitHub Enterprise Cloud at `*.ghe.com`
+(`vm.IsGitHubEnterpriseCloudHost`), the same set of hosts `gh` sends `GH_TOKEN`
+to. A scope for an enterprise host also gets `GH_HOST` in its `.env`
+(`withGHHost`, mirrored in `roles/project`), without which `gh` refuses the
+checkout. Self-hosted servers need an explicit choice, `--clone-forge gitlab` or
+`github`, or the same choice in the TUI. `github` on any other domain means
+GitHub Enterprise Server, whose token is `GH_ENTERPRISE_TOKEN`
+(`vm.CloneTokenKey`), because `gh` ignores `GH_TOKEN` there. It is stored and
+wired like a GitLab token, never globally (`vm.IsScopedCloneTokenKey`). `gh`
+offers that token to any host it does not know, so the VM-wide credential helper
+in `roles/user/templates/gitconfig.j2` unsets it; keep that. Store
+GitLab tokens in a non-empty repository-parent scope beginning
 with the host (`<hostname>/group[/subgroup]`). Scopes remain home-relative
 directories, following the checkout layout `~/<host>/<group>/<repo>` used
 for GitHub, GitLab and drupal.org. The GitLab credential helper uses the first
@@ -285,16 +295,23 @@ directory component as its endpoint, even for a host-wide scope such as
 do not allow colons. Token-bearing clone URLs reject explicit ports and IPv6
 literals; use a DNS name and standard HTTPS.
 GitHub create tokens remain global `GH_TOKEN` and are also written to the
-cloned repository's `.env`; GitLab create tokens use their non-empty
-repository-parent scope. Create and reset apply saved secrets. A reset that
+cloned repository's `.env`; GitLab and Enterprise Server create tokens use their
+non-empty repository-parent scope. Create and reset apply saved secrets. A reset that
 reclones reuses the saved global `GH_TOKEN` or most specific matching scoped
 `GITLAB_TOKEN` when no token is entered, via `manage.ResolveCloneToken`. Keep the resolved token ephemeral:
 only an explicit token is saved after success, so inherited GitLab tokens are
 not copied into narrower scopes. Preserving the checkout skips the clone.
 Rotation and removal update a running guest immediately. `glab` sees a scoped
 GitLab token after changing into the matching project directory.
-Landing's `--pr` and `--web` actions remain GitHub-only; drupal.org publishing
-is separate.
+Landing's pull request actions (`--pr`, `--web`, the pane's rows) cover github.com
+and one enterprise host: `CreateConfig.GitHubEnterpriseHost()` of the RECORDED
+clone URL. `landgh.RepoFor` is the only way to build a `landgh.Repo`, and a
+checkout's remote may only select between those two. Never pass a host from a
+sweep to `gh`: it sends `GH_ENTERPRISE_TOKEN` to any host it does not know, and
+the guest can rewrite its remotes. `Repo.validate` must stay ahead of every `gh`
+call for the same reason: `-R` reads a third path segment as a host. Always name
+the host, github.com included, because `GH_HOST` redirects an unqualified call.
+drupal.org publishing is separate.
 
 The executable is `sandbar`. Release archives and Homebrew temporarily install
 a `sand → sandbar` symlink; invoking it warns on stderr before dispatch.

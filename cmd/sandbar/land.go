@@ -13,6 +13,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/lullabot/sandbar/internal/checkouts"
+	"github.com/lullabot/sandbar/internal/guesttext"
 	"github.com/lullabot/sandbar/internal/landgh"
 	"github.com/lullabot/sandbar/internal/landreview"
 	"github.com/lullabot/sandbar/internal/registry"
@@ -32,9 +33,9 @@ import (
 // interface: they are pure, deterministic string-building functions (no I/O),
 // so callers below call them directly even in tests.
 type ghActions interface {
-	Availability(ctx context.Context) landgh.Availability
-	PRState(ctx context.Context, orgRepo, branch string) (*landgh.PR, error)
-	CreateDraftPR(ctx context.Context, orgRepo, branch string) (*landgh.PR, error)
+	Availability(ctx context.Context, host string) landgh.Availability
+	PRState(ctx context.Context, repo landgh.Repo, branch string) (*landgh.PR, error)
+	CreateDraftPR(ctx context.Context, repo landgh.Repo, branch string) (*landgh.PR, error)
 	OpenInBrowser(ctx context.Context, target string) error
 }
 
@@ -122,6 +123,9 @@ it prints the compare URL and, on a terminal, offers to open it; piped or
 scripted, it exits non-zero with the URL on stderr so automation can react.
 --web never needs gh: it opens a constructed GitHub URL, which redirects to
 an existing PR for the branch on its own.
+
+--pr and --web work for checkouts from github.com, and from the GitHub
+Enterprise host of the repository URL NAME was created with.
 
 --review needs no pushed branch, no remote and no gh at all: it runs a review
 server inside the VM against PATH, opens it in a browser on this machine, and
@@ -236,7 +240,11 @@ func runLand(args []string) error {
 		fmt.Fprintln(os.Stderr, "warning:", loadErr)
 	}
 
-	p, err := resolveShellProvider(store, reg, name, *profileFlag)
+	profile, err := resolveVMProfile(store, reg, name, *profileFlag)
+	if err != nil {
+		return fmt.Errorf("sandbar land: %w", err)
+	}
+	p, scope, err := providerForProfile(profile)
 	if err != nil {
 		return fmt.Errorf("sandbar land: %w", err)
 	}
@@ -261,6 +269,7 @@ func runLand(args []string) error {
 	vc := checkouts.ParseSweep(string(out))
 
 	gh := landgh.New()
+	enterpriseHost := recordedProject(ctx, reg, scope, p, name).GitHubEnterpriseHost()
 
 	switch {
 	case *prFlag:
@@ -268,13 +277,13 @@ func runLand(args []string) error {
 		if err != nil {
 			return err
 		}
-		return landPR(ctx, os.Stdout, gh, isTerminal(os.Stdout), confirmOpenPrompt, co)
+		return landPR(ctx, os.Stdout, gh, isTerminal(os.Stdout), confirmOpenPrompt, co, enterpriseHost)
 	case *webFlag:
 		co, err := findCheckout(vc, path)
 		if err != nil {
 			return err
 		}
-		return landWeb(ctx, gh, co)
+		return landWeb(ctx, gh, co, enterpriseHost)
 	case *reviewFlag:
 		co, err := findCheckout(vc, path)
 		if err != nil {
@@ -294,7 +303,7 @@ func runLand(args []string) error {
 			DiffArgs: diffArgs,
 		})
 	default:
-		return listCheckouts(ctx, os.Stdout, gh, vc)
+		return listCheckouts(ctx, os.Stdout, gh, vc, enterpriseHost)
 	}
 }
 
@@ -416,7 +425,7 @@ func pushLabel(co checkouts.Checkout) string {
 // ("? (gh error)") rather than aborting the whole listing, so one bad
 // lookup (a rate limit, an unreachable network) does not hide every other
 // checkout's state.
-func listCheckouts(ctx context.Context, w io.Writer, gh ghActions, vc checkouts.VMCheckouts) error {
+func listCheckouts(ctx context.Context, w io.Writer, gh ghActions, vc checkouts.VMCheckouts, enterpriseHost string) error {
 	if len(vc.Checkouts) == 0 {
 		fmt.Fprintln(w, "no git checkouts found")
 		return nil
@@ -433,7 +442,14 @@ func listCheckouts(ctx context.Context, w io.Writer, gh ghActions, vc checkouts.
 		case co.OrgRepo == "":
 			pr = "no remote"
 		default:
-			state, err := gh.PRState(ctx, co.OrgRepo, co.Branch)
+			repo, ok := landgh.RepoFor(co.Forge, co.OrgRepo, enterpriseHost)
+			if !ok {
+				// Asking github.com about another host's org/repo would answer for
+				// an unrelated repository, and tell github.com a private name.
+				pr = "other host"
+				break
+			}
+			state, err := gh.PRState(ctx, repo, co.Branch)
 			if err != nil {
 				pr = "? (gh error)"
 			} else {
@@ -479,16 +495,20 @@ func listCheckouts(ctx context.Context, w io.Writer, gh ghActions, vc checkouts.
 //     1" dispatch (identical to create/shell, no special-casing needed) —
 //     already satisfy the acceptance criterion ("exits non-zero with the URL
 //     on stderr") with no extra plumbing.
-func landPR(ctx context.Context, stdout io.Writer, gh ghActions, tty bool, confirmOpen func() bool, co checkouts.Checkout) error {
+func landPR(ctx context.Context, stdout io.Writer, gh ghActions, tty bool, confirmOpen func() bool, co checkouts.Checkout, enterpriseHost string) error {
 	if co.PushState != checkouts.PushStatePushed {
 		return fmt.Errorf("sandbar land: checkout %q has no pushed branch to open a PR for (state: %s)", co.Path, co.PushState)
 	}
 	if co.OrgRepo == "" {
 		return fmt.Errorf("sandbar land: checkout %q has no recognized remote to open a PR against", co.Path)
 	}
+	repo, ok := landgh.RepoFor(co.Forge, co.OrgRepo, enterpriseHost)
+	if !ok {
+		return otherHostError(co)
+	}
 
-	if gh.Availability(ctx).OK() {
-		pr, err := gh.CreateDraftPR(ctx, co.OrgRepo, co.Branch)
+	if gh.Availability(ctx, repo.Host).OK() {
+		pr, err := gh.CreateDraftPR(ctx, repo, co.Branch)
 		if err != nil {
 			return fmt.Errorf("sandbar land: %w", err)
 		}
@@ -496,7 +516,7 @@ func landPR(ctx context.Context, stdout io.Writer, gh ghActions, tty bool, confi
 		return nil
 	}
 
-	url, err := landgh.CompareURL(co.OrgRepo, co.Branch)
+	url, err := landgh.CompareURL(repo, co.Branch)
 	if err != nil {
 		return fmt.Errorf("sandbar land: %w", err)
 	}
@@ -508,13 +528,20 @@ func landPR(ctx context.Context, stdout io.Writer, gh ghActions, tty bool, confi
 		return errors.New(url)
 	}
 
-	fmt.Fprintf(stdout, "gh is not available on this workstation; open the compare URL to create the PR:\n  %s\n", url)
+	fmt.Fprintf(stdout, "gh is not installed or not signed in to %s on this workstation; open the compare URL to create the PR:\n  %s\n", repo.Host, url)
 	if confirmOpen() {
 		if err := gh.OpenInBrowser(ctx, url); err != nil {
 			return fmt.Errorf("sandbar land: opening browser: %w", err)
 		}
 	}
 	return nil
+}
+
+// otherHostError refuses a checkout whose remote is neither on github.com nor on
+// the VM's recorded GitHub Enterprise host. See landgh.RepoFor for why the
+// remote alone is not enough.
+func otherHostError(co checkouts.Checkout) error {
+	return fmt.Errorf("sandbar land: checkout %q is on %s; --pr and --web work for github.com, and for the GitHub Enterprise host of the repository URL this VM was created with", co.DisplayPath(), guesttext.Name(co.Forge))
 }
 
 // landReview implements the --review action. It is deliberately thin: the
@@ -545,15 +572,19 @@ func landReview(ctx context.Context, stdout io.Writer, sess *landreview.Session)
 // the branch)": GitHub's own /pull/new/<branch> route redirects to an
 // existing open PR for that branch when one exists, so no local PR lookup is
 // needed to get the right result.
-func landWeb(ctx context.Context, gh ghActions, co checkouts.Checkout) error {
+func landWeb(ctx context.Context, gh ghActions, co checkouts.Checkout, enterpriseHost string) error {
 	if co.PushState != checkouts.PushStatePushed {
 		return fmt.Errorf("sandbar land: checkout %q has no pushed branch to open (state: %s)", co.Path, co.PushState)
 	}
 	if co.OrgRepo == "" {
 		return fmt.Errorf("sandbar land: checkout %q has no recognized remote to open", co.Path)
 	}
+	repo, ok := landgh.RepoFor(co.Forge, co.OrgRepo, enterpriseHost)
+	if !ok {
+		return otherHostError(co)
+	}
 
-	url, err := landgh.CompareURL(co.OrgRepo, co.Branch)
+	url, err := landgh.CompareURL(repo, co.Branch)
 	if err != nil {
 		return fmt.Errorf("sandbar land: %w", err)
 	}

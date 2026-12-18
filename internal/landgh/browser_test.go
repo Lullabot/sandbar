@@ -27,7 +27,7 @@ func TestCompareURL(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := CompareURL(tc.orgRepo, tc.branch)
+			got, err := CompareURL(Repo{GitHubHost, tc.orgRepo}, tc.branch)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("CompareURL(%q, %q) error = %v, wantErr %v", tc.orgRepo, tc.branch, err, tc.wantErr)
 			}
@@ -52,7 +52,7 @@ func TestPRURL(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := PRURL(tc.orgRepo, tc.number)
+			got, err := PRURL(Repo{GitHubHost, tc.orgRepo}, tc.number)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("PRURL(%q, %d) error = %v, wantErr %v", tc.orgRepo, tc.number, err, tc.wantErr)
 			}

@@ -169,7 +169,7 @@ func TestGenerateDocShots(t *testing.T) {
 			vc: checkouts.VMCheckouts{Checkouts: []checkouts.Checkout{c}, SweptAt: time.Now()}}
 	}
 	m = docShotUpdate(t, m, landingSweep(checkout))
-	m = docShotUpdate(t, m, landingAvailableMsg{scope: registry.LocalScope, vm: "drupal", availability: ghUp()})
+	m = docShotUpdate(t, m, landingAvailableMsg{host: "github.com", scope: registry.LocalScope, vm: "drupal", availability: ghUp()})
 	write("pull-request-landing-never-pushed", m)
 
 	// After the push: the branch is on GitHub and has no pull request yet.

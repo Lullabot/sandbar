@@ -1,6 +1,6 @@
 ---
-# Public GitHub/GitLab hosts are detected automatically. Set gitlab explicitly
-# for self-hosted GitLab. Tokens remain outside clone arguments and remotes.
+# github.com, *.ghe.com and gitlab.com are detected automatically. Set gitlab
+# or github explicitly for a self-hosted server. Tokens remain outside clone arguments and remotes.
 project_clone_url: ""
 project_clone_token: ""
 project_clone_forge: "auto"

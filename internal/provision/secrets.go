@@ -197,7 +197,7 @@ func ApplySecrets(ctx context.Context, cli guestRunner, name, user string, scope
 		}
 
 		for _, scope := range scopeNames {
-			body := RenderDotenv(scopes[scope])
+			body := RenderDotenv(withGHHost(scope, scopes[scope]))
 			if err := cli.Shell(ctx, name, strings.NewReader(body), out, "sudo", "-H", "-u", user, "bash", "-c", scopeEnvScript(scope)); err != nil {
 				return fmt.Errorf("apply scoped secrets ~/%s/.env: %w", scope, err)
 			}

@@ -31,12 +31,13 @@ import (
 // fakeRunner/fakeOpener test doubles (internal/landgh/fakes_test.go).
 type fakeGhActions struct {
 	availability landgh.Availability
+	byHost       map[string]landgh.Availability // overrides availability
 
-	prStateCalls []struct{ orgRepo, branch string }
+	prStateCalls []struct{ host, orgRepo, branch string }
 	prState      *landgh.PR
 	prStateErr   error
 
-	createCalls []struct{ orgRepo, branch string }
+	createCalls []struct{ host, orgRepo, branch string }
 	createPR    *landgh.PR
 	createErr   error
 
@@ -44,7 +45,10 @@ type fakeGhActions struct {
 	openErr error
 }
 
-func (f *fakeGhActions) Availability(context.Context) landgh.Availability {
+func (f *fakeGhActions) Availability(_ context.Context, host string) landgh.Availability {
+	if a, ok := f.byHost[host]; ok {
+		return a
+	}
 	return f.availability
 }
 
@@ -55,13 +59,18 @@ func ghUp() landgh.Availability {
 	return landgh.Availability{Installed: true, Authenticated: true}
 }
 
-func (f *fakeGhActions) PRState(_ context.Context, orgRepo, branch string) (*landgh.PR, error) {
-	f.prStateCalls = append(f.prStateCalls, struct{ orgRepo, branch string }{orgRepo, branch})
+// ghOnGitHub is the pane's probe results when only github.com has been probed.
+func ghOnGitHub(a landgh.Availability) map[string]landgh.Availability {
+	return map[string]landgh.Availability{landgh.GitHubHost: a}
+}
+
+func (f *fakeGhActions) PRState(_ context.Context, repo landgh.Repo, branch string) (*landgh.PR, error) {
+	f.prStateCalls = append(f.prStateCalls, struct{ host, orgRepo, branch string }{repo.Host, repo.OrgRepo, branch})
 	return f.prState, f.prStateErr
 }
 
-func (f *fakeGhActions) CreateDraftPR(_ context.Context, orgRepo, branch string) (*landgh.PR, error) {
-	f.createCalls = append(f.createCalls, struct{ orgRepo, branch string }{orgRepo, branch})
+func (f *fakeGhActions) CreateDraftPR(_ context.Context, repo landgh.Repo, branch string) (*landgh.PR, error) {
+	f.createCalls = append(f.createCalls, struct{ host, orgRepo, branch string }{repo.Host, repo.OrgRepo, branch})
 	return f.createPR, f.createErr
 }
 
@@ -186,7 +195,7 @@ func landingPublishFixture(t *testing.T) (drupalorg.ChangeSet, drupalorg.Destina
 
 func TestClassifyLandRowPushedNoPRNotYetResolved(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com", Branch: "feature"}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowPushedNoPR {
 		t.Fatalf("Kind = %v, want landRowPushedNoPR", row.Kind)
 	}
@@ -200,7 +209,7 @@ func TestClassifyLandRowPushedNoPRNotYetResolved(t *testing.T) {
 
 func TestClassifyLandRowPushedNoPRResolved(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com", Branch: "feature"}
-	row := classifyLandRow(c, nil, prCheckDone, false)
+	row := classifyLandRow(c, nil, prCheckDone, false, "")
 	if row.Kind != landRowPushedNoPR {
 		t.Fatalf("Kind = %v, want landRowPushedNoPR", row.Kind)
 	}
@@ -215,7 +224,7 @@ func TestClassifyLandRowPushedNoPRResolved(t *testing.T) {
 func TestClassifyLandRowPushedHasPR(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com", Branch: "feature"}
 	pr := &landgh.PR{Number: 42, URL: "https://github.com/acme/repo/pull/42", State: "OPEN", Draft: true}
-	row := classifyLandRow(c, pr, prCheckDone, false)
+	row := classifyLandRow(c, pr, prCheckDone, false, "")
 	if row.Kind != landRowPushedHasPR {
 		t.Fatalf("Kind = %v, want landRowPushedHasPR", row.Kind)
 	}
@@ -229,7 +238,7 @@ func TestClassifyLandRowPushedHasPR(t *testing.T) {
 
 func TestClassifyLandRowUnpushed(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStateUnpushed, Ahead: 3, LocalOnly: 3, OrgRepo: "acme/repo", Forge: "github.com"}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowAtRisk {
 		t.Fatalf("Kind = %v, want landRowAtRisk", row.Kind)
 	}
@@ -250,7 +259,7 @@ func TestClassifyLandRowDirtyOverridesAnAlreadyPushedPR(t *testing.T) {
 	// send the user to a PR that does not reflect the local state.
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, Dirty: 2, OrgRepo: "acme/repo", Forge: "github.com"}
 	pr := &landgh.PR{Number: 1, URL: "https://github.com/acme/repo/pull/1"}
-	row := classifyLandRow(c, pr, prCheckDone, false)
+	row := classifyLandRow(c, pr, prCheckDone, false, "")
 	if row.Kind != landRowAtRisk {
 		t.Fatalf("Kind = %v, want landRowAtRisk (dirty overrides an existing PR)", row.Kind)
 	}
@@ -266,7 +275,7 @@ func TestClassifyLandRowDirtyOverridesAnAlreadyPushedPR(t *testing.T) {
 // exactly where it matters most.
 func TestClassifyLandRowNoRemoteStillNamesTheRisk(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStateUnpushed, Ahead: 1, LocalOnly: 1, Dirty: 2}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowLocalOnly {
 		t.Fatalf("Kind = %v, want landRowLocalOnly — there is no remote at all", row.Kind)
 	}
@@ -282,7 +291,7 @@ func TestClassifyLandRowNoRemoteStillNamesTheRisk(t *testing.T) {
 
 	// A CLEAN local-only checkout has nothing at stake, so it stays terse.
 	clean := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStateNever}
-	if got := classifyLandRow(clean, nil, prCheckPending, false); got.Label != "local only" {
+	if got := classifyLandRow(clean, nil, prCheckPending, false, ""); got.Label != "local only" {
 		t.Fatalf("Label = %q, want a bare %q for a clean local-only checkout", got.Label, "local only")
 	}
 }
@@ -315,7 +324,7 @@ func TestCommitAndPushExprIsLiteral(t *testing.T) {
 
 func TestClassifyLandRowUnpushedAndDirtyCombinedLabel(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStateUnpushed, Ahead: 2, LocalOnly: 2, Dirty: 1, OrgRepo: "acme/repo", Forge: "github.com"}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowAtRisk {
 		t.Fatalf("Kind = %v, want landRowAtRisk", row.Kind)
 	}
@@ -335,7 +344,7 @@ func TestClassifyLandRowUnpushedAndDirtyCombinedLabel(t *testing.T) {
 // nothing at all when it was clean.
 func TestClassifyLandRowNeverPushed(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", Branch: "feature", PushState: checkouts.PushStateNever, OrgRepo: "acme/repo", Forge: "github.com"}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowAtRisk {
 		t.Fatalf("Kind = %v, want landRowAtRisk — it exists nowhere but this VM", row.Kind)
 	}
@@ -352,7 +361,7 @@ func TestClassifyLandRowNeverPushed(t *testing.T) {
 	// the regression this pins.
 	dirty := c
 	dirty.Dirty = 2
-	got := classifyLandRow(dirty, nil, prCheckPending, false)
+	got := classifyLandRow(dirty, nil, prCheckPending, false, "")
 	if got.Action != row.Action {
 		t.Fatalf("a dirty never-pushed branch got action %v but a clean one got %v — they must agree", got.Action, row.Action)
 	}
@@ -368,7 +377,7 @@ func TestClassifyLandRowNeverPushed(t *testing.T) {
 // else. A checkout with a remote always reaches an arm that can act.
 func TestClassifyLandRowLocalOnlyIsOnlyForNoRemote(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", Branch: "feature", PushState: checkouts.PushStateNever}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowLocalOnly {
 		t.Fatalf("Kind = %v, want landRowLocalOnly", row.Kind)
 	}
@@ -384,14 +393,14 @@ func TestClassifyLandRowLocalOnlyIsOnlyForNoRemote(t *testing.T) {
 	// alone is enough to keep it out of "local only".
 	withForge := c
 	withForge.Forge = "git.example.com"
-	if got := classifyLandRow(withForge, nil, prCheckPending, false); got.Kind == landRowLocalOnly {
+	if got := classifyLandRow(withForge, nil, prCheckPending, false, ""); got.Kind == landRowLocalOnly {
 		t.Fatalf("a checkout with a remote was classified local-only: %+v", got)
 	}
 }
 
 func TestClassifyLandRowNoRemoteAtAll(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, OrgRepo: ""}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowLocalOnly {
 		t.Fatalf("Kind = %v, want landRowLocalOnly (no remote configured at all)", row.Kind)
 	}
@@ -414,7 +423,7 @@ func TestClassifyLandRowGitLabForgeNoOneKeyAction(t *testing.T) {
 		// produced for a non-GitHub forge — handleLandingAvailable only fires
 		// PRState for github.com checkouts), gh scope is GitHub-only: no
 		// one-key action for GitLab.
-		row := classifyLandRow(c, &landgh.PR{Number: 1}, prCheckDone, tokenAvailable)
+		row := classifyLandRow(c, &landgh.PR{Number: 1}, prCheckDone, tokenAvailable, "")
 		if row.Kind != landRowOtherForge {
 			t.Fatalf("tokenAvailable=%v: Kind = %v, want landRowOtherForge", tokenAvailable, row.Kind)
 		}
@@ -434,7 +443,7 @@ func TestClassifyLandRowGitLabForgeNoOneKeyAction(t *testing.T) {
 // forge specifically.
 func TestClassifyLandRowDrupalOrgForgeOffersPublishWithToken(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, OrgRepo: "project/module", Forge: "git.drupalcode.org", Branch: "1.0.x"}
-	row := classifyLandRow(c, nil, prCheckPending, true)
+	row := classifyLandRow(c, nil, prCheckPending, true, "")
 	if row.Kind != landRowDrupalOrgPublish {
 		t.Fatalf("Kind = %v, want landRowDrupalOrgPublish", row.Kind)
 	}
@@ -481,7 +490,7 @@ func TestClassifyLandRowDrupalOrgUnpushedStillOffersPublish(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			row := classifyLandRow(tc.checkout, nil, prCheckPending, true)
+			row := classifyLandRow(tc.checkout, nil, prCheckPending, true, "")
 			if row.Kind != landRowDrupalOrgPublish {
 				t.Fatalf("Kind = %v, want landRowDrupalOrgPublish — a drupal.org checkout with local work is exactly what publication exists for, not an at-risk row offered a push that cannot succeed", row.Kind)
 			}
@@ -523,7 +532,7 @@ func TestClassifyLandRowDrupalOrgSSHHostIsRecognized(t *testing.T) {
 		Branch:    "3622063-allow-sites-to",
 	}
 
-	row := classifyLandRow(c, nil, prCheckPending, true)
+	row := classifyLandRow(c, nil, prCheckPending, true, "")
 	if row.Kind != landRowDrupalOrgPublish {
 		t.Fatalf("Kind = %v, want landRowDrupalOrgPublish — git.drupal.org is drupal.org's SSH host, and a row that does not recognize it is offered a guest push that cannot authenticate", row.Kind)
 	}
@@ -531,7 +540,7 @@ func TestClassifyLandRowDrupalOrgSSHHostIsRecognized(t *testing.T) {
 		t.Fatalf("Action = %v, want landActionPublish", row.Action)
 	}
 
-	row = classifyLandRow(c, nil, prCheckPending, false)
+	row = classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowDrupalOrgNoToken {
 		t.Fatalf("Kind = %v, want landRowDrupalOrgNoToken — without a PAT the row must say why publish is disabled, not fall through to a push", row.Kind)
 	}
@@ -545,7 +554,7 @@ func TestClassifyLandRowDrupalOrgSSHHostIsRecognized(t *testing.T) {
 // failing on it later.
 func TestClassifyLandRowDrupalOrgForgeNoTokenDisablesPublish(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", PushState: checkouts.PushStatePushed, OrgRepo: "project/module", Forge: "git.drupalcode.org", Branch: "1.0.x"}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowDrupalOrgNoToken {
 		t.Fatalf("Kind = %v, want landRowDrupalOrgNoToken", row.Kind)
 	}
@@ -625,7 +634,7 @@ func TestBuildLandRowsIndentsWorktreesUnderParent(t *testing.T) {
 		{Path: "/home/user/repo", Kind: checkouts.KindRepo, PushState: checkouts.PushStateNever},
 		{Path: "/home/user/repo-wt", Kind: checkouts.KindWorktree, Parent: "/home/user/repo", PushState: checkouts.PushStateNever},
 	})
-	rows := buildLandRows(groups, map[string]resolvedPR{}, prCheckPending, false)
+	rows := buildLandRows(groups, map[string]resolvedPR{}, func(string) prCheck { return prCheckPending }, false, "")
 	if len(rows) != 2 {
 		t.Fatalf("len(rows) = %d, want 2", len(rows))
 	}
@@ -641,7 +650,7 @@ func TestBuildLandRowsUsesResolvedPRPerPath(t *testing.T) {
 	c := checkouts.Checkout{Path: "/home/user/repo", Kind: checkouts.KindRepo, PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com", Branch: "feature"}
 	groups := groupCheckouts([]checkouts.Checkout{c})
 	pr := &landgh.PR{Number: 9, URL: "https://github.com/acme/repo/pull/9"}
-	rows := buildLandRows(groups, map[string]resolvedPR{"/home/user/repo": {pr: pr, state: prCheckDone}}, prCheckPending, false)
+	rows := buildLandRows(groups, map[string]resolvedPR{"/home/user/repo": {pr: pr, state: prCheckDone}}, func(string) prCheck { return prCheckPending }, false, "")
 	if rows[0].Kind != landRowPushedHasPR {
 		t.Fatalf("rows[0].Kind = %v, want landRowPushedHasPR", rows[0].Kind)
 	}
@@ -654,7 +663,7 @@ func TestBuildLandRowsUsesResolvedPRPerPath(t *testing.T) {
 
 func TestLandDraftPRRunCreatesWhenGhAvailable(t *testing.T) {
 	fake := &fakeGhActions{createPR: &landgh.PR{Number: 7, URL: "https://github.com/acme/repo/pull/7"}}
-	run := landDraftPRRun(fake, true, "acme/repo", "feature")
+	run := landDraftPRRun(fake, true, landgh.Repo{Host: landgh.GitHubHost, OrgRepo: "acme/repo"}, "feature")
 	var out strings.Builder
 	if err := run(context.Background(), &out); err != nil {
 		t.Fatalf("run() = %v, want nil", err)
@@ -677,7 +686,7 @@ func TestLandDraftPRRunCreatesWhenGhAvailable(t *testing.T) {
 // the action is never simply dead without gh.
 func TestLandDraftPRRunOpensCompareURLWhenGhUnavailable(t *testing.T) {
 	fake := &fakeGhActions{availability: landgh.Availability{}}
-	run := landDraftPRRun(fake, false, "acme/repo", "feature")
+	run := landDraftPRRun(fake, false, landgh.Repo{Host: landgh.GitHubHost, OrgRepo: "acme/repo"}, "feature")
 	var out strings.Builder
 	if err := run(context.Background(), &out); err != nil {
 		t.Fatalf("run() = %v, want nil", err)
@@ -697,7 +706,7 @@ func TestLandDraftPRRunOpensCompareURLWhenGhUnavailable(t *testing.T) {
 func TestLandOpenBrowserRunOpensThePRURL(t *testing.T) {
 	fake := &fakeGhActions{}
 	pr := &landgh.PR{Number: 5, URL: "https://github.com/acme/repo/pull/5"}
-	run := landOpenBrowserRun(fake, "acme/repo", pr)
+	run := landOpenBrowserRun(fake, landgh.Repo{Host: landgh.GitHubHost, OrgRepo: "acme/repo"}, pr)
 	var out strings.Builder
 	if err := run(context.Background(), &out); err != nil {
 		t.Fatalf("run() = %v, want nil", err)
@@ -711,7 +720,7 @@ func TestLandOpenBrowserRunFallsBackToConstructedURL(t *testing.T) {
 	// gh's response happened not to carry a URL: PRURL must fill the gap.
 	fake := &fakeGhActions{}
 	pr := &landgh.PR{Number: 5}
-	run := landOpenBrowserRun(fake, "acme/repo", pr)
+	run := landOpenBrowserRun(fake, landgh.Repo{Host: landgh.GitHubHost, OrgRepo: "acme/repo"}, pr)
 	var out strings.Builder
 	if err := run(context.Background(), &out); err != nil {
 		t.Fatalf("run() = %v, want nil", err)
@@ -816,11 +825,11 @@ func TestHandleLandingAvailableDropsStaleResult(t *testing.T) {
 	m.openLandingPane(v)
 
 	// A result for a DIFFERENT vm name — as if the pane had moved on.
-	cmd := m.handleLandingAvailable(landingAvailableMsg{scope: v.scope, vm: "some-other-vm", availability: ghUp()})
+	cmd := m.handleLandingAvailable(landingAvailableMsg{host: landgh.GitHubHost, scope: v.scope, vm: "some-other-vm", availability: ghUp()})
 	if cmd != nil {
 		t.Fatal("a stale availability result must not fire any further commands")
 	}
-	if m.landing.ghChecked {
+	if len(m.landing.gh) != 0 {
 		t.Fatal("a stale availability result must not be folded into the pane's current state")
 	}
 }
@@ -927,8 +936,7 @@ func TestUpdateLandingActKeyRunsTheRowsActionAsAJob(t *testing.T) {
 	m.ghActions = fake
 	m.openLandingPane(v)
 	// simulate the availability check having already resolved
-	m.landing.ghAvailability = ghUp()
-	m.landing.ghChecked = true
+	m.landing.gh = ghOnGitHub(ghUp())
 
 	next, cmd := m.updateLanding(tea.KeyPressMsg{Code: 'o', Text: "o"})
 	m = next.(model)
@@ -979,7 +987,7 @@ func TestLandingViewShowsWorktreeIndentedAfterItsRepo(t *testing.T) {
 	}
 	m.ghActions = &fakeGhActions{availability: landgh.Availability{}}
 	m.openLandingPane(v)
-	m.landing.ghChecked = true
+	m.landing.gh = ghOnGitHub(landgh.Availability{})
 
 	rendered := ansi.Strip(m.landingView())
 	repoIdx := strings.Index(rendered, "/home/user/repo ")
@@ -1002,8 +1010,7 @@ func TestLandingViewNoCheckoutsYet(t *testing.T) {
 	m, v := landingTestVM(t, "web")
 	m.ghActions = &fakeGhActions{availability: ghUp()}
 	m.openLandingPane(v)
-	m.landing.ghChecked = true
-	m.landing.ghAvailability = ghUp()
+	m.landing.gh = ghOnGitHub(ghUp())
 
 	rendered := ansi.Strip(m.landingView())
 	if !strings.Contains(rendered, "No git checkouts discovered yet") {
@@ -1037,7 +1044,7 @@ func TestGhModeLabelAllModes(t *testing.T) {
 	if got := checking.ghModeLabel(); !strings.Contains(got, "checking") {
 		t.Fatalf("ghModeLabel(unchecked) = %q, want it to say it is still checking", got)
 	}
-	available := landingPane{ghChecked: true, ghAvailability: ghUp()}
+	available := landingPane{gh: ghOnGitHub(ghUp())}
 	if got := available.ghModeLabel(); !strings.Contains(got, "available") {
 		t.Fatalf("ghModeLabel(available) = %q, want it to say gh is available", got)
 	}
@@ -1046,11 +1053,11 @@ func TestGhModeLabelAllModes(t *testing.T) {
 	// installed" sends them to fix the wrong thing. The unauthenticated case is
 	// the one a shell-alias credential injector (e.g. the 1Password gh plugin)
 	// produces, since gh is exec'd argv-only and never through a shell.
-	notInstalled := landingPane{ghChecked: true, ghAvailability: landgh.Availability{}}
+	notInstalled := landingPane{gh: ghOnGitHub(landgh.Availability{})}
 	if got := notInstalled.ghModeLabel(); !strings.Contains(got, "not installed") {
 		t.Fatalf("ghModeLabel(not installed) = %q, want it to say gh is not installed", got)
 	}
-	notAuthed := landingPane{ghChecked: true, ghAvailability: landgh.Availability{Installed: true}}
+	notAuthed := landingPane{gh: ghOnGitHub(landgh.Availability{Installed: true})}
 	got := notAuthed.ghModeLabel()
 	if !strings.Contains(got, "not authenticated") {
 		t.Fatalf("ghModeLabel(not authenticated) = %q, want it to say gh is not authenticated", got)
@@ -1090,7 +1097,7 @@ func TestClassifyLandRowNothingToLand(t *testing.T) {
 		Path: "/home/u/repo", Branch: "main", DefaultBranch: "main",
 		PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com",
 	}
-	row := classifyLandRow(c, nil, prCheckPending, false)
+	row := classifyLandRow(c, nil, prCheckPending, false, "")
 	if row.Kind != landRowNothingToLand {
 		t.Fatalf("Kind = %v, want landRowNothingToLand", row.Kind)
 	}
@@ -1106,7 +1113,7 @@ func TestClassifyLandRowNothingToLand(t *testing.T) {
 
 	// A feature branch in the same repo is unaffected.
 	c.Branch = "feature"
-	if got := classifyLandRow(c, nil, prCheckDone, false); got.Kind != landRowPushedNoPR || got.Action != landActionOpenDraftPR {
+	if got := classifyLandRow(c, nil, prCheckDone, false, ""); got.Kind != landRowPushedNoPR || got.Action != landActionOpenDraftPR {
 		t.Fatalf("feature branch classified as %v/%v, want landRowPushedNoPR/landActionOpenDraftPR", got.Kind, got.Action)
 	}
 }
@@ -1129,6 +1136,7 @@ func TestNothingToLandRowsSkipTheGhLookup(t *testing.T) {
 	m.openLandingPane(v)
 
 	cmd := m.handleLandingAvailable(landingAvailableMsg{
+		host:  landgh.GitHubHost,
 		scope: v.scope, vm: v.Name,
 		availability: ghUp(),
 	})
@@ -1146,7 +1154,7 @@ func TestNothingToLandRowsSkipTheGhLookup(t *testing.T) {
 // that fits their setup: their gh works and their token is in the vault, so
 // "run gh auth login" would send them to fix the wrong thing.
 func TestGhModeLabelOnePasswordPath(t *testing.T) {
-	p := landingPane{ghChecked: true, ghAvailability: landgh.Availability{Installed: true, ViaOnePassword: true}}
+	p := landingPane{gh: ghOnGitHub(landgh.Availability{Installed: true, ViaOnePassword: true})}
 	got := p.ghModeLabel()
 	if !strings.Contains(got, "1Password") {
 		t.Fatalf("ghModeLabel = %q, want it to name 1Password", got)
@@ -1179,7 +1187,7 @@ func TestLandingActLabelNamesTheRealAction(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			p := landingPane{rows: []landRow{classifyLandRow(tc.c, nil, prCheckDone, false)}}
+			p := landingPane{rows: []landRow{classifyLandRow(tc.c, nil, prCheckDone, false, "")}}
 			if got := p.landingActBinding().Help().Desc; got != tc.want {
 				t.Fatalf("act label = %q, want %q", got, tc.want)
 			}
@@ -1188,7 +1196,7 @@ func TestLandingActLabelNamesTheRealAction(t *testing.T) {
 
 	// An existing PR is the browser case.
 	withPR := checkouts.Checkout{Path: "/a", Branch: "f", DefaultBranch: "main", PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com"}
-	p := landingPane{rows: []landRow{classifyLandRow(withPR, &landgh.PR{Number: 7}, prCheckDone, false)}}
+	p := landingPane{rows: []landRow{classifyLandRow(withPR, &landgh.PR{Number: 7}, prCheckDone, false, "")}}
 	if got := p.landingActBinding().Help().Desc; got != "open in browser" {
 		t.Fatalf("act label = %q, want %q", got, "open in browser")
 	}
@@ -1199,7 +1207,7 @@ func TestLandingActLabelNamesTheRealAction(t *testing.T) {
 // action, so the binding is disabled and drops out of the help bar.
 func TestLandingActKeyHiddenWhenTheRowHasNoAction(t *testing.T) {
 	clone := checkouts.Checkout{Path: "/a", Branch: "main", DefaultBranch: "main", PushState: checkouts.PushStatePushed, OrgRepo: "acme/repo", Forge: "github.com"}
-	p := landingPane{rows: []landRow{classifyLandRow(clone, nil, prCheckDone, false)}}
+	p := landingPane{rows: []landRow{classifyLandRow(clone, nil, prCheckDone, false, "")}}
 	if p.landingActBinding().Enabled() {
 		t.Fatal("the act key must be disabled on a row with no action")
 	}
@@ -1353,7 +1361,7 @@ func TestPRCheckStatesReadHonestly(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := classifyLandRow(c, nil, tc.check, false).Label
+			got := classifyLandRow(c, nil, tc.check, false, "").Label
 			if got != tc.want {
 				t.Fatalf("Label = %q, want %q", got, tc.want)
 			}
@@ -1387,6 +1395,7 @@ func TestNoUsableGhStopsClaimingToCheck(t *testing.T) {
 	}
 
 	cmd := m.handleLandingAvailable(landingAvailableMsg{
+		host:  landgh.GitHubHost,
 		scope: v.scope, vm: v.Name,
 		availability: landgh.Availability{Installed: true}, // installed, not authed
 	})
@@ -1421,7 +1430,7 @@ func TestRescanChecksNewlySurfacedCheckouts(t *testing.T) {
 	fake := &fakeGhActions{availability: ghUp()}
 	m.ghActions = fake
 	m.openLandingPane(v)
-	m.landing.ghAvailability, m.landing.ghChecked = ghUp(), true
+	m.landing.gh = ghOnGitHub(ghUp())
 
 	cmd := m.handleLandRefresh(landRefreshMsg{scope: v.scope, vm: v.Name, vc: checkouts.VMCheckouts{
 		SweptAt: time.Now(),
@@ -2491,7 +2500,7 @@ func landingWithOneCheckout(t *testing.T) (model, boardVM) {
 	}
 	m.ghActions = &fakeGhActions{}
 	m.openLandingPane(v)
-	m.landing.ghChecked = true
+	m.landing.gh = ghOnGitHub(landgh.Availability{})
 	m.landing.cursor = 0
 	return m, v
 }
@@ -2591,7 +2600,7 @@ func landingWithPublishCheckout(t *testing.T) (model, boardVM) {
 	m.ghActions = &fakeGhActions{}
 	m.drupalOrgActions = &fakeDrupalOrgActions{tokenAvailable: true}
 	m.openLandingPane(v)
-	m.landing.ghChecked = true
+	m.landing.gh = ghOnGitHub(landgh.Availability{})
 	m.landing.cursor = 0
 	return m, v
 }
@@ -2614,7 +2623,7 @@ func landingWithActionableCheckout(t *testing.T) (model, boardVM) {
 	}
 	m.ghActions = &fakeGhActions{}
 	m.openLandingPane(v)
-	m.landing.ghChecked = true
+	m.landing.gh = ghOnGitHub(landgh.Availability{})
 	m.landing.cursor = 0
 	return m, v
 }
@@ -2753,4 +2762,100 @@ func landingWithPublishCheckoutUnderReview(t *testing.T) (model, boardVM) {
 	m, v := landingWithPublishCheckout(t)
 	m.review = activeReview{scope: v.scope, vm: v.Name, path: m.landing.rows[0].Checkout.Path}
 	return m, v
+}
+
+// --- GitHub Enterprise: the recorded clone URL decides, not the checkout ---
+
+// openEnterprisePane records cloneURL for a VM holding one pushed checkout per
+// forge, opens its Landing pane and runs every lookup that follows.
+func openEnterprisePane(t *testing.T, cloneURL string, fake *fakeGhActions, forges ...string) *teaLoop {
+	t.Helper()
+	m, v := landingTestVM(t, "web")
+	if err := m.reg.AddScoped(vm.CreateConfig{Name: v.Name, CloneURL: cloneURL}, v.scope); err != nil {
+		t.Fatal(err)
+	}
+	var vc checkouts.VMCheckouts
+	for _, forge := range forges {
+		vc.Checkouts = append(vc.Checkouts, checkouts.Checkout{Path: "/home/user/" + forge, Kind: checkouts.KindRepo, Branch: "feature", OrgRepo: "acme/repo", Forge: forge, PushState: checkouts.PushStatePushed})
+	}
+	if err := m.checkouts.Set(v.scope, v.Name, vc); err != nil {
+		t.Fatal(err)
+	}
+	m.ghActions = fake
+	cmd := m.openLandingPane(v)
+	l := newTeaLoop(t, m)
+	l.exec(cmd)
+	return l
+}
+
+func TestLandingEnterpriseCheckoutUsesRecordedHost(t *testing.T) {
+	fake := &fakeGhActions{
+		byHost:   map[string]landgh.Availability{"acme.ghe.com": ghUp()},
+		createPR: &landgh.PR{Number: 3, URL: "https://acme.ghe.com/acme/repo/pull/3"},
+	}
+	l := openEnterprisePane(t, "https://acme.ghe.com/acme/repo.git", fake, "acme.ghe.com")
+	l.pump("enterprise PR lookup", func(m model) bool { return m.landing.rows[0].PRResolved })
+	if len(fake.prStateCalls) != 1 || fake.prStateCalls[0].host != "acme.ghe.com" {
+		t.Fatalf("PRState calls = %+v, want one on acme.ghe.com", fake.prStateCalls)
+	}
+	if got := l.m.landing.ghModeLabel(); !strings.Contains(got, "available") {
+		t.Errorf("header = %q; gh is signed in to the only host in use", got)
+	}
+	if row := l.m.landing.rows[0]; row.Action != landActionOpenDraftPR {
+		t.Fatalf("row action = %v, want open draft PR", row.Action)
+	}
+	l.exec(l.m.runLandingAction())
+	l.pump("draft PR created", func(m model) bool { return !m.jobs.running(landKey(m.landing.scope, m.landing.vmName)) })
+	if len(fake.createCalls) != 1 {
+		t.Fatalf("CreateDraftPR calls = %+v, want one", fake.createCalls)
+	}
+	if got := fake.createCalls[0]; got.host != "acme.ghe.com" || got.orgRepo != "acme/repo" {
+		t.Errorf("CreateDraftPR call = %+v", got)
+	}
+}
+
+// A guest that rewrites a checkout's remote must not be able to point the
+// workstation's gh, and with it the workstation's token, at a host of its choosing.
+func TestLandingNeverPointsGhAtAGuestChosenHost(t *testing.T) {
+	fake := &fakeGhActions{availability: ghUp()}
+	l := openEnterprisePane(t, "https://acme.ghe.com/acme/repo.git", fake, "evil.example", "other.ghe.com", "acme.ghe.com")
+	l.pump("enterprise PR lookup", func(m model) bool { return m.landing.rows[2].PRResolved })
+	for i, row := range l.m.landing.rows[:2] {
+		if row.Kind != landRowOtherForge || row.Action != landActionNone || row.Repo != (landgh.Repo{}) {
+			t.Errorf("row %d = %+v, want no landing action", i, row)
+		}
+	}
+	for _, call := range fake.prStateCalls {
+		if call.host != "acme.ghe.com" {
+			t.Errorf("gh was pointed at %q", call.host)
+		}
+	}
+}
+
+// gh can be signed in to one host and not the other. Each row follows its own
+// host, each lookup runs once, and the header names the host to fix.
+func TestLandingTracksGhPerHost(t *testing.T) {
+	fake := &fakeGhActions{byHost: map[string]landgh.Availability{
+		"github.com":   ghUp(),
+		"acme.ghe.com": {Installed: true},
+	}}
+	l := openEnterprisePane(t, "https://acme.ghe.com/acme/repo.git", fake, "github.com", "acme.ghe.com")
+	l.pump("both hosts probed and github.com resolved", func(m model) bool {
+		return len(m.landing.gh) == 2 && m.landing.rows[0].PRResolved
+	})
+	if len(fake.prStateCalls) != 1 || fake.prStateCalls[0].host != "github.com" {
+		t.Errorf("PRState calls = %+v, want one on github.com", fake.prStateCalls)
+	}
+	if got := l.m.landing.rows[1].Label; !strings.Contains(got, "no usable gh") {
+		t.Errorf("enterprise row = %q, want it to say gh cannot check it", got)
+	}
+	if got := l.m.landing.ghModeLabel(); !strings.Contains(got, "gh auth login --hostname acme.ghe.com") {
+		t.Errorf("header = %q, want the enterprise sign-in command", got)
+	}
+	l.m.landing.cursor = 1
+	l.exec(l.m.runLandingAction())
+	l.pump("compare page opened", func(m model) bool { return !m.jobs.running(landKey(m.landing.scope, m.landing.vmName)) })
+	if want := "https://acme.ghe.com/acme/repo/pull/new/feature"; len(fake.opened) != 1 || fake.opened[0] != want {
+		t.Errorf("opened %q, want only %q", fake.opened, want)
+	}
 }

@@ -12,7 +12,7 @@ Landing never copies code to your workstation. The VM pushes to GitHub or GitLab
 
 - **The VM needs push access.** Its token needs write access to the repository, such as *Contents: Read and write* on GitHub. See [Give a VM tokens and secrets](secrets.md#github-and-gitlab-tokens).
 - **The VM is running.**
-- **To open pull requests directly from the board, the repository must be on GitHub,** and the [GitHub CLI](https://cli.github.com/), `gh`, is installed and signed in on your workstation (`gh auth login`). Its token (the one on your workstation) needs *Pull requests: Read and write* on a fine-grained token, or the `repo` or `public_repo` scope on a classic one. Without `gh`, sandbar opens GitHub's compare page instead, where you can open the pull request yourself.
+- **To open pull requests directly from the board, the repository must be on GitHub,** and the [GitHub CLI](https://cli.github.com/), `gh`, is installed and signed in on your workstation (`gh auth login`). For GitHub Enterprise, see [GitHub Enterprise](#github-enterprise). Its token (the one on your workstation) needs *Pull requests: Read and write* on a fine-grained token, or the `repo` or `public_repo` scope on a classic one. Without `gh`, sandbar opens GitHub's compare page instead, where you can open the pull request yourself.
 
 ## The recommended workflow
 
@@ -98,7 +98,7 @@ When the branch already has a pull request, the row shows its number and state, 
 | *PR #12 (open)* | The branch has a pull request | Opens it in your browser |
 | *nothing to land* | The checkout is on its default branch with nothing new | Nothing |
 | *local only* | The checkout has no remote to push to | Nothing |
-| *pushed on gitlab.com (no landing action)* | The branch is pushed to a Git host other than GitHub | Nothing |
+| *pushed on gitlab.com (no landing action)* | The branch is pushed to a Git host other than GitHub, or to a GitHub Enterprise host this VM wasn't [created for](#github-enterprise) | Nothing |
 | *publish to drupal.org* | The checkout comes from drupal.org | Publishes its commits to an issue fork |
 
 A *local only* row still names uncommitted or unpushed work, for example *local only · 2 uncommitted*. That work is lost if you delete the VM.
@@ -121,6 +121,18 @@ $ sandbar land NAME PATH --web
 
 `PATH` is a path from the list. For details on every flag, see [`sandbar land`](../reference/cli.md#sandbar-land-name).
 
+## GitHub Enterprise
+
+Landing opens and shows pull requests on GitHub Enterprise, at `ghe.com` or on your own domain. Sign in to the host on your workstation first:
+
+```console
+$ gh auth login --hostname acme.ghe.com
+```
+
+If `GH_TOKEN` is set in the terminal you start `sandbar` from, `gh` uses it for `ghe.com` too, instead of that sign-in. `GH_ENTERPRISE_TOKEN` does the same for a server on your own domain.
+
+This works only for the host in the *Repository URL* you created the VM with. Checkouts from any other GitHub Enterprise host read *no landing action*, including when you created the VM without a repository and cloned one later. An agent in the VM can change a checkout's remote, and `gh` would send your workstation's token to the host it names. The repository URL is saved on your side, where the agent can't change it.
+
 ## GitLab and drupal.org
 
 Opening and showing pull requests works for GitHub only. For GitLab, *commit + push* and *push* work, using the VM's scoped `GITLAB_TOKEN`; open the merge request on GitLab yourself.
@@ -134,6 +146,7 @@ A checkout cloned from drupal.org can't push, because no drupal.org credential g
 The pane's header says what's wrong:
 
 - *gh: not installed*: install the [GitHub CLI](https://cli.github.com/) on your workstation.
+- *gh: not signed in to acme.ghe.com*: run the `gh auth login --hostname` command it shows.
 - *gh: not authenticated*: run `gh auth login`, or set `GH_TOKEN` in the terminal you start `sandbar` from.
 - *gh: 1Password did not authorize*: unlock 1Password and open the pane again.
 

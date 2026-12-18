@@ -73,7 +73,7 @@ not a prompt.
 | `--clone-url` | string | *(empty — no clone)* | HTTPS repo to clone into the VM. Optional. |
 | `--clone-token` | string | *(empty)* | GitHub or GitLab token for `--clone-url`. Optional. The value is visible in this host's process list; prefer `--clone-token-file`. See [credential handling](#-clone-token-is-a-credential) below. |
 | `--clone-token-file` | path | *(empty)* | Read the token from this file, or from stdin when the path is `-`. The file must not be readable by group or other (`chmod 600`) and must be a regular file. One trailing newline is removed. Cannot be combined with `--clone-token`. See [credential handling](#-clone-token-is-a-credential) below. |
-| `--clone-forge` | string | `auto` | `auto`, `github`, or `gitlab`. Auto detects `github.com` and `gitlab.com`; select `gitlab` for self-hosted GitLab. |
+| `--clone-forge` | string | `auto` | `auto`, `github`, or `gitlab`. Auto detects `github.com`, GitHub Enterprise Cloud sites at `*.ghe.com`, and `gitlab.com`; select `gitlab` for self-hosted GitLab, or `github` for GitHub Enterprise Server on its own domain. |
 | `--recreate` | bool | `false` | Delete and re-clone `--name` if it is **sand-managed**. The older spelling of [`sandbar reset NAME`](#sandbar-reset-name), which does the same thing and can additionally preserve state — see [`--rebuild` vs `--recreate`](#-rebuild-vs-recreate). |
 | `--rebuild` | bool | `false` | Delete and rebuild the base image first, then create. |
 | `--template` | string | *(empty)* | Clone from the named [golden template](../advanced/templates.md), bypassing the shared base. Mutually exclusive with `--rebuild`, `--recreate`, and an explicit `--base-name`. |
@@ -254,6 +254,14 @@ sandbar create --name myproj --clone-url https://github.com/org/repo.git \
 op read op://Private/github/token | sandbar create --name myproj \
   --clone-url https://github.com/org/repo.git --clone-token-file -
 
+# Clone from GitHub Enterprise Cloud at ghe.com (detected automatically).
+sandbar create --name myproj --clone-url https://acme.ghe.com/org/repo.git \
+  --clone-token-file ~/.config/sandbar/ghe.token
+
+# Clone from a GitHub Enterprise Server (explicit forge selection required).
+sandbar create --name myproj --clone-url https://github.example.internal/org/repo.git \
+  --clone-forge github --clone-token-file ~/.config/sandbar/ghes.token
+
 # Clone from a self-hosted GitLab instance (explicit forge selection required).
 sandbar create --name tools --clone-url https://git.example.internal/platform/tools/app.git \
   --clone-forge gitlab --clone-token-file ~/.config/sandbar/gitlab.token
@@ -289,9 +297,9 @@ Flags:
   -base-name string
     	Base image instance name (default "sandbar-base")
   -clone-forge string
-	Git service: auto detects github.com and gitlab.com; choose gitlab for self-hosted GitLab (default "auto")
+	Git service: auto detects github.com, *.ghe.com and gitlab.com; choose gitlab or github for a self-hosted server (default "auto")
   -clone-token string
-	Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab); visible to other local users in the process list, so prefer --clone-token-file
+	Token for github.com, *.ghe.com or gitlab.com (self-hosted server: --clone-forge gitlab or github); visible to other local users in the process list, so prefer --clone-token-file
   -clone-token-file PATH
     	Read the clone token from PATH (mode 0600; - reads stdin) so it stays out of this process's argv; cannot be combined with --clone-token
   -clone-url string
@@ -458,7 +466,8 @@ is also no `--rebuild`, which replaces the shared base image and belongs to
 A reset ends by writing the VM's host-stored [secrets](../using-sandbar/secrets.md) into the
 rebuilt guest, so the VM comes back with the environment it had. `sandbar create`
 does the same after a build, and additionally records `--clone-token` as the
-`GH_TOKEN` secret for GitHub or scoped `GITLAB_TOKEN` for GitLab so it can be
+`GH_TOKEN` secret for GitHub, or a scoped `GITLAB_TOKEN` for GitLab or
+`GH_ENTERPRISE_TOKEN` for GitHub Enterprise Server, so it can be
 rotated later without a rebuild. See [GitHub and GitLab tokens](../using-sandbar/secrets.md#github-and-gitlab-tokens).
 
 ### Verified `--help` output
@@ -722,6 +731,9 @@ scripted, it exits non-zero with the URL on stderr so automation can react.
 --web never needs gh: it opens a constructed GitHub URL, which redirects to
 an existing PR for the branch on its own.
 
+--pr and --web work for checkouts from github.com, and from the GitHub
+Enterprise host of the repository URL NAME was created with.
+
 --review needs no pushed branch, no remote and no gh at all: it runs a review
 server inside the VM against PATH, opens it in a browser on this machine, and
 blocks until you finish the review — which writes review.xml into PATH inside
@@ -756,7 +768,7 @@ listing, and are mutually exclusive. `--clean` modifies `--review`: it
 discards any review already saved in that checkout before starting, and is
 refused (rather than ignored) alongside any other action.
 
-`--pr` and `--web` refuse a checkout that isn't pushed or has no recognized remote. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
+`--pr` and `--web` refuse a checkout that isn't pushed, has no recognized remote, or is on any other host; the listing shows *other host* for those. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
 
 For finishing, resuming and applying a review, see [Review changes in a browser](../using-sandbar/review.md).
 

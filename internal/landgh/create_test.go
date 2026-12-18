@@ -8,25 +8,25 @@ import (
 )
 
 func TestDefaultBranchArgs(t *testing.T) {
-	got := defaultBranchArgs("acme/widgets")
-	want := []string{"api", "repos/acme/widgets", "--jq", ".default_branch"}
+	got := defaultBranchArgs(widgets)
+	want := []string{"api", "--hostname", "github.com", "repos/acme/widgets", "--jq", ".default_branch"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("defaultBranchArgs = %v, want %v", got, want)
 	}
 }
 
 func TestHeadCommitMessageArgs(t *testing.T) {
-	got := headCommitMessageArgs("acme/widgets", "feature-x")
-	want := []string{"api", "repos/acme/widgets/commits/feature-x", "--jq", ".commit.message"}
+	got := headCommitMessageArgs(widgets, "feature-x")
+	want := []string{"api", "--hostname", "github.com", "repos/acme/widgets/commits/feature-x", "--jq", ".commit.message"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("headCommitMessageArgs = %v, want %v", got, want)
 	}
 }
 
 func TestCreateDraftPRArgs(t *testing.T) {
-	got := createDraftPRArgs("acme/widgets", "feature-x", "main", "My title", "My body")
+	got := createDraftPRArgs(widgets, "feature-x", "main", "My title", "My body")
 	want := []string{
-		"api", "--method", "POST", "repos/acme/widgets/pulls",
+		"api", "--hostname", "github.com", "--method", "POST", "repos/acme/widgets/pulls",
 		"-f", "head=feature-x",
 		"-f", "base=main",
 		"-f", "title=My title",
@@ -44,12 +44,12 @@ func TestCreateDraftPRArgs(t *testing.T) {
 func TestCreateDraftPRArgsInjectionSafety(t *testing.T) {
 	evil := "feature; rm -rf / #`id`$(whoami)"
 
-	hc := headCommitMessageArgs("acme/widgets", evil)
-	if hc[1] != "repos/acme/widgets/commits/"+evil {
+	hc := headCommitMessageArgs(widgets, evil)
+	if hc[3] != "repos/acme/widgets/commits/"+evil {
 		t.Fatalf("headCommitMessageArgs did not carry the branch as inert text: %v", hc)
 	}
 
-	cp := createDraftPRArgs("acme/widgets", evil, "main", "t", "b")
+	cp := createDraftPRArgs(widgets, evil, "main", "t", "b")
 	wantHeadArg := "head=" + evil
 	found := 0
 	for _, a := range cp {
@@ -96,7 +96,7 @@ func TestCreateDraftPR(t *testing.T) {
 			},
 		}
 		c := &Client{run: run}
-		pr, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x")
+		pr, err := c.CreateDraftPR(ctx, widgets, "feature-x")
 		if err != nil {
 			t.Fatalf("CreateDraftPR() error = %v", err)
 		}
@@ -108,13 +108,13 @@ func TestCreateDraftPR(t *testing.T) {
 		if len(run.calls) != 3 {
 			t.Fatalf("expected 3 gh calls, got %d: %v", len(run.calls), run.calls)
 		}
-		if got, want := run.calls[0], defaultBranchArgs("acme/widgets"); !reflect.DeepEqual(got, want) {
+		if got, want := run.calls[0], defaultBranchArgs(widgets); !reflect.DeepEqual(got, want) {
 			t.Fatalf("call[0] = %v, want %v", got, want)
 		}
-		if got, want := run.calls[1], headCommitMessageArgs("acme/widgets", "feature-x"); !reflect.DeepEqual(got, want) {
+		if got, want := run.calls[1], headCommitMessageArgs(widgets, "feature-x"); !reflect.DeepEqual(got, want) {
 			t.Fatalf("call[1] = %v, want %v", got, want)
 		}
-		wantCreate := createDraftPRArgs("acme/widgets", "feature-x", "main", "Add feature X", "Longer body.")
+		wantCreate := createDraftPRArgs(widgets, "feature-x", "main", "Add feature X", "Longer body.")
 		if got := run.calls[2]; !reflect.DeepEqual(got, wantCreate) {
 			t.Fatalf("call[2] = %v, want %v", got, wantCreate)
 		}
@@ -123,7 +123,7 @@ func TestCreateDraftPR(t *testing.T) {
 	t.Run("default-branch lookup failure stops before any create call", func(t *testing.T) {
 		run := &sequentialRunner{errs: []error{errors.New("api error: 404")}}
 		c := &Client{run: run}
-		if _, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x"); err == nil {
+		if _, err := c.CreateDraftPR(ctx, widgets, "feature-x"); err == nil {
 			t.Fatal("CreateDraftPR() error = nil, want error when default-branch lookup fails")
 		}
 		if len(run.calls) != 1 {
@@ -134,7 +134,7 @@ func TestCreateDraftPR(t *testing.T) {
 	t.Run("empty default_branch from gh is treated as a resolution failure", func(t *testing.T) {
 		run := &sequentialRunner{outputs: [][]byte{[]byte("\n")}}
 		c := &Client{run: run}
-		if _, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x"); err == nil {
+		if _, err := c.CreateDraftPR(ctx, widgets, "feature-x"); err == nil {
 			t.Fatal("CreateDraftPR() error = nil, want error when gh returns an empty default_branch")
 		}
 		if len(run.calls) != 1 {
@@ -148,7 +148,7 @@ func TestCreateDraftPR(t *testing.T) {
 			errs:    []error{nil, errors.New("api error: 404 no such commit")},
 		}
 		c := &Client{run: run}
-		if _, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x"); err == nil {
+		if _, err := c.CreateDraftPR(ctx, widgets, "feature-x"); err == nil {
 			t.Fatal("CreateDraftPR() error = nil, want error when commit-message lookup fails")
 		}
 		if len(run.calls) != 2 {
@@ -162,7 +162,7 @@ func TestCreateDraftPR(t *testing.T) {
 			errs:    []error{nil, nil, errors.New("api error: 422 already exists")},
 		}
 		c := &Client{run: run}
-		if _, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x"); err == nil {
+		if _, err := c.CreateDraftPR(ctx, widgets, "feature-x"); err == nil {
 			t.Fatal("CreateDraftPR() error = nil, want propagated create error")
 		}
 	})
@@ -172,7 +172,7 @@ func TestCreateDraftPR(t *testing.T) {
 			outputs: [][]byte{[]byte("main\n"), []byte("Add feature X\n"), []byte("not json")},
 		}
 		c := &Client{run: run}
-		if _, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x"); err == nil {
+		if _, err := c.CreateDraftPR(ctx, widgets, "feature-x"); err == nil {
 			t.Fatal("CreateDraftPR() error = nil, want decode error for malformed create response")
 		}
 	})
@@ -186,10 +186,10 @@ func TestCreateDraftPR(t *testing.T) {
 			},
 		}
 		c := &Client{run: run}
-		if _, err := c.CreateDraftPR(ctx, "acme/widgets", "feature-x"); err != nil {
+		if _, err := c.CreateDraftPR(ctx, widgets, "feature-x"); err != nil {
 			t.Fatalf("CreateDraftPR() error = %v", err)
 		}
-		wantCreate := createDraftPRArgs("acme/widgets", "feature-x", "main", "feature-x", "")
+		wantCreate := createDraftPRArgs(widgets, "feature-x", "main", "feature-x", "")
 		if got := run.calls[2]; !reflect.DeepEqual(got, wantCreate) {
 			t.Fatalf("call[2] = %v, want %v (branch-name title fallback)", got, wantCreate)
 		}

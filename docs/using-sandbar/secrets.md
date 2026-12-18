@@ -37,6 +37,8 @@ When you create it, choose:
 | Workflows | Read and write | Change workflow files |
 | Metadata | Read-only | Required; GitHub adds it for you |
 
+If your repositories are on GitHub Enterprise Cloud at `ghe.com`, or on GitHub Enterprise Server on your own domain, create the token on that site instead, for example at `https://acme.ghe.com/settings/personal-access-tokens/new`.
+
 We recommend leaving *Pull requests* and *Issues* read-only, so an agent can't merge its own pull request or close an issue without you. You can open pull requests yourself with [Landing](landing.md), using your workstation's own `gh`.
 
 !!! warning "Protect your main branch"
@@ -60,11 +62,16 @@ GH_TOKEN=github_pat_...
 
 [gitlab.example.com/platform]
 GITLAB_TOKEN=glpat-...
+
+[github.example.com/web]
+GH_ENTERPRISE_TOKEN=github_pat_...
 ```
 
 Either way, sandbar saves the token for the VM and sets up Git to use it, so a shell can clone, pull and push over HTTPS without signing in. The token survives a reset, because it's saved on your workstation.
 
 - **GitHub:** a token you enter when you create the VM is saved as `GH_TOKEN` for the whole VM. Git signs in to GitHub through `gh`, which reads `GH_TOKEN`. A `GH_TOKEN` under a scope, such as `[github.com/acme]`, is used only for repositories in that folder, here `~/github.com/acme/`.
+- **GitHub Enterprise Cloud (`ghe.com`):** works like GitHub, with `GH_TOKEN`. If the VM also uses a `github.com` token, put each one under its own scope, such as `[acme.ghe.com/web]`, because `gh` sends a `GH_TOKEN` saved for the whole VM to both sites. In a scope for a `ghe.com` site, sandbar also sets `GH_HOST`, so `gh` works in those repositories.
+- **GitHub Enterprise Server (your own domain):** `GH_ENTERPRISE_TOKEN` needs a scope that starts with the server's host name, here `[github.example.com/web]`, and Git uses the token only for that server and folder. When you create the VM, choose GitHub as the *Git service*, or pass `--clone-forge github`; sandbar can't detect it from the URL. A token you enter then gets the repository's parent folder as its scope. sandbar sets `GH_HOST` here too.
 - **GitLab:** `GITLAB_TOKEN` needs a scope. Its first part names the GitLab server, and Git uses the token only for that server and folder, here `~/gitlab.example.com/platform/`. A token you enter when you create the VM gets the repository's parent folder as its scope, such as `gitlab.com/acme/tools` for `https://gitlab.com/acme/tools/app`.
 
 To give different repositories different tokens, put each one in a narrower scope, such as `[github.com/acme/mysite]`. For unrelated clients or organizations, we recommend a separate VM for each instead.

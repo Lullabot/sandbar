@@ -117,8 +117,8 @@ Flags:
 	fs.StringVar(&cfg.Domain, "domain", cfg.Domain, "Domain suffix")
 	fs.StringVar(&cfg.DockerProxyHost, "docker-proxy-host", cfg.DockerProxyHost, "Docker registry pull-through proxy host (optional)")
 	fs.StringVar(&cfg.CloneURL, "clone-url", cfg.CloneURL, "HTTPS repo to clone into the VM (optional)")
-	fs.StringVar(&cfg.CloneForge, "clone-forge", "auto", "Git service: auto detects github.com and gitlab.com; choose gitlab for self-hosted GitLab")
-	fs.StringVar(&cfg.CloneToken, "clone-token", cfg.CloneToken, "Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab); visible to other local users in the process list, so prefer --clone-token-file")
+	fs.StringVar(&cfg.CloneForge, "clone-forge", "auto", "Git service: auto detects github.com, *.ghe.com and gitlab.com; choose gitlab or github for a self-hosted server")
+	fs.StringVar(&cfg.CloneToken, "clone-token", cfg.CloneToken, "Token for github.com, *.ghe.com or gitlab.com (self-hosted server: --clone-forge gitlab or github); visible to other local users in the process list, so prefer --clone-token-file")
 	cloneTokenFile := fs.String("clone-token-file", "", "Read the clone token from `PATH` (mode 0600; - reads stdin) so it stays out of this process's argv; cannot be combined with --clone-token")
 	// DDEV, Go and Java ship in the published base image, so there is nothing to
 	// choose. The flags are still accepted (and ignored) so existing scripts and
