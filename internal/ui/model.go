@@ -1584,10 +1584,15 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 		default:
 			text = label + " ok"
 		}
-		// A non-fatal ApplySecrets failure (start/restart/apply-secrets) is
-		// appended to whatever success text the switch above built; it must never
-		// run on the failure branch, which already carries its own error message.
-		if msg.err == nil && msg.warn != "" {
+		// A non-fatal problem — an ApplySecrets failure after a start/restart, or a
+		// lifecycle script that failed — is appended to whatever text the switch
+		// above built. It is appended on the failure branch too: a create/reset's
+		// follow-up still runs the user's scripts when its secrets apply fails,
+		// and dropping their warnings there would hide a second, unrelated
+		// problem behind the first. start/restart never set warn alongside err.
+		// logMsg sanitizes the whole line with guesttext.Line, which matters here
+		// because a warning can carry transport error text the guest influenced.
+		if msg.warn != "" {
 			text += " (warning: " + msg.warn + ")"
 		}
 		m.logMsg(text)
@@ -1778,8 +1783,17 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// so the guest would have no secrets.env until the VM's *next* start.
 			// Dispatch the apply now (batched with the list refresh) so a user who
 			// creates a VM and immediately shells in finds its token already set.
+			//
+			// The user's lifecycle scripts follow in the same command, after the
+			// secrets, so a script can use them: after-reset for a Reset,
+			// after-create otherwise. Only this success branch reaches here, so a
+			// failed or cancelled build runs none.
 			user, scopes := m.secretsFor(msg.job.scope, cfg.Name)
-			applyCmd = applySecretsCmd(m.provFor(msg.job.scope), msg.job.scope, cfg.Name, user, scopes)
+			lifecycle := provision.LifecycleAfterCreate
+			if job.Recreates {
+				lifecycle = provision.LifecycleAfterReset
+			}
+			applyCmd = settleGuestCmd(m.provFor(msg.job.scope), msg.job.scope, cfg.Name, user, m.profileNameFor(msg.job.scope), lifecycle, scopes)
 		}
 		refresh := m.refreshMemberCmd(msg.job.scope) // refresh the build's own member
 		// A successful publish leaves the checkout holding commits that are
