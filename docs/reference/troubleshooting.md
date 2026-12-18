@@ -204,12 +204,12 @@ error, although the VM keeps booting. Lima 2.3.0 writes many more events
 during boot, so this happens much more often than before. The upstream fix is
 [lima-vm/lima#5742](https://github.com/lima-vm/lima/pull/5742).
 
-**Fix:** none needed. `sandbar` recognizes this exact failure, shows
+**Fix:** upgrade to Lima 2.3.1 or later, which includes the fix. Until you
+do, `sandbar` recognizes this exact failure, shows
 `==> Lima 2.3.0 bug: waiting for boot`, and waits up to 10 minutes for the VM
 to report `Running` and finish booting. Any other `limactl start` failure is
 reported unchanged. If the VM still hasn't booted by then, the error names
-this bug so you can tell it apart from an ordinary boot failure. To avoid it
-entirely, use Lima 2.2.x, or a release that includes the fix once one ships.
+this bug so you can tell it apart from an ordinary boot failure.
 
 ## A build failed and the tile is red
 

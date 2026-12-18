@@ -234,9 +234,10 @@ func (t *tailWriter) String() string {
 // startRaceVersions are the Lima releases known to hit the event-log race often
 // enough to warn about (https://github.com/lima-vm/lima/pull/5742). The recovery
 // above does not consult this list — it keys on the failure itself, whatever the
-// version — so the list only decides who gets told. Add a release here if it
-// ships without the fix; delete the list (and Client.Advisories' use of it) once
-// a Lima release includes that fix and is the norm.
+// version — so the list only decides who gets told. Lima 2.3.1 is the first
+// release with the fix, which is why the warning names it as the upgrade; delete
+// the list (and Client.Advisories' use of it) once 2.3.0 is rare enough not to
+// warrant one.
 var startRaceVersions = map[string]bool{
 	"2.3.0": true,
 }
@@ -269,5 +270,5 @@ func (c *Client) Advisories() []string {
 		return nil
 	}
 	return []string{fmt.Sprintf(
-		"Lima %s: `limactl start` may fail intermittently (https://github.com/lima-vm/lima/pull/5742); sandbar recovers automatically", v)}
+		"Lima %s: `limactl start` may fail intermittently (https://github.com/lima-vm/lima/pull/5742); sandbar recovers automatically, and Lima 2.3.1 or later fixes it", v)}
 }
