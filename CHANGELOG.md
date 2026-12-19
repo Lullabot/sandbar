@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.2](https://github.com/Lullabot/sandbar/compare/v0.21.1...v0.21.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/charmbracelet/x/exp/teatest/v2 digest to 67644ee ([#479](https://github.com/Lullabot/sandbar/issues/479)) ([818073e](https://github.com/Lullabot/sandbar/commit/818073e19d321871c26123f0b5b2a79037e4f873))
+* **deps:** update module charm.land/bubbletea/v2 to v2.3.0 ([#465](https://github.com/Lullabot/sandbar/issues/465)) ([0c4b684](https://github.com/Lullabot/sandbar/commit/0c4b684c654e21d9c09139bdaf16532ccf533ff6))
+* **deps:** update module charm.land/bubbletea/v2 to v2.4.1 ([#478](https://github.com/Lullabot/sandbar/issues/478)) ([a22ec0e](https://github.com/Lullabot/sandbar/commit/a22ec0e5d5074887ffea322e0775b45e4fcc8041))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.1 ([#472](https://github.com/Lullabot/sandbar/issues/472)) ([b9ecc24](https://github.com/Lullabot/sandbar/commit/b9ecc24754006da2d6ef30c27b061ee743b1fe89))
+* **deps:** update module golang.org/x/sys to v0.51.0 ([#453](https://github.com/Lullabot/sandbar/issues/453)) ([bb09d38](https://github.com/Lullabot/sandbar/commit/bb09d383a7acafffeff09462d6fa7cd2a1833868))
+
 ## [0.21.1](https://github.com/Lullabot/sandbar/compare/v0.21.0...v0.21.1) (2026-12-09)
 
 
