@@ -47,9 +47,10 @@ concurrency:
 
 jobs:
   build:
-    # Branch protection matches the check by this name ("PR binaries / build");
-    # renaming it silently un-requires the check.
-    name: build
+    # A required check is matched by this name alone, not by workflow, so it
+    # must be unique across the repository's workflows (docs.yml already has a
+    # job called `build`). Renaming it silently un-requires the check.
+    name: pr-binaries
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     env:
