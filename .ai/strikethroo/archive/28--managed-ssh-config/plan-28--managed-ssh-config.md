@@ -1,5 +1,5 @@
 ---
-id: 27
+id: 28
 summary: "Maintain a sandbar-owned ssh config file with an sb-<name> Host entry for every running local-Lima and Proxmox VM"
 created: 2026-12-11
 ---
