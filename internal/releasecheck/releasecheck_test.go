@@ -23,6 +23,7 @@ func TestStableVersionsAndReleaseLinks(t *testing.T) {
 		{"v0.12.0", "v0.12.0", false},
 		{"dev", "v1.0.0", false},
 		{"a1b2c3d", "v1.0.0", false},
+		{"pr-482-1a2b3c4", "v1.0.0", false},
 		{"v1.0.0-dirty", "v1.0.1", false},
 		{"v1.0.0-rc1", "v1.0.1", false},
 		{"v1.0.0", "v1.1.0-beta", false},

@@ -40,13 +40,14 @@ concurrency:
 
 env:
   # The Lima the VM jobs install. Pinned because lima-actions/setup defaults to
-  # the latest release, and Lima v2.3.0 (2026-11-06) intermittently aborts
-  # `limactl start` with `failed to unmarshal ... as events.Event: unexpected
-  # end of JSON input`. It reads its host agent's event stream before a line is
-  # fully written. That failed VM jobs on unrelated PRs. The fix is
+  # the latest release, and a bad release fails VM jobs on unrelated PRs. Lima
+  # v2.3.0 (2026-11-06) did: it intermittently aborts `limactl start` with
+  # `failed to unmarshal ... as events.Event: unexpected end of JSON input`,
+  # reading its host agent's event stream before a line is fully written.
+  # v2.3.1 is the first release with the fix,
   # https://github.com/lima-vm/lima/pull/5742. Renovate offers newer releases
   # (renovate.json skips v2.3.0 and asks for review instead of automerging).
-  LIMA_VERSION: v2.2.1
+  LIMA_VERSION: v2.3.1
 
 jobs:
   lint:
