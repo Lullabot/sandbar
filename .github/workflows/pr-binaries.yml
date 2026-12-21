@@ -160,6 +160,133 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # The sticky PR comment job goes here. It needs `build`, runs even when the
-  # build fails (but only for same-repo PRs), and is the only job granted
-  # `pull-requests: write`.
+  # One sticky comment per same-repo PR, found by the marker on its first line
+  # and edited in place on every push. It runs after `build` whether the build
+  # passed or failed, so a failed build replaces the previous commit's links
+  # (which would look current) with a "no downloads" notice. It skips when the
+  # build was cancelled or skipped: a newer run owns the comment then.
+  #
+  # This is the only job with `pull-requests: write`, and it never checks out
+  # or runs the PR's code. It reads the comment templates from the BASE commit
+  # and fills them in from `build`'s outputs and the run context only: numbers,
+  # SHAs, URLs and a timestamp. Never pass the PR title, branch name or any
+  # other author-written text into the body.
+  comment:
+    name: comment
+    needs: build
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (needs.build.result == 'success' || needs.build.result == 'failure')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only the templates, and only from the base commit, so a PR can't change
+      # the wording of its own comment. A change to the templates shows up on
+      # PRs opened after it merges.
+      - name: Check out the templates from the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: /.github/pr-binaries/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # The PR that adds this workflow has no templates on its base commit, so
+      # it reads them from its head instead. That is safe because the
+      # templates are data: the inline renderer below substitutes values into
+      # them and runs nothing from the checkout. And this job only runs for
+      # same-repo PRs, whose authors can push here and already supply this
+      # workflow file (a `pull_request` run uses the PR's copy of it).
+      - name: Choose the templates
+        id: templates
+        run: |
+          if [ -f base/.github/pr-binaries/comment-success.md ] && [ -f base/.github/pr-binaries/comment-failure.md ]; then
+            echo "dir=base/.github/pr-binaries" >> "$GITHUB_OUTPUT"
+          else
+            echo "The base commit has no comment templates; using the head commit's."
+            echo "dir=head/.github/pr-binaries" >> "$GITHUB_OUTPUT"
+            echo "from_head=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the templates from the head commit
+        if: steps.templates.outputs.from_head == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          sparse-checkout: /.github/pr-binaries/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RESULT: ${{ needs.build.result }}
+          # Empty if the build failed before it set its outputs.
+          HEAD_SHA: ${{ needs.build.outputs.head_sha || github.event.pull_request.head.sha }}
+          BUILT_AT: ${{ needs.build.outputs.built_at }}
+          TEMPLATES: ${{ steps.templates.outputs.dir }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Only TPL_* variables reach the template.
+          TPL_VERSION: ${{ needs.build.outputs.version }}
+          TPL_URL_DARWIN_ARM64: ${{ needs.build.outputs.url_darwin_arm64 }}
+          TPL_URL_DARWIN_AMD64: ${{ needs.build.outputs.url_darwin_amd64 }}
+          TPL_URL_LINUX_AMD64: ${{ needs.build.outputs.url_linux_amd64 }}
+          TPL_URL_LINUX_ARM64: ${{ needs.build.outputs.url_linux_arm64 }}
+        run: |
+          marker='<!-- sandbar-pr-binaries -->'
+
+          # A run for an older commit must not overwrite the comment a newer
+          # commit's run has written, or will write.
+          current=$(gh api "repos/$GH_REPO/pulls/$PR" --jq .head.sha)
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "The PR's head is now $current, not $HEAD_SHA; its own run updates the comment."
+            exit 0
+          fi
+
+          export TPL_SHORT_SHA="${HEAD_SHA:0:7}"
+          export TPL_COMMIT_URL="$SERVER_URL/$GH_REPO/commit/$HEAD_SHA"
+          export TPL_RUN_URL="$RUN_URL"
+          if [ "$RESULT" = success ]; then
+            template="$TEMPLATES/comment-success.md"
+            TPL_BUILT_AT=$(date -u -d "$BUILT_AT" '+%Y-%m-%d %H:%M UTC')
+            export TPL_BUILT_AT
+          else
+            template="$TEMPLATES/comment-failure.md"
+          fi
+
+          # Replace each {{NAME}} with $TPL_NAME. Fails on a placeholder with
+          # no value, or one left over, rather than post a broken link.
+          python3 -I - "$template" > "$RUNNER_TEMP/body.md" <<'PY'
+          import os, re, sys
+          text = open(sys.argv[1], encoding="utf-8").read()
+          def value(m):
+              v = os.environ.get("TPL_" + m.group(1), "")
+              if not v:
+                  sys.exit(f"render: no value for {{{{{m.group(1)}}}}}")
+              return v
+          out = re.sub(r"\{\{([A-Z0-9_]+)\}\}", value, text)
+          if "{{" in out or "}}" in out:
+              sys.exit("render: a placeholder was left unreplaced")
+          sys.stdout.write(out)
+          PY
+
+          # The comment this workflow wrote before: the bot's, starting with
+          # the marker. Anyone can quote the marker, so the author matters.
+          ids=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/body.md" --jq .html_url
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F "body=@$RUNNER_TEMP/body.md" --jq .html_url
+          fi
