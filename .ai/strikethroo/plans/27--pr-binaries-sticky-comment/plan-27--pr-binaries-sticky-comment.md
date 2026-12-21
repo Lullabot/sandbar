@@ -238,9 +238,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Add the PR binaries build workflow (depends on: 001)
 
-### Phase 3: Sticky comment
+### ✅ Phase 3: Sticky comment
 **Parallel Tasks:**
-- Task 003: Add the sticky PR comment job and its templates (depends on: 002)
+- ✔️ Task 003: Add the sticky PR comment job and its templates (depends on: 002)
 
 ### Phase 4: Documentation
 **Parallel Tasks:**
