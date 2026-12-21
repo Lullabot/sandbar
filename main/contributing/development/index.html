@@ -1688,6 +1688,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-a-pull-requests-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test a pull request's build
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conventions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1964,6 +1975,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#test-a-pull-requests-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test a pull request's build
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#conventions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2178,6 +2200,16 @@ dispatch:</p>
 </code></pre></div>
 <p>That dispatch run is distinct from the <code>pull_request</code> run that fires (on the
 same SHA) once a PR is opened against the branch.</p>
+<h2 id="test-a-pull-requests-build">Test a pull request's build</h2>
+<p>To try a pull request without Go or a checkout, open the PR and find the comment headed <em>Try this pull request</em>. It links to a build of the PR's newest commit for macOS and Linux, on amd64 and arm64, and gives the steps to unpack and run each one. The <code>PR binaries</code> workflow (<code>.github/workflows/pr-binaries.yml</code>) edits that one comment on every push, so its links always match the newest commit. If that commit fails to build, the comment says so and drops the links to earlier builds.</p>
+<ul>
+<li><strong>Who gets builds:</strong> only pull requests from a branch in this repository, including bot PRs. A pull request from a fork compiles but gets no downloads and no comment, because its workflow run has a read-only token. Merge-queue runs also compile without publishing.</li>
+<li><strong>Where they are:</strong> each platform is a separate artifact of the workflow run, a tar.gz archive with the same layout as a release archive. Downloading one needs a GitHub login, and it expires after 14 days. To get a fresh build, push a commit or re-run the workflow.</li>
+<li><strong>Which version it reports:</strong> <code>sandbar version</code> prints <code>pr-&lt;number&gt;-&lt;short sha&gt;</code>, for example <code>pr-482-1a2b3c4</code>. Ask testers to quote it in bug reports, so you know which commit they ran.</li>
+<li><strong>What it doesn't include:</strong> a PR build uses the published base image, so changes to the base image's Ansible roles aren't in it. Changes to the setup that runs on each new VM are.</li>
+</ul>
+<p>A PR build uses the same profiles, VM records and secrets as an installed sandbar, so it acts on your real VMs.</p>
+<p>The <code>pr-binaries</code> check fails when any of the four platforms fails to build or archive. It is meant to be a required check; see <a href="../releases/#one-time-human-prerequisites">One-time human prerequisites</a> for the setting.</p>
 <h2 id="conventions">Conventions</h2>
 <ul>
 <li>Commits use <a href="https://www.conventionalcommits.org">Conventional Commits</a>
