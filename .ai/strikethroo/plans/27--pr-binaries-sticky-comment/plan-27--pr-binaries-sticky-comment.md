@@ -234,9 +234,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Stamp PR snapshot builds with a `pr-<N>-<sha>` version
 
-### Phase 2: Build workflow
+### ✅ Phase 2: Build workflow
 **Parallel Tasks:**
-- Task 002: Add the PR binaries build workflow (depends on: 001)
+- ✔️ Task 002: Add the PR binaries build workflow (depends on: 001)
 
 ### Phase 3: Sticky comment
 **Parallel Tasks:**
