@@ -170,6 +170,19 @@ gh run watch <id> --exit-status
 That dispatch run is distinct from the `pull_request` run that fires (on the
 same SHA) once a PR is opened against the branch.
 
+## Test a pull request's build
+
+To try a pull request without Go or a checkout, open the PR and find the comment headed *Try this pull request*. It links to a build of the PR's newest commit for macOS and Linux, on amd64 and arm64, and gives the steps to unpack and run each one. The `PR binaries` workflow (`.github/workflows/pr-binaries.yml`) edits that one comment on every push, so its links always match the newest commit. If that commit fails to build, the comment says so and drops the links to earlier builds.
+
+- **Who gets builds:** only pull requests from a branch in this repository, including bot PRs. A pull request from a fork compiles but gets no downloads and no comment, because its workflow run has a read-only token. Merge-queue runs also compile without publishing.
+- **Where they are:** each platform is a separate artifact of the workflow run, a tar.gz archive with the same layout as a release archive. Downloading one needs a GitHub login, and it expires after 14 days. To get a fresh build, push a commit or re-run the workflow.
+- **Which version it reports:** `sandbar version` prints `pr-<number>-<short sha>`, for example `pr-482-1a2b3c4`. Ask testers to quote it in bug reports, so you know which commit they ran.
+- **What it doesn't include:** a PR build uses the published base image, so changes to the base image's Ansible roles aren't in it. Changes to the setup that runs on each new VM are.
+
+A PR build uses the same profiles, VM records and secrets as an installed sandbar, so it acts on your real VMs.
+
+The `pr-binaries` check fails when any of the four platforms fails to build or archive. It is meant to be a required check; see [One-time human prerequisites](releases.md#one-time-human-prerequisites) for the setting.
+
 ## Conventions
 
 - Commits use [Conventional Commits](https://www.conventionalcommits.org)

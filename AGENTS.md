@@ -510,6 +510,32 @@ or a release tag (`v*`), a `mike deploy` that commits the built site to the
 `gh-pages` branch (`push`-to-branch, not the OIDC `actions/deploy-pages`
 flow). A release tag additionally moves the `latest` alias.
 
+`.github/workflows/pr-binaries.yml` cross-compiles `sandbar` for every PR so
+a tester can try it without Go. It triggers on `pull_request` and
+`merge_group` with no `paths` filter, because its `build` job (the check
+`pr-binaries`, a name no other workflow's job may reuse: a required check
+matches by job name alone) is meant to be required, and a required check must
+report on every PR and queue candidate. `build` runs GoReleaser in snapshot
+mode against the release's own `.goreleaser.yaml`, so a PR that breaks the
+release build fails before it merges; `snapshot.version_template` reads
+`SANDBAR_SNAPSHOT_VERSION`, which the job sets to `pr-<N>-<short sha>` of the
+PR's head commit (`mq-<sha>` on a merge group). Only a same-repo PR uploads
+the four tar.gz archives, unzipped (`archive: false`, so the executable bit
+survives), for 14 days, with `overwrite: true` so a re-run replaces them.
+Fork PRs and merge-group runs compile, report and publish nothing. The
+`comment` job is the only one with `pull-requests: write`; it runs for
+same-repo PRs after `build` succeeds or fails, and never checks out or runs
+PR code. It renders `.github/pr-binaries/comment-{success,failure}.md` with
+an inline renderer, reading them from the PR's base commit so a PR can't
+reword its own comment (a template edit takes effect once merged); only
+when the base has no templates, as on the PR that added them, does it read
+the head's. It edits only a `github-actions[bot]` comment starting with
+`<!-- sandbar-pr-binaries -->`, else creates one; skips when the PR's head
+no longer matches the run's commit; and fails rather than post an empty
+placeholder. A failed build replaces the old links with a no-downloads
+notice. Never put the PR title, branch name or other author text in the
+body.
+
 To validate a branch before a PR exists, dispatch it:
 
 ```

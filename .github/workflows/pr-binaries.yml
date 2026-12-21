@@ -1,0 +1,293 @@
+# PR binaries. Cross-compiles `sandbar` for every target a release ships
+# (darwin/linux x amd64/arm64) on each pull request, so a tester without a Go
+# toolchain or a checkout can try the change, and so a PR that breaks the
+# release build fails before it merges rather than on release day.
+#
+# The build runs GoReleaser in snapshot mode against the same `.goreleaser.yaml`
+# a release uses, so a PR's archives match a release's layout: the `sand`
+# compatibility link, `CGO_ENABLED=0` (the macOS keep-awake code depends on it)
+# and the stripped ldflags. Snapshot mode publishes nothing: no GitHub Release
+# and no Homebrew formula, so no token is needed. The `snapshot` section of
+# `.goreleaser.yaml` stamps the version this workflow passes in
+# SANDBAR_SNAPSHOT_VERSION, `pr-<number>-<short sha>`, so `sandbar version`
+# and any bug report quoting it name the PR and commit.
+#
+# `build` is meant to be a REQUIRED check, which shapes the triggers:
+#   * `merge_group` as well as `pull_request`: a required check must report on
+#     the merge queue's candidate commit too, or the queue waits for a check
+#     that never arrives.
+#   * no `paths` filter: a required check that a PR's paths skip never reports
+#     either, and blocks the merge just the same.
+#   * the compile runs on fork PRs too, so they are not left waiting on it.
+#
+# Only a PR from a branch in THIS repository uploads artifacts (and, in the
+# comment job, gets the download comment). A fork PR's `pull_request` run gets
+# a read-only token, and a merge-group candidate is never something a tester
+# downloads, so those runs compile, report and publish nothing.
+#
+# The build job never holds a write token: it runs the PR's own code, so a
+# write permission here would be one a malicious branch could use. Uploading
+# artifacts needs none. Any job that writes to the PR gets its permission on
+# its own job, consumes only this job's outputs, and runs no PR code.
+name: PR binaries
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+# Same as test.yml. A merge-group run's ref is unique per queue entry, so it
+# never shares a group. Only PR runs cancel; cancelling a superseded PR run
+# also stops an older commit's results from landing after a newer one's.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # A required check is matched by this name alone, not by workflow, so it
+    # must be unique across the repository's workflows (docs.yml already has a
+    # job called `build`). Renaming it silently un-requires the check.
+    name: pr-binaries
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env:
+      # 'true' only for a PR whose head branch lives in this repository. Fork
+      # PRs and merge-group runs compile but upload nothing.
+      SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      head_sha: ${{ steps.meta.outputs.head_sha }}
+      built_at: ${{ steps.meta.outputs.built_at }}
+      url_darwin_arm64: ${{ steps.up_darwin_arm64.outputs.artifact-url }}
+      url_darwin_amd64: ${{ steps.up_darwin_amd64.outputs.artifact-url }}
+      url_linux_amd64: ${{ steps.up_linux_amd64.outputs.artifact-url }}
+      url_linux_arm64: ${{ steps.up_linux_arm64.outputs.artifact-url }}
+    steps:
+      # On a PR, build the head commit, not the synthetic merge commit
+      # `pull_request` checks out by default: the version label and the
+      # binary's VCS info must match the commit the PR page shows. A merge
+      # group builds its candidate (the default ref). GoReleaser reads tags
+      # and history, hence the full fetch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # A merge group has no PR number, so its label is SHA-only. Its
+      # archives are never published.
+      - name: Version and labels
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            sha="$PR_HEAD_SHA"
+            version="pr-${PR_NUMBER}-${sha:0:7}"
+          else
+            sha="$GITHUB_SHA"
+            version="mq-${sha:0:7}"
+          fi
+          {
+            echo "version=$version"
+            echo "head_sha=$sha"
+            echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      # Exits non-zero if any target fails to build or archive, which is what
+      # makes this check worth requiring.
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: '~> v2'
+          args: release --snapshot --clean
+        env:
+          SANDBAR_SNAPSHOT_VERSION: ${{ steps.meta.outputs.version }}
+
+      # One artifact per platform, uploaded as the bare tar.gz (`archive:
+      # false`), so a tester gets no zip-in-zip and the tar keeps the
+      # executable bit that zip extraction would drop. The artifact takes the
+      # file's name. `overwrite` lets a re-run of the same commit replace the
+      # previous attempt's upload instead of failing on the name.
+      - name: Upload darwin/arm64
+        id: up_darwin_arm64
+        if: env.SAME_REPO_PR == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/sandbar_${{ steps.meta.outputs.version }}_darwin_arm64.tar.gz
+          archive: false
+          overwrite: true
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload darwin/amd64
+        id: up_darwin_amd64
+        if: env.SAME_REPO_PR == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/sandbar_${{ steps.meta.outputs.version }}_darwin_amd64.tar.gz
+          archive: false
+          overwrite: true
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload linux/amd64
+        id: up_linux_amd64
+        if: env.SAME_REPO_PR == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/sandbar_${{ steps.meta.outputs.version }}_linux_amd64.tar.gz
+          archive: false
+          overwrite: true
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload linux/arm64
+        id: up_linux_arm64
+        if: env.SAME_REPO_PR == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/sandbar_${{ steps.meta.outputs.version }}_linux_arm64.tar.gz
+          archive: false
+          overwrite: true
+          retention-days: 14
+          if-no-files-found: error
+
+  # One sticky comment per same-repo PR, found by the marker on its first line
+  # and edited in place on every push. It runs after `build` whether the build
+  # passed or failed, so a failed build replaces the previous commit's links
+  # (which would look current) with a "no downloads" notice. It skips when the
+  # build was cancelled or skipped: a newer run owns the comment then.
+  #
+  # This is the only job with `pull-requests: write`, and it never checks out
+  # or runs the PR's code. It reads the comment templates from the BASE commit
+  # and fills them in from `build`'s outputs and the run context only: numbers,
+  # SHAs, URLs and a timestamp. Never pass the PR title, branch name or any
+  # other author-written text into the body.
+  comment:
+    name: comment
+    needs: build
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (needs.build.result == 'success' || needs.build.result == 'failure')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only the templates, and only from the base commit, so a PR can't change
+      # the wording of its own comment. A change to the templates shows up on
+      # PRs opened after it merges.
+      - name: Check out the templates from the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: /.github/pr-binaries/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # The PR that adds this workflow has no templates on its base commit, so
+      # it reads them from its head instead. That is safe because the
+      # templates are data: the inline renderer below substitutes values into
+      # them and runs nothing from the checkout. And this job only runs for
+      # same-repo PRs, whose authors can push here and already supply this
+      # workflow file (a `pull_request` run uses the PR's copy of it).
+      - name: Choose the templates
+        id: templates
+        run: |
+          if [ -f base/.github/pr-binaries/comment-success.md ] && [ -f base/.github/pr-binaries/comment-failure.md ]; then
+            echo "dir=base/.github/pr-binaries" >> "$GITHUB_OUTPUT"
+          else
+            echo "The base commit has no comment templates; using the head commit's."
+            echo "dir=head/.github/pr-binaries" >> "$GITHUB_OUTPUT"
+            echo "from_head=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the templates from the head commit
+        if: steps.templates.outputs.from_head == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: head
+          sparse-checkout: /.github/pr-binaries/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RESULT: ${{ needs.build.result }}
+          # Empty if the build failed before it set its outputs.
+          HEAD_SHA: ${{ needs.build.outputs.head_sha || github.event.pull_request.head.sha }}
+          BUILT_AT: ${{ needs.build.outputs.built_at }}
+          TEMPLATES: ${{ steps.templates.outputs.dir }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Only TPL_* variables reach the template.
+          TPL_VERSION: ${{ needs.build.outputs.version }}
+          TPL_URL_DARWIN_ARM64: ${{ needs.build.outputs.url_darwin_arm64 }}
+          TPL_URL_DARWIN_AMD64: ${{ needs.build.outputs.url_darwin_amd64 }}
+          TPL_URL_LINUX_AMD64: ${{ needs.build.outputs.url_linux_amd64 }}
+          TPL_URL_LINUX_ARM64: ${{ needs.build.outputs.url_linux_arm64 }}
+        run: |
+          marker='<!-- sandbar-pr-binaries -->'
+
+          # A run for an older commit must not overwrite the comment a newer
+          # commit's run has written, or will write.
+          current=$(gh api "repos/$GH_REPO/pulls/$PR" --jq .head.sha)
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "The PR's head is now $current, not $HEAD_SHA; its own run updates the comment."
+            exit 0
+          fi
+
+          export TPL_SHORT_SHA="${HEAD_SHA:0:7}"
+          export TPL_COMMIT_URL="$SERVER_URL/$GH_REPO/commit/$HEAD_SHA"
+          export TPL_RUN_URL="$RUN_URL"
+          if [ "$RESULT" = success ]; then
+            template="$TEMPLATES/comment-success.md"
+            TPL_BUILT_AT=$(date -u -d "$BUILT_AT" '+%Y-%m-%d %H:%M UTC')
+            export TPL_BUILT_AT
+          else
+            template="$TEMPLATES/comment-failure.md"
+          fi
+
+          # Replace each {{NAME}} with $TPL_NAME. Fails on a placeholder with
+          # no value, or one left over, rather than post a broken link.
+          python3 -I - "$template" > "$RUNNER_TEMP/body.md" <<'PY'
+          import os, re, sys
+          text = open(sys.argv[1], encoding="utf-8").read()
+          def value(m):
+              v = os.environ.get("TPL_" + m.group(1), "")
+              if not v:
+                  sys.exit(f"render: no value for {{{{{m.group(1)}}}}}")
+              return v
+          out = re.sub(r"\{\{([A-Z0-9_]+)\}\}", value, text)
+          if "{{" in out or "}}" in out:
+              sys.exit("render: a placeholder was left unreplaced")
+          sys.stdout.write(out)
+          PY
+
+          # The comment this workflow wrote before: the bot's, starting with
+          # the marker. Anyone can quote the marker, so the author matters.
+          ids=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/body.md" --jq .html_url
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR/comments" -F "body=@$RUNNER_TEMP/body.md" --jq .html_url
+          fi
