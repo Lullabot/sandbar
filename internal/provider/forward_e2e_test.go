@@ -40,7 +40,7 @@ import (
 
 // freeLocalPort returns a port free on this machine, closing the listener
 // before returning it — the same inherently racy "pick a port" that
-// landreview.freePort does, and for the same reason: ssh must do the binding
+// portforward.FreePort does, and for the same reason: ssh must do the binding
 // itself, so the port has to be released first.
 func freeLocalPort(t *testing.T) int {
 	t.Helper()
