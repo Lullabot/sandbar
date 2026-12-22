@@ -256,7 +256,7 @@ Run the plan's Self Validation, including the pre-PR gate, after Phase 2.
 
 ## Validation Status
 
-**Halted at the pre-PR gate (2026-12-22):** self validation step 4 also needs the user to confirm `c` in their own browser on their workstation. Nothing has been pushed and no PR is open.
+**Pre-PR gate passed (2026-12-22):** the user confirmed that `c` works from an Apple silicon workstation to a Proxmox VM, using the build of commit `626a074`.
 
 | Check | Result |
 | --- | --- |
@@ -264,8 +264,29 @@ Run the plan's Self Validation, including the pre-PR gate, after Phase 2.
 | Token in a real browser, remote Lima over SSH (loopback account) | Passed, the same steps |
 | No token, wrong token, foreign `Host` | 403 on both backends; 200 with the token |
 | Two VMs in one browser profile | Passed: 10 of 10 reloads with 2.3 GB VMs. With 1.5 GB VMs, pages stalled because the guests ran out of memory; documented in troubleshooting |
+| `c` from macOS on Apple silicon to a Proxmox VM | Passed, reported by the user. The browser, a reload and a second VM were not reported |
 | `c`, second `c`, license prompt, stop, quit | Passed in the real TUI |
 | Cleanup after quit, SIGINT and `kill -9` | No server process, token file or forward left |
 | `go test ./... -race`, coverage, vet, gofmt, strict docs build | Passed; coverage 90.5%, floor 90.2% |
 
-Not tested: macOS, arm64 guests, Proxmox, Safari and Firefox. The browser tests used headless Chromium on Linux.
+Not tested: arm64 guests and local Lima on macOS. Safari and Firefox are not confirmed. The automated browser tests used headless Chromium on Linux.
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-22
+
+### Results
+Pressing `c` on a running VM, or running `sandbar code NAME`, opens VS Code in the workstation's browser. The server listens on the guest's loopback and requires a random token for each session. `internal/webeditor` holds the shared session and `internal/portforward` the forwarding it shares with the browser review. User docs, the security model and `AGENTS.md` are updated.
+
+### Noteworthy Events
+- **Code Review:** Failed. No result was produced, because the `st-code-review` skill is not installed in this repository. There is no JSON line to record, and no findings were acted on or ignored.
+- **Token failure reproduced:** VS Code's token cookie ignores the port, so two VMs on `127.0.0.1` signed each other out. Each VM now has its own `*.localhost` name. Whether this caused the user's earlier failure is not known.
+- **Page stalls traced to guest memory:** pages hung in 1.5 GB test VMs, and plain `ssh -L` did the same. With 2.3 GB, 10 of 10 reloads worked. Documented in troubleshooting.
+- **Test host ran out of memory once**, which killed a test VM during the first attempt. The run was repeated from a clean install.
+- **Typed Ctrl-C:** in tests with a stand-in server, `sandbar code` returned about a second before the guest finished stopping. The guest still cleaned up.
+
+### Necessary follow-ups
+- Confirm Safari and Firefox, then update the browser advice in `docs/using-sandbar/vscode.md`.
+- Proposed, not agreed: once `feat/ddev-socks-proxy` merges, move the editor onto its `StreamArgv` connection, with a fixed local port for each VM. Measure page load speed first.
+- `TestResetDiskFloorAndDispatch` appears to download a real base image and can leave it in the temporary directory. It predates this work.
