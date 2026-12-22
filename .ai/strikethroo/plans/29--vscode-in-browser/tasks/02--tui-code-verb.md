@@ -2,7 +2,7 @@
 id: 2
 group: "entry-points"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - go
@@ -18,10 +18,10 @@ Pressing `c` on a running VM's tile opens VS Code for it, using `internal/webedi
 `go`, `bubbletea`
 
 ## Acceptance Criteria
-- [ ] `go test ./internal/ui -race` passes, and changed golden files show only the new key
-- [ ] Tests show: the license prompt appears once and declining starts nothing; a second `c` while starting only reports it; `c` when ready reopens the URL; two VMs, and same-named VMs in two scopes, have separate sessions
-- [ ] Tests show that quit waits for every session's teardown, and that stop, restart, reset, delete and snapshot end that VM's session before acting
-- [ ] `c` is not offered on a stopped or building VM
+- [x] `go test ./internal/ui -race` passes, and changed golden files show only the new key
+- [x] Tests show: the license prompt appears once and declining starts nothing; a second `c` while starting only reports it; `c` when ready reopens the URL; two VMs, and same-named VMs in two scopes, have separate sessions
+- [x] Tests show that quit waits for every session's teardown, and that stop, restart, reset, delete and snapshot end that VM's session before acting
+- [x] `c` is not offered on a stopped or building VM
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -2,7 +2,7 @@
 id: 4
 group: "documentation"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - technical-writing
@@ -17,8 +17,8 @@ Update the user documentation and `AGENTS.md` for the `c` key and `sandbar code`
 `technical-writing`
 
 ## Acceptance Criteria
-- [ ] `uvx --with-requirements docs/requirements.txt mkdocs build --strict` passes (build to a scratch directory)
-- [ ] Every item in the plan's Documentation section is covered
+- [x] `uvx --with-requirements docs/requirements.txt mkdocs build --strict` passes (build to a scratch directory)
+- [x] Every item in the plan's Documentation section is covered
 
 Use your internal Todo tool to track these and keep on track.
 

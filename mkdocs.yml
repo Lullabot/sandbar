@@ -93,6 +93,7 @@ nav:
     - Get your code and data in and out: using-sandbar/code-and-data.md
     - Copy files and paste images: using-sandbar/files.md
     - Open a web server in your browser: using-sandbar/web-servers.md
+    - Edit files in VS Code in your browser: using-sandbar/vscode.md
     - Give a VM tokens and secrets: using-sandbar/secrets.md
     - Review changes in a browser: using-sandbar/review.md
     - Push your work and open a pull request: using-sandbar/landing.md

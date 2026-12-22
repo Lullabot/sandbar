@@ -239,11 +239,12 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Build the shared editor session package
 
-### Phase 2: Entry points and documentation
+### ✅ Phase 2: Entry points and documentation
+**Status:** completed
 **Parallel Tasks:**
-- Task 002: Add the `c` verb to the TUI (depends on: 001)
-- Task 003: Add `sandbar code NAME` (depends on: 001)
-- Task 004: Document the feature (depends on: 001)
+- ✔️ Task 002: Add the `c` verb to the TUI (depends on: 001)
+- ✔️ Task 003: Add `sandbar code NAME` (depends on: 001)
+- ✔️ Task 004: Document the feature (depends on: 001)
 
 ### Post-phase Actions
 
@@ -252,3 +253,19 @@ Run the plan's Self Validation, including the pre-PR gate, after Phase 2.
 ### Execution Summary
 - Total Phases: 2
 - Total Tasks: 4
+
+## Validation Status
+
+**Halted at the pre-PR gate (2026-12-22):** self validation step 4 also needs the user to confirm `c` in their own browser on their workstation. Nothing has been pushed and no PR is open.
+
+| Check | Result |
+| --- | --- |
+| Token in a real browser, local Lima | Passed: workbench loaded, no error dialog in 30 seconds, terminal wrote a file, reload worked |
+| Token in a real browser, remote Lima over SSH (loopback account) | Passed, the same steps |
+| No token, wrong token, foreign `Host` | 403 on both backends; 200 with the token |
+| Two VMs in one browser profile | Passed: 10 of 10 reloads with 2.3 GB VMs. With 1.5 GB VMs, pages stalled because the guests ran out of memory; documented in troubleshooting |
+| `c`, second `c`, license prompt, stop, quit | Passed in the real TUI |
+| Cleanup after quit, SIGINT and `kill -9` | No server process, token file or forward left |
+| `go test ./... -race`, coverage, vet, gofmt, strict docs build | Passed; coverage 90.5%, floor 90.2% |
+
+Not tested: macOS, arm64 guests, Proxmox, Safari and Firefox. The browser tests used headless Chromium on Linux.

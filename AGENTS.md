@@ -58,8 +58,8 @@ it is not where prose belongs.
   `SSHHost`, where Lima has already forwarded the guest port. Proxmox returns
   SSH arguments targeting the guest directly. Like `AttachArgv` and
   `RunArgv`, this method performs no I/O; tests check its arguments without
-  SSH, a network, or a VM. `internal/landreview` starts the returned command
-  and stops it when the review ends. There is no
+  SSH, a network, or a VM. `internal/portforward` starts the returned
+  command for `landreview` and `webeditor`, and stops it when the session ends. There is no
   process-global "the provider" anymore: `provider.BuildFleet`
   constructs one `Binding` (provider + registry.Scope) **per enabled
   Connection Profile** from `internal/profiles`' persisted store, so a
@@ -268,6 +268,60 @@ it is not where prose belongs.
   effect. The same command accepts a repo path for checkouts cloned later,
   links the skills into `.claude/skills/` for Claude Code, and also configures
   the user's active global Git excludes file.
+- `portforward` — the workstation half of reaching a guest port, shared by
+  `landreview` and `webeditor`: `FreePort` picks the near end of an `ssh -L`,
+  and `Start` runs a `ForwardArgv` command. Its stop function kills the child
+  AND waits for it to be reaped: returning earlier would leave the workstation
+  port held. `exited` closes when the forward dies by itself, so a session can
+  end with it. Keep this in one place, so "no forwarder outlives its session"
+  is implemented once.
+- `webeditor` — runs one browser VS Code session against one guest, for the
+  TUI's `c` and `sandbar code`: install the CLI if missing, start
+  `code serve-web`, forward its port, poll until it answers, open the browser,
+  stop everything. It follows `landreview`'s structure, but nothing in the
+  guest finishes a session, so it lasts until the caller cancels it. Each of
+  these rules is there for a reason:
+  - **Loopback and a random token, always.** The server serves a terminal, so
+    on a Proxmox VM's network address it would hand out a shell. Loopback alone
+    is not enough: without a token the server accepts any `Host` header
+    (measured), so a web page could reach it through DNS rebinding. Never fall
+    back to `--without-connection-token`.
+  - **The token travels over stdin**, never as an argument, so it is in no
+    process list in the guest. Everything shown to the user goes through
+    `clean`/`cleanErr`, which redact it, except the one URL they need.
+  - **The browser gets a per-VM `*.localhost` name** (`hostLabel`), never
+    `127.0.0.1`. VS Code's token cookie is scoped to the host name and ignores
+    the port, so with two sessions on `127.0.0.1`, opening one made a reload of
+    the other return 403 (reproduced). `--server-base-path` does not help. The
+    hash suffix keeps equal names in two profiles apart. sandbar's own
+    readiness probe still uses `127.0.0.1`, so it does not depend on the name
+    resolving. Only Chromium has been tested.
+  - **Stop by process group.** `code` starts `code-server` and `node` children
+    that survive a SIGTERM to `code` alone.
+  - **End of stdin is the stop signal.** It covers a clean stop, a dropped
+    connection and a killed sandbar alike, and in the last two sandbar cannot
+    run a cleanup command in the guest.
+  - **Stdin is an `os.Pipe` on purpose.** exec hands an `*os.File` to the child
+    directly. For an `io.Pipe` or any other reader it starts a copier that
+    `Wait` waits for, so a server that died by itself would go unnoticed for as
+    long as stdin stayed open.
+  - **The CLI and its data live in `/var/lib/sandbar/vscode`**, outside the
+    home: a reset that preserves the whole home would otherwise copy about
+    610 MB of re-downloadable files through the workstation. Extensions stay in
+    `~/.vscode-server`. An installed CLI that still runs is never updated.
+  - **Readiness has two budgets.** Nothing usable answering gives up after 30
+    seconds; a server that reports it is downloading gets 10 minutes. A full
+    guest `/tmp` looks like a download that never ends.
+  - **Ask for the license before calling `Run`.** Without a terminal the CLI
+    prints Microsoft's terms and starts anyway. `SaveLicenseAccepted` records
+    only a yes.
+  - **In the TUI, run anything that stops or removes a VM inside the editor
+    registry's `hold`** (`internal/ui/editor.go`). It ends the VM's session,
+    waits for the teardown and keeps `c` from starting another, because Lima
+    still reports the VM `Running` while it goes down. Quitting waits for every
+    session (`teardownQuitCmd`): cancelling without waiting would let sandbar
+    exit before the guest confirms. A session is not a job: it has no result,
+    and as a job it would mark the VM busy for hours.
 - `secrets`, `manage`, `browse`, `vm` — host-side secrets store (schema v3,
   now also keyed by connection scope — distinct from its pre-existing
   per-directory scope, see `docs/reference/files-and-state.md`), shared
@@ -303,7 +357,7 @@ changing command branding.
 
 Entrypoint: `cmd/sandbar/main.go`. Keep CLI operations consistent with their
 TUI equivalents: `sandbar create` is `n`, `sandbar reset` is `R`, `sandbar shell` is
-`S`, `sandbar template snapshot` is `t`, `sandbar land` is `l`, and
+`S`, `sandbar code` is `c`, `sandbar template snapshot` is `t`, `sandbar land` is `l`, and
 `sandbar paste-image` is `v`. Publishing is also
 available from the Landing pane. The CLI previously lacked the TUI's reset
 preserve options; shared operations prevent this kind of drift.
@@ -317,7 +371,7 @@ Create/reset checks and bookkeeping belong in `internal/manage`
 Create and the TUI build providers through `provider.BuildFleet` from the
 enabled profiles. A CLI create binds only its target profile; the TUI binds
 all enabled profiles. Commands acting on an existing VM
-(`reset`, `updates`, `shell`, `land`, `paste-image`) use `resolveVMProfile` to find its
+(`reset`, `updates`, `shell`, `code`, `land`, `paste-image`) use `resolveVMProfile` to find its
 owning profile through the marker, registry, then live listing.
 
 `sandbar updates NAME [--profile NAME] [--json]` reads the owning VM's marker

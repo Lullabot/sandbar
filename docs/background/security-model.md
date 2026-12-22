@@ -38,12 +38,13 @@ tenant or a determined attacker.
   - On a local VM, the guest can also connect to services listening on your
     workstation's loopback, through Lima's `host.lima.internal` address.
   - With remote Lima, the forwards land on the remote host's loopback. Your
-    workstation sees only what an SSH forward you set up asks for.
+    workstation sees only what an SSH forward asks for: one you set up, or the
+    one `sandbar` runs during a browser review or a VS Code session.
   - Publishing a port further (a cloudflared tunnel, an SSH forward) is
     always an explicit action.
 - **Pages a guest serves are untrusted content in your browser.** The browser
-  review and any development site in the VM are written by the guest and
-  loaded from a `127.0.0.1` origin on your workstation. The browser's
+  review, VS Code and any development site in the VM are served by the guest and
+  loaded from a loopback address on your workstation. The browser's
   same-origin rules still apply: such a page can send simple requests to
   other services on your loopback, but cannot read their responses unless
   that service allows cross-origin reads. Browsers
@@ -133,6 +134,22 @@ Together these mean: assume a `sandbar` VM can be fully compromised by whatever
 you run inside it, and rely on deletion — not defense — to recover. Nothing
 you do inside the VM is expected to reach your host filesystem except
 through the two deliberate exceptions above.
+
+## VS Code in the browser
+
+[VS Code in the browser](../using-sandbar/vscode.md) gives whoever can open it the VM's files and a terminal in the VM. Four things limit who that is and what the page can reach:
+
+- **It listens only on the VM's loopback address.** On a Proxmox VM, other machines on the network can't connect to it. sandbar reaches it through an SSH forward to `127.0.0.1` on your workstation. With Lima, it uses Lima's loopback forward, plus an SSH forward from your workstation when Lima runs on another machine.
+- **It requires a random token, new for each session.** Other users of your workstation, or of the machine that runs Lima, can reach the forwarded port but get a 403 without the token. The token also stops a web page you visit from reaching the server by pointing its own host name at `127.0.0.1` (DNS rebinding): without a token, the server accepts any host name.
+- **Each VM has its own `*.localhost` name in the browser.** VS Code keeps the token in a cookie, and browsers scope cookies by host name, not port. The separate name keeps that cookie away from pages at `127.0.0.1`, including those other VMs serve, and keeps two sessions from signing each other out.
+- **It ends with sandbar.** When sandbar exits, even if it is killed, the connection closes and the VM stops the server and deletes its copy of the token.
+
+What this does not cover:
+
+- **The token does not protect the session from the VM.** The token is in a file the VM's user can read, and that is the user your agent runs as. An agent can use the session, or change what the page shows you. Don't type a password or token into the page that you wouldn't give the VM.
+- **The page is untrusted content.** What this page says above about pages a guest serves applies to VS Code too, including requests to services on your workstation.
+- **The token is briefly visible on your workstation.** sandbar passes the full URL to the command that opens your browser, so other local users can see it with `ps` while that command runs. The URL also appears in sandbar's output. sandbar does not write the token to a file on your workstation.
+- **The download is checked by HTTPS only.** sandbar installs Microsoft's current stable release, so there is no fixed checksum to compare it with. The download runs only inside the VM.
 
 ## Landing: the audited counterpart to the no-host-mount boundary
 
@@ -315,7 +332,7 @@ config that's safe to share.
 
 ### Guest SSH host keys are pinned per VM
 
-`sandbar` records each Proxmox VM's SSH host key when it creates or resets the VM, and from then on connects to that VM only if the machine at its address proves it holds that key. Every connection is checked: commands, secrets, copies, `sandbar shell`, the Landing pane's commit and push, and the review port forward.
+`sandbar` records each Proxmox VM's SSH host key when it creates or resets the VM, and from then on connects to that VM only if the machine at its address proves it holds that key. Every connection is checked: commands, secrets, copies, `sandbar shell`, the Landing pane's commit and push, and the port forwards for a review or VS Code.
 
 The pin is needed because of where the address comes from. `sandbar` learns a Proxmox guest's address from the QEMU guest agent, and the agent runs inside the VM. A guest with root, which an agent has, can report any address, including one that belongs to another machine. Without the pin, `sandbar` would log in there with your `identity_path` key and send it what it sends the VM: secrets, a provisioning run, your terminal.
 

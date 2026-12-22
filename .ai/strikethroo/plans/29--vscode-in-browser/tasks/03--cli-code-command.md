@@ -2,7 +2,7 @@
 id: 3
 group: "entry-points"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - go
@@ -18,9 +18,9 @@ Add the CLI equivalent of `c`. It runs in the foreground until Ctrl-C.
 `go`, `cli`
 
 ## Acceptance Criteria
-- [ ] `go test ./cmd/sandbar -race` passes
-- [ ] `go run ./cmd/sandbar code -h` prints usage and exits 0
-- [ ] Tests cover: declining the license, no terminal without a stored yes, a VM that is not running, and Ctrl-C waiting for teardown and exiting 0
+- [x] `go test ./cmd/sandbar -race` passes
+- [x] `go run ./cmd/sandbar code -h` prints usage and exits 0
+- [x] Tests cover: declining the license, no terminal without a stored yes, a VM that is not running, and Ctrl-C waiting for teardown and exiting 0
 
 Use your internal Todo tool to track these and keep on track.
 

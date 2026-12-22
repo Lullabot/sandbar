@@ -1119,7 +1119,7 @@ func (m model) updateLanding(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		// Nothing is orphaned by staying alive. activeReview lives on the
 		// MODEL rather than on this pane precisely so its cancel func and
 		// done channel outlive the pane value (see its doc), quit still tears
-		// the session down through reviewTeardownQuitCmd, and requestQuit now
+		// the session down through teardownQuitCmd, and requestQuit now
 		// treats a live review as work in flight so quitting asks first.
 		// Cancelling is now something the user does on purpose, with the
 		// review key on the row being reviewed.
@@ -2370,7 +2370,7 @@ func (m *model) runLandingReview() tea.Cmd {
 // The review state is deliberately NOT cleared here. The landReviewDoneMsg
 // the cancellation produces is what clears it, and only once the session's
 // own teardown has actually finished — so a quit in the interval still finds
-// the handles it needs to wait on (reviewTeardownQuitCmd).
+// the handles it needs to wait on (teardownQuitCmd).
 func (m *model) cancelFocusedReview() bool {
 	if m.landing.cursor < 0 || m.landing.cursor >= len(m.landing.rows) {
 		return false
@@ -2682,45 +2682,51 @@ func (m *model) handleLandReviewDone(msg landReviewDoneMsg) {
 // user holding ctrl-c down must eventually get their terminal back, even if
 // the guest is somehow wedged past all reasonable expectation.
 //
+// It also covers a VS Code session, whose own teardown takes up to about 12
+// seconds against an unresponsive guest, both here and before a lifecycle
+// action (editorRegistry.hold).
+//
 // A var, not a const: a test shrinks it to prove the give-up path fires
 // without a real 15-second sleep.
 var quitTeardownTimeout = 15 * time.Second
 
-// reviewTeardownQuitCmd wraps tea.Quit so that quitting the whole program also tears down
-// any review the Landing pane left running, rather than orphaning its guest
+// teardownQuitCmd wraps tea.Quit so that quitting the whole program also tears
+// down every VS Code session (editor.go) and any review the Landing pane left
+// running, rather than orphaning its guest
 // server and forwarder child. It is called by board.go's quit(), which is the
 // ONE exit path this package has — the unconditional ctrl+c quit, 'q' with
 // nothing else in flight, and the confirmed "abandon work in flight" quit all
-// route through quit(), so all three tear the review down. quit() sets
+// route through quit(), so all three tear them down. quit() sets
 // model.quitting; this func must not, and does not, duplicate that. It does NOT touch m.jobs: a build or transfer left
 // running past quit is the pre-existing, accepted "abandon work in flight"
-// behaviour (see requestQuit's doc); only the review session — which this
-// pane, not the job registry, owns the teardown for — needs this extra step.
+// behaviour (see requestQuit's doc); only the review and the editors, whose
+// teardown the job registry does not own, need this extra step.
 //
 // Cancelling the context is NOT enough by itself, and that is measured, not
 // assumed: on a real Lima VM, calling m.review.cancel and returning tea.Quit()
 // immediately let the whole `sandbar` process exit — main() returns the instant
 // tea.Program.Run() does — while the goroutine actually killing the guest
 // server was still mid-flight (waiting on a `limactl shell` round trip),
-// orphaning it every time. So this BLOCKS on m.review.done (bounded by
-// quitTeardownTimeout) before returning the QuitMsg, which is safe to do
+// orphaning it every time. So this BLOCKS on m.review.done and every
+// editor's done (all within one quitTeardownTimeout) before returning the
+// QuitMsg, which is safe to do
 // here specifically: this func runs as its own tea.Cmd goroutine, off the
 // Update goroutine that renders the board, so holding it does not freeze the
 // UI — it only delays the moment the program actually exits, which is
 // exactly the tradeoff "do not orphan a guest process" requires.
-func (m *model) reviewTeardownQuitCmd() tea.Cmd {
-	cancel := m.review.cancel
-	done := m.review.done
+func (m *model) teardownQuitCmd() tea.Cmd {
+	review, editors := m.review, m.editors
 	return func() tea.Msg {
-		if cancel != nil {
-			cancel()
+		// Everything is cancelled before anything is waited for, so the
+		// teardowns overlap.
+		waits := editors.cancelAll()
+		if review.cancel != nil {
+			review.cancel()
 		}
-		if done != nil {
-			select {
-			case <-done:
-			case <-time.After(quitTeardownTimeout):
-			}
+		if review.done != nil {
+			waits = append(waits, review.done)
 		}
+		waitClosed(waits, quitTeardownTimeout)
 		return tea.Quit()
 	}
 }

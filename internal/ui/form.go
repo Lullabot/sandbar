@@ -1457,6 +1457,7 @@ func (m model) submitReset(cfg vm.CreateConfig) (tea.Model, tea.Cmd) {
 	// Capture the provider by value (see submitForm): the run closure runs on
 	// beginStream's goroutine and must not read the mutable m.members slice.
 	prov := m.formProvider()
+	editors, scope := m.editors, m.formScope
 	// The profile goes into the backup's manifest, so that if this reset fails
 	// after deleting the VM, `sandbar reset --from-backup` can find where to
 	// rebuild it without being told.
@@ -1468,6 +1469,7 @@ func (m model) submitReset(cfg vm.CreateConfig) (tea.Model, tea.Cmd) {
 		if _, err := agentprefs.LoadOrMigrate(prov.HostFiles(), c.BaseName); err != nil {
 			return err
 		}
+		defer editors.hold(scope, c.Name)()
 		// manage.Reset, as `sandbar reset` does: a reset that loses its SSH
 		// connection (a locked workstation's agent, a dropped network) waits for
 		// it and finishes instead of failing with the VM already deleted.
