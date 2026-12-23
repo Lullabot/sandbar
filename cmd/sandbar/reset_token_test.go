@@ -16,7 +16,7 @@ import (
 )
 
 func TestResetReusesSavedCloneToken(t *testing.T) {
-	for _, forge := range []string{"github", "gitlab", "self-hosted"} {
+	for _, forge := range []string{"github", "gitlab", "self-hosted", "enterprise-server"} {
 		for _, choice := range []string{"saved", "explicit", "absent"} {
 			t.Run(forge+"/"+choice, func(t *testing.T) {
 				isolateCreateState(t)
@@ -27,6 +27,10 @@ func TestResetReusesSavedCloneToken(t *testing.T) {
 					key, dir = "GITLAB_TOKEN", "gitlab.com/group"
 					if forge == "self-hosted" {
 						cfg.CloneURL, dir = "https://git.example.test/group/sub/repo", "git.example.test/group"
+					}
+					if forge == "enterprise-server" {
+						cfg.CloneURL, cfg.CloneForge = "https://ghes.example.test/org/repo", "github"
+						key, dir = "GH_ENTERPRISE_TOKEN", "ghes.example.test"
 					}
 				}
 				store, err := secrets.Load()

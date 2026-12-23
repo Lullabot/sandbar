@@ -13,8 +13,8 @@ type cloneTokenStore interface {
 }
 
 // SavedCloneToken returns only credentials applicable to the recorded project.
-// GitHub uses its global token; GitLab uses the most specific matching parent
-// scope, never a global token or credentials for another host or group.
+// GitHub uses its global token; GitLab and GitHub Enterprise Server use the most
+// specific matching parent scope, never a global token or credentials for another host or group.
 func SavedCloneToken(store cloneTokenStore, cfg vm.CreateConfig, scope registry.Scope) string {
 	if store == nil || cfg.CloneURL == "" {
 		return ""
@@ -24,7 +24,7 @@ func SavedCloneToken(store cloneTokenStore, cfg vm.CreateConfig, scope registry.
 	if key == "GH_TOKEN" {
 		return all[""][key]
 	}
-	if key != "GITLAB_TOKEN" {
+	if !vm.IsScopedCloneTokenKey(key) {
 		return ""
 	}
 	parent, ok := provision.OrgRelDir(cfg.CloneURL)
@@ -41,7 +41,7 @@ func SavedCloneToken(store cloneTokenStore, cfg vm.CreateConfig, scope registry.
 }
 
 // ResolveCloneToken leaves explicit credentials intact. Callers keep the
-// original config for post-success secret saving so an inherited GitLab token
+// original config for post-success secret saving so an inherited scoped token
 // is not copied into a new, more specific scope.
 func ResolveCloneToken(store cloneTokenStore, cfg vm.CreateConfig, scope registry.Scope) vm.CreateConfig {
 	if cfg.CloneToken == "" {
