@@ -312,6 +312,9 @@ func resetParsed(fs *flag.FlagSet, o *resetOptions) error {
 	if err := doReset(ctx, reg, p, cfg, scope, opts, os.Stdout, provenancer); err != nil {
 		return err
 	}
+	// The rebuilt VM has a new host-key pin (Proxmox) or possibly a new port
+	// (Lima), so its managed ssh config entry is rewritten, as after a create.
+	warnSSHConfig(manage.UpdateSSHConfig(ctx, p, target.ID, target.Name, name))
 	// The host secrets, applied into the rebuilt guest — the step `sandbar create
 	// --recreate` never took, which left a reset VM silently without the secrets
 	// the old one had until someone started it from the TUI. See settleSecrets.
