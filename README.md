@@ -62,6 +62,13 @@ for the model and
 [Proxmox VE Setup](https://lullabot.github.io/sandbar/latest/advanced/proxmox/)
 for the one-time host setup.
 
+## Editing in VS Code
+
+Press `c` on a running VM's tile, or run `sandbar code NAME`, to open VS Code
+in your browser with the VM's files and a terminal. sandbar downloads VS Code
+into the VM the first time. See
+[Edit files in VS Code in your browser](https://lullabot.github.io/sandbar/latest/using-sandbar/vscode/).
+
 ## Reviewing what Claude wrote
 
 Use `sandbar land NAME PATH --review` (or the Landing pane, `l`, then `v`) to

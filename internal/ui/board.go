@@ -596,7 +596,7 @@ func (m model) stopAllCmds(targets []boardVM) tea.Cmd {
 	var cmds []tea.Cmd
 	for sc, names := range byScope {
 		if p := m.provFor(sc); p != nil {
-			cmds = append(cmds, stopAllCmd(p, sc, names))
+			cmds = append(cmds, m.editors.holding(stopAllCmd(p, sc, names), sc, names...))
 		}
 	}
 	return tea.Batch(cmds...)
@@ -722,16 +722,17 @@ func (m *model) requestQuit() tea.Cmd {
 // the way out. One symbol is greppable; three hand-written assignments are an
 // invariant a fourth quit site can quietly break.
 //
-// It returns reviewTeardownQuitCmd rather than tea.Quit directly because a
-// Landing-pane review owns guest-side processes this model must kill on the
-// way out; that Cmd is what finally returns tea.Quit. Every exit routes here
+// It returns teardownQuitCmd rather than tea.Quit directly because a
+// Landing-pane review and every VS Code session (editor.go) own guest-side
+// processes this model must stop on the way out; that Cmd is what finally
+// returns tea.Quit. Every exit routes here
 // — ctrl+c (model.go), 'q' with nothing in flight, and the confirmed
 // "abandon work in flight" answer (updateConfirm, which REPLACES the
 // confirmation's run with this) — so the teardown cannot be skipped by
 // picking a different door.
 func (m *model) quit() tea.Cmd {
 	m.quitting = true
-	return m.reviewTeardownQuitCmd()
+	return m.teardownQuitCmd()
 }
 
 // updateBoard handles keys on the board. Order matters: a pending confirmation
@@ -1004,10 +1005,19 @@ func (m model) footerBandView() string {
 	if s := m.activityLineView(); s != "" {
 		lines = append(lines, s)
 	}
+	if m.confirm != nil {
+		// While a question is up the help bar is one short row, which is what
+		// leaves room for these. See confirmState.details.
+		for _, d := range m.confirm.details {
+			lines = append(lines, m.clipLine(d))
+		}
+	}
 	// Surface the name filter so it never hides tiles invisibly: a live prompt
 	// while typing, and a persistent indicator (with the key to clear it) once
 	// committed with enter.
 	switch {
+	case m.confirm != nil && len(m.confirm.details) > 0:
+		// The question needs the row, and the filter is still there after it.
 	case m.searching:
 		lines = append(lines, m.clipLine(statusStyle.Render("/"+m.searchQuery+"   enter: apply · esc: clear")))
 	case m.searchQuery != "" && m.boardSort == sortRunningFirst:

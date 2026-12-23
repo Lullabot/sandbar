@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/lullabot/sandbar/internal/checkouts"
+	"github.com/lullabot/sandbar/internal/portforward"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/vm"
 )
@@ -29,25 +30,6 @@ import (
 // real world. The orchestration's branching and teardown guarantees are
 // asserted there, over fakes; what is asserted here is that the production
 // defaults those fakes stand in for actually behave as claimed.
-
-// --- freePort ---
-
-func TestFreePortReturnsABindableLoopbackPort(t *testing.T) {
-	port, err := freePort()
-	if err != nil {
-		t.Fatalf("freePort: %v", err)
-	}
-	if port <= 0 || port > 65535 {
-		t.Fatalf("freePort = %d, want a usable TCP port", port)
-	}
-	// The port must have been RELEASED, not held: an ssh -L is about to bind
-	// this same number as the near end of the forward.
-	l, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
-	if err != nil {
-		t.Fatalf("listening on the port freePort just returned: %v", err)
-	}
-	_ = l.Close()
-}
 
 // --- probeHTTP ---
 
@@ -235,7 +217,7 @@ func TestProbeHTTPRejectsAForeignListener(t *testing.T) {
 }
 
 func TestProbeHTTPFailsWhenNothingIsListening(t *testing.T) {
-	port, err := freePort()
+	port, err := portforward.FreePort()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -285,54 +267,6 @@ func TestProbeHTTPRejectsAListenerThatNeverAnswers(t *testing.T) {
 				t.Error("probeHTTP reported ready against a socket that never answered — a bare dial would have, which is exactly the bug this guards")
 			}
 		})
-	}
-}
-
-// --- startForwardChild ---
-
-// TestStartForwardChildKillsAndReapsTheChild is the anti-orphan guarantee at
-// the level that actually spawns a process. stop() returning is only
-// meaningful because it waits on cmd.Wait(), which the OS answers solely once
-// the child is gone — so a stop() that returns in well under the child's own
-// 60-second lifetime IS the proof that it was killed and reaped, with no pid
-// probing (and no platform assumption) needed.
-func TestStartForwardChildKillsAndReapsTheChild(t *testing.T) {
-	sh, err := exec.LookPath("sh")
-	if err != nil {
-		t.Skip("no sh binary; this test needs a real long-lived child")
-	}
-
-	var out lockedBuffer
-	// `exec sleep` so the process the child context kills is the sleeping one
-	// itself, not a shell holding it.
-	stop, err := startForwardChild(context.Background(), []string{sh, "-c", "echo forwarding; exec sleep 60"}, &out)
-	if err != nil {
-		t.Fatalf("startForwardChild: %v", err)
-	}
-
-	// Wait for the child to prove it is really running before killing it,
-	// so a start that silently failed cannot pass this test.
-	deadline := time.Now().Add(5 * time.Second)
-	for !strings.Contains(out.String(), "forwarding") {
-		if time.Now().After(deadline) {
-			t.Fatalf("the forwarder child never produced output; got %q", out.String())
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-
-	start := time.Now()
-	stop()
-	if elapsed := time.Since(start); elapsed > 10*time.Second {
-		t.Errorf("stop() took %s; it must kill the forwarder, not wait out its 60s lifetime", elapsed)
-	}
-}
-
-func TestStartForwardChildReportsAStartFailure(t *testing.T) {
-	if _, err := startForwardChild(context.Background(), []string{filepath.Join(t.TempDir(), "no-such-binary")}, os.Stderr); err == nil {
-		t.Error("startForwardChild with a nonexistent binary returned nil, want an error")
-	}
-	if _, err := startForwardChild(context.Background(), nil, os.Stderr); err == nil {
-		t.Error("startForwardChild with an empty argv returned nil, want an error")
 	}
 }
 
@@ -511,7 +445,7 @@ func TestStopServerScriptKillsOnlyTheReviewServer(t *testing.T) {
 	// considers it the review server.
 	listen := func(t *testing.T, marker string) (int, *exec.Cmd) {
 		t.Helper()
-		port, err := freePort()
+		port, err := portforward.FreePort()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -580,7 +514,7 @@ time.sleep(120)`
 	})
 
 	t.Run("is a harmless no-op when nothing is listening", func(t *testing.T) {
-		port, err := freePort()
+		port, err := portforward.FreePort()
 		if err != nil {
 			t.Fatal(err)
 		}

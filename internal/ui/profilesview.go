@@ -438,6 +438,11 @@ func (m *model) rebuildMember(p profiles.Profile) tea.Cmd {
 
 	i, exists := m.memberIndexByProfileID(p.ID)
 	if exists {
+		if old := m.members[i].scope; old != scope {
+			// The edit moved the profile to another connection, which takes the
+			// old one's tiles off the board. See disableProfile.
+			m.editors.cancelScope(old)
+		}
 		m.members[i] = mem
 	} else {
 		i = len(m.members)
@@ -499,6 +504,9 @@ func (m *model) disableProfile(id string) {
 	}
 	m.profileMsg = ""
 	if i, exists := m.memberIndexByProfileID(id); exists {
+		// Its tiles leave the board, and with them the only way to end or
+		// reopen a VS Code session on its VMs.
+		m.editors.cancelScope(m.members[i].scope)
 		m.members[i].prov = nil
 		m.members[i].state = connDisabled
 		m.members[i].lastErr = nil
@@ -544,6 +552,7 @@ func (m *model) deleteProfile(id string) {
 	m.profileMsg = "deleted " + p.Name
 	if i, exists := m.memberIndexByProfileID(id); exists {
 		scope := m.members[i].scope
+		m.editors.cancelScope(scope)
 		for _, name := range m.heartbeats.names(scope) {
 			m.heartbeats.stop(scope, name)
 		}
