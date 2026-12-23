@@ -25,6 +25,9 @@ You need:
 
 Note: The first VM downloads sandbar's base image (about 1 GB), and the first `ddev start` downloads DDEV's container images.
 
+!!! tip "Setting up a Drupal project for your team?"
+    [Prepare a Drupal project for sandbar](../using-sandbar/prepare-a-drupal-project.md) lists what to change in a repository so it works well, and safely, in a VM.
+
 ## 1. Open the board
 
 In a terminal, from any directory, run:
