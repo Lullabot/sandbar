@@ -2615,7 +2615,7 @@ not a prompt.</p>
 <td><code>--clone-forge</code></td>
 <td>string</td>
 <td><code>auto</code></td>
-<td><code>auto</code>, <code>github</code>, or <code>gitlab</code>. Auto detects <code>github.com</code> and <code>gitlab.com</code>; select <code>gitlab</code> for self-hosted GitLab.</td>
+<td><code>auto</code>, <code>github</code>, or <code>gitlab</code>. Auto detects <code>github.com</code>, GitHub Enterprise Cloud sites at <code>*.ghe.com</code>, and <code>gitlab.com</code>; select <code>gitlab</code> for self-hosted GitLab, or <code>github</code> for GitHub Enterprise Server on its own domain.</td>
 </tr>
 <tr>
 <td><code>--recreate</code></td>
@@ -2822,16 +2822,24 @@ anywhere in the underlying role's defaults, it does not apply to anything
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>op<span class="w"> </span><span class="nb">read</span><span class="w"> </span>op://Private/github/token<span class="w"> </span><span class="p">|</span><span class="w"> </span>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>myproj<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--clone-url<span class="w"> </span>https://github.com/org/repo.git<span class="w"> </span>--clone-token-file<span class="w"> </span>-
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># Clone from a self-hosted GitLab instance (explicit forge selection required).</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>tools<span class="w"> </span>--clone-url<span class="w"> </span>https://git.example.internal/platform/tools/app.git<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--clone-forge<span class="w"> </span>gitlab<span class="w"> </span>--clone-token-file<span class="w"> </span>~/.config/sandbar/gitlab.token
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># Clone from GitHub Enterprise Cloud at ghe.com (detected automatically).</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>myproj<span class="w"> </span>--clone-url<span class="w"> </span>https://acme.ghe.com/org/repo.git<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">  </span>--clone-token-file<span class="w"> </span>~/.config/sandbar/ghe.token
 <a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Non-default resources, explicit identity.</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>big<span class="w"> </span>--cpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--memory<span class="w"> </span>16GiB<span class="w"> </span>--disk<span class="w"> </span>200GiB<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span>--git-name<span class="w"> </span><span class="s2">"Jane Dev"</span><span class="w"> </span>--git-email<span class="w"> </span>jane@example.com
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Clone from a GitHub Enterprise Server (explicit forge selection required).</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>myproj<span class="w"> </span>--clone-url<span class="w"> </span>https://github.example.internal/org/repo.git<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span>--clone-forge<span class="w"> </span>github<span class="w"> </span>--clone-token-file<span class="w"> </span>~/.config/sandbar/ghes.token
 <a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="c1"># Create on a specific connection profile (see Connection Profiles).</span>
-<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--profile<span class="w"> </span>work
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="c1"># Clone from a self-hosted GitLab instance (explicit forge selection required).</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>tools<span class="w"> </span>--clone-url<span class="w"> </span>https://git.example.internal/platform/tools/app.git<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">  </span>--clone-forge<span class="w"> </span>gitlab<span class="w"> </span>--clone-token-file<span class="w"> </span>~/.config/sandbar/gitlab.token
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="c1"># Non-default resources, explicit identity.</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>big<span class="w"> </span>--cpus<span class="w"> </span><span class="m">8</span><span class="w"> </span>--memory<span class="w"> </span>16GiB<span class="w"> </span>--disk<span class="w"> </span>200GiB<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">  </span>--git-name<span class="w"> </span><span class="s2">"Jane Dev"</span><span class="w"> </span>--git-email<span class="w"> </span>jane@example.com
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="c1"># Create on a specific connection profile (see Connection Profiles).</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>sandbar<span class="w"> </span>create<span class="w"> </span>--profile<span class="w"> </span>work
 </code></pre></div>
 <h3 id="verified-help-output">Verified <code>--help</code> output</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ sandbar create --help
@@ -2854,9 +2862,9 @@ anywhere in the underlying role's defaults, it does not apply to anything
 <a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>  -base-name string
 <a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        Base image instance name (default "sandbar-base")
 <a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>  -clone-forge string
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    Git service: auto detects github.com and gitlab.com; choose gitlab for self-hosted GitLab (default "auto")
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    Git service: auto detects github.com, *.ghe.com and gitlab.com; choose gitlab or github for a self-hosted server (default "auto")
 <a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>  -clone-token string
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    Token for github.com or gitlab.com (self-hosted GitLab: --clone-forge gitlab); visible to other local users in the process list, so prefer --clone-token-file
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    Token for github.com, *.ghe.com or gitlab.com (self-hosted server: --clone-forge gitlab or github); visible to other local users in the process list, so prefer --clone-token-file
 <a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>  -clone-token-file PATH
 <a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>        Read the clone token from PATH (mode 0600; - reads stdin) so it stays out of this process's argv; cannot be combined with --clone-token
 <a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>  -clone-url string
@@ -3106,7 +3114,8 @@ is also no <code>--rebuild</code>, which replaces the shared base image and belo
 <p>A reset ends by writing the VM's host-stored <a href="../../using-sandbar/secrets/">secrets</a> into the
 rebuilt guest, so the VM comes back with the environment it had. <code>sandbar create</code>
 does the same after a build, and additionally records <code>--clone-token</code> as the
-<code>GH_TOKEN</code> secret for GitHub or scoped <code>GITLAB_TOKEN</code> for GitLab so it can be
+<code>GH_TOKEN</code> secret for GitHub, or a scoped <code>GITLAB_TOKEN</code> for GitLab or
+<code>GH_ENTERPRISE_TOKEN</code> for GitHub Enterprise Server, so it can be
 rotated later without a rebuild. See <a href="../../using-sandbar/secrets/#github-and-gitlab-tokens">GitHub and GitLab tokens</a>.</p>
 <h3 id="verified-help-output_1">Verified <code>--help</code> output</h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ sandbar reset --help

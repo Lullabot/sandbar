@@ -1000,10 +1000,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#gitlab-and-drupalorg" class="md-nav__link">
+  <a href="#github-enterprise-gitlab-and-drupalorg" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GitLab and drupal.org
+        GitHub Enterprise, GitLab and drupal.org
       
     </span>
   </a>
@@ -1979,10 +1979,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#gitlab-and-drupalorg" class="md-nav__link">
+  <a href="#github-enterprise-gitlab-and-drupalorg" class="md-nav__link">
     <span class="md-ellipsis">
       
-        GitLab and drupal.org
+        GitHub Enterprise, GitLab and drupal.org
       
     </span>
   </a>
@@ -2082,7 +2082,7 @@
 <ul>
 <li><strong>The VM needs push access.</strong> Its token needs write access to the repository, such as <em>Contents: Read and write</em> on GitHub. See <a href="../secrets/#github-and-gitlab-tokens">Give a VM tokens and secrets</a>.</li>
 <li><strong>The VM is running.</strong></li>
-<li><strong>To open pull requests directly from the board, the repository must be on GitHub,</strong> and the <a href="https://cli.github.com/">GitHub CLI</a>, <code>gh</code>, is installed and signed in on your workstation (<code>gh auth login</code>). Its token (the one on your workstation) needs <em>Pull requests: Read and write</em> on a fine-grained token, or the <code>repo</code> or <code>public_repo</code> scope on a classic one. Without <code>gh</code>, sandbar opens GitHub's compare page instead, where you can open the pull request yourself.</li>
+<li><strong>To open pull requests directly from the board, the repository must be on github.com,</strong> and the <a href="https://cli.github.com/">GitHub CLI</a>, <code>gh</code>, is installed and signed in on your workstation (<code>gh auth login</code>). Its token (the one on your workstation) needs <em>Pull requests: Read and write</em> on a fine-grained token, or the <code>repo</code> or <code>public_repo</code> scope on a classic one. Without <code>gh</code>, sandbar opens GitHub's compare page instead, where you can open the pull request yourself.</li>
 </ul>
 <h2 id="the-recommended-workflow">The recommended workflow</h2>
 <p>We recommend that agents work on branches and that every change reaches your project through a pull request you open and review:</p>
@@ -2186,7 +2186,7 @@
 </tr>
 <tr>
 <td><em>pushed on gitlab.com (no landing action)</em></td>
-<td>The branch is pushed to a Git host other than GitHub</td>
+<td>The branch is pushed to a Git host other than github.com</td>
 <td>Nothing</td>
 </tr>
 <tr>
@@ -2210,8 +2210,8 @@
 <li><code>--web</code> opens the branch's page on GitHub, which shows its pull request if it has one. It doesn't use <code>gh</code>.</li>
 </ul>
 <p><code>PATH</code> is a path from the list. For details on every flag, see <a href="../../reference/cli/#sandbar-land-name"><code>sandbar land</code></a>.</p>
-<h2 id="gitlab-and-drupalorg">GitLab and drupal.org</h2>
-<p>Opening and showing pull requests works for GitHub only. For GitLab, <em>commit + push</em> and <em>push</em> work, using the VM's scoped <code>GITLAB_TOKEN</code>; open the merge request on GitLab yourself.</p>
+<h2 id="github-enterprise-gitlab-and-drupalorg">GitHub Enterprise, GitLab and drupal.org</h2>
+<p>Opening and showing pull requests works for github.com only. For GitHub Enterprise, at <code>ghe.com</code> or on your own domain, <em>commit + push</em> and <em>push</em> work, using the VM's token; open the pull request on your site yourself. For GitLab, <em>commit + push</em> and <em>push</em> work, using the VM's scoped <code>GITLAB_TOKEN</code>; open the merge request on GitLab yourself.</p>
 <p>A checkout cloned from drupal.org can't push, because no drupal.org credential goes into a VM. Its row offers <em>publish to drupal.org</em> instead, when your workstation has a drupal.org token. See <a href="../../advanced/drupalorg-publishing/">Publish to a drupal.org issue fork</a>.</p>
 <h2 id="if-something-goes-wrong">If something goes wrong</h2>
 <h3 id="landing-says-gh-isnt-usable">Landing says <code>gh</code> isn't usable</h3>
