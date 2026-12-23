@@ -3359,24 +3359,27 @@ key uses — see <a href="../../using-sandbar/landing/">Push your work and open 
 <a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>--web never needs gh: it opens a constructed GitHub URL, which redirects to
 <a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>an existing PR for the branch on its own.
 <a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a>
-<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>--review needs no pushed branch, no remote and no gh at all: it runs a review
-<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>server inside the VM against PATH, opens it in a browser on this machine, and
-<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>blocks until you finish the review — which writes review.xml into PATH inside
-<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>the VM, where the agent can read it. Nothing leaves the VM. The review tool is
-<a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>part of every base image; a base older than the tool itself picks it up on the
-<a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>next 'sandbar create'.
-<a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>
-<a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a>A review.xml already in PATH is carried into the new review, so comments you
-<a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a>wrote earlier are there to keep, edit or drop. Nothing ever removes that file
-<a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a>on its own, so --clean is how you start over: it deletes the saved review and
-<a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a>its walkthrough sidecar first. A repository cloned during provisioning already
-<a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a>has the review tool's assistant skills. For a repository cloned later, run
-<a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a>`self-review-install-skills PATH` inside the VM; it installs the skills and
-<a id="__codelineno-10-31" name="__codelineno-10-31" href="#__codelineno-10-31"></a>keeps them and the review files out of `git status`.
-<a id="__codelineno-10-32" name="__codelineno-10-32" href="#__codelineno-10-32"></a>
-<a id="__codelineno-10-33" name="__codelineno-10-33" href="#__codelineno-10-33"></a>The named VM must already exist and be running (see 'sandbar' to list
-<a id="__codelineno-10-34" name="__codelineno-10-34" href="#__codelineno-10-34"></a>instances, or 'sandbar create' to make one). If NAME is managed under more than
-<a id="__codelineno-10-35" name="__codelineno-10-35" href="#__codelineno-10-35"></a>one connection profile, --profile picks which one to act on.
+<a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>--pr and --web work for checkouts from github.com, and from the GitHub
+<a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>Enterprise host of the repository URL NAME was created with.
+<a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>
+<a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>--review needs no pushed branch, no remote and no gh at all: it runs a review
+<a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>server inside the VM against PATH, opens it in a browser on this machine, and
+<a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>blocks until you finish the review — which writes review.xml into PATH inside
+<a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>the VM, where the agent can read it. Nothing leaves the VM. The review tool is
+<a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a>part of every base image; a base older than the tool itself picks it up on the
+<a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a>next 'sandbar create'.
+<a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a>
+<a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a>A review.xml already in PATH is carried into the new review, so comments you
+<a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a>wrote earlier are there to keep, edit or drop. Nothing ever removes that file
+<a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a>on its own, so --clean is how you start over: it deletes the saved review and
+<a id="__codelineno-10-31" name="__codelineno-10-31" href="#__codelineno-10-31"></a>its walkthrough sidecar first. A repository cloned during provisioning already
+<a id="__codelineno-10-32" name="__codelineno-10-32" href="#__codelineno-10-32"></a>has the review tool's assistant skills. For a repository cloned later, run
+<a id="__codelineno-10-33" name="__codelineno-10-33" href="#__codelineno-10-33"></a>`self-review-install-skills PATH` inside the VM; it installs the skills and
+<a id="__codelineno-10-34" name="__codelineno-10-34" href="#__codelineno-10-34"></a>keeps them and the review files out of `git status`.
+<a id="__codelineno-10-35" name="__codelineno-10-35" href="#__codelineno-10-35"></a>
+<a id="__codelineno-10-36" name="__codelineno-10-36" href="#__codelineno-10-36"></a>The named VM must already exist and be running (see 'sandbar' to list
+<a id="__codelineno-10-37" name="__codelineno-10-37" href="#__codelineno-10-37"></a>instances, or 'sandbar create' to make one). If NAME is managed under more than
+<a id="__codelineno-10-38" name="__codelineno-10-38" href="#__codelineno-10-38"></a>one connection profile, --profile picks which one to act on.
 </code></pre></div>
 <p>With no <code>PATH</code> or flags, <code>sandbar land NAME</code> prints a table (<code>PATH KIND BRANCH
 PUSH PR</code>) of every checkout the sweep found, including a count of the commits
@@ -3389,7 +3392,7 @@ rather than <code>unpushed (+0)</code>: there is nothing there to lose.</p>
 listing, and are mutually exclusive. <code>--clean</code> modifies <code>--review</code>: it
 discards any review already saved in that checkout before starting, and is
 refused (rather than ignored) alongside any other action.</p>
-<p><code>--pr</code> and <code>--web</code> refuse a checkout that isn't pushed or has no recognized remote. <code>sandbar land</code> doesn't commit or push. For what each action does, see <a href="../../using-sandbar/landing/#use-the-command-line">Push your work and open a pull request</a> and <a href="../../using-sandbar/review/">Review changes in a browser</a>.</p>
+<p><code>--pr</code> and <code>--web</code> refuse a checkout that isn't pushed, has no recognized remote, or is on any other host; the listing shows <em>other host</em> for those. <code>sandbar land</code> doesn't commit or push. For what each action does, see <a href="../../using-sandbar/landing/#use-the-command-line">Push your work and open a pull request</a> and <a href="../../using-sandbar/review/">Review changes in a browser</a>.</p>
 <p>For finishing, resuming and applying a review, see <a href="../../using-sandbar/review/">Review changes in a browser</a>.</p>
 <h2 id="sandbar-publish-name-path-issue"><code>sandbar publish NAME PATH [ISSUE]</code></h2>
 <p>Publish <code>PATH</code>'s local commits (inside the VM named <code>NAME</code>) to the
