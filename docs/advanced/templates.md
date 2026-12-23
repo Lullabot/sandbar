@@ -6,6 +6,8 @@ A template holds project or team setup on top of the base. This might include ex
 
 We recommend a template over changing the shared base image (`sandbar-base`). Every VM shares the base, so changing it is expensive and rare. Your templates can change and branch while the base stays stable.
 
+For small or personal setup, or anything that should be current in every VM, use a script instead. See [Choose a script or a template](lifecycle-scripts.md#choose-a-script-or-a-template).
+
 This page covers:
 
 - Saving a VM as a template.
@@ -140,6 +142,7 @@ The two are independent. You can have a current base and a stale template, whose
 ## Related
 
 - [Create and manage VMs](../using-sandbar/manage-vms.md): the *New VM* form and `sandbar create`.
+- [Run your own scripts in a VM](lifecycle-scripts.md): setup that runs after each create, reset or start.
 - [Reset or update a VM](../using-sandbar/reset.md): resets and update notices.
 - [Give a VM tokens and secrets](../using-sandbar/secrets.md): keep credentials out of the disk.
 - [`sandbar template`](../reference/cli.md#sandbar-template): every flag.

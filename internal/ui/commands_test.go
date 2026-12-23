@@ -72,10 +72,13 @@ func (f *secretsFakeRunner) StreamOut(ctx context.Context, stdin io.Reader, out 
 // invocation targeting the VM) carrying the VM's stored pairs on stdin, run
 // as the given guest user.
 func TestStartAppliesSecretsAfterSuccessfulStart(t *testing.T) {
+	// The Shell-call counts below assume no lifecycle scripts; keep the
+	// developer's own ~/.config/sandbar/scripts out of them.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	fr := &secretsFakeRunner{}
 	cli := lima.New(fr)
 
-	msg := startCmd(testProvider(cli), registry.LocalScope, "claude", "ada", map[string]map[string]string{"": {"GH_TOKEN": "ghp_x"}})()
+	msg := startCmd(testProvider(cli), registry.LocalScope, "claude", "ada", "local", map[string]map[string]string{"": {"GH_TOKEN": "ghp_x"}})()
 	done, ok := msg.(actionDoneMsg)
 	if !ok {
 		t.Fatalf("startCmd's tea.Cmd returned %T, want actionDoneMsg", msg)
@@ -110,10 +113,13 @@ func TestStartAppliesSecretsAfterSuccessfulStart(t *testing.T) {
 
 // (b) A failing Start must not be followed by an ApplySecrets call at all.
 func TestStartFailureSkipsApplySecrets(t *testing.T) {
+	// The Shell-call counts below assume no lifecycle scripts; keep the
+	// developer's own ~/.config/sandbar/scripts out of them.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	fr := &secretsFakeRunner{failOutput: true}
 	cli := lima.New(fr)
 
-	msg := startCmd(testProvider(cli), registry.LocalScope, "claude", "ada", map[string]map[string]string{"": {"A": "1"}})()
+	msg := startCmd(testProvider(cli), registry.LocalScope, "claude", "ada", "local", map[string]map[string]string{"": {"A": "1"}})()
 	done, ok := msg.(actionDoneMsg)
 	if !ok {
 		t.Fatalf("startCmd's tea.Cmd returned %T, want actionDoneMsg", msg)
@@ -129,10 +135,13 @@ func TestStartFailureSkipsApplySecrets(t *testing.T) {
 // restartCmd is not redundant with startCmd (it drives cli.Stop/cli.Start
 // directly), so it needs its own coverage of the apply-after-start step.
 func TestRestartAppliesSecretsAfterSuccessfulStart(t *testing.T) {
+	// The Shell-call counts below assume no lifecycle scripts; keep the
+	// developer's own ~/.config/sandbar/scripts out of them.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	fr := &secretsFakeRunner{}
 	cli := lima.New(fr)
 
-	msg := restartCmd(testProvider(cli), registry.LocalScope, "claude", "ada", map[string]map[string]string{"": {"GH_TOKEN": "ghp_x"}})()
+	msg := restartCmd(testProvider(cli), registry.LocalScope, "claude", "ada", "local", map[string]map[string]string{"": {"GH_TOKEN": "ghp_x"}})()
 	done, ok := msg.(actionDoneMsg)
 	if !ok {
 		t.Fatalf("restartCmd's tea.Cmd returned %T, want actionDoneMsg", msg)
@@ -152,10 +161,13 @@ func TestRestartAppliesSecretsAfterSuccessfulStart(t *testing.T) {
 // instead. Routed through Update, the status line shows both "ok" and the
 // warning text — never one without the other.
 func TestSecretsWarnNotFailOnApplyFailure(t *testing.T) {
+	// The Shell-call counts below assume no lifecycle scripts; keep the
+	// developer's own ~/.config/sandbar/scripts out of them.
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	fr := &secretsFakeRunner{failStream: true}
 	cli := lima.New(fr)
 
-	msg := startCmd(testProvider(cli), registry.LocalScope, "claude", "ada", map[string]map[string]string{"": {"A": "1"}})()
+	msg := startCmd(testProvider(cli), registry.LocalScope, "claude", "ada", "local", map[string]map[string]string{"": {"A": "1"}})()
 	done, ok := msg.(actionDoneMsg)
 	if !ok {
 		t.Fatalf("startCmd's tea.Cmd returned %T, want actionDoneMsg", msg)
