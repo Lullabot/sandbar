@@ -79,12 +79,12 @@ func TestLifecycleScriptsDirHonoursXDGConfigHome(t *testing.T) {
 
 func TestRunLifecycleScriptsDiscoveryOrderAndArgv(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	writeLifecycleScript(t, LifecycleAfterCreate, "20-second", "#!/bin/sh\necho two\n", 0o755)
-	writeLifecycleScript(t, LifecycleAfterCreate, "10-first", "#!/bin/sh\necho one\n", 0o700)
-	writeLifecycleScript(t, LifecycleAfterCreate, "B-upper", "#!/bin/sh\necho B\n", 0o755)
-	writeLifecycleScript(t, LifecycleAfterCreate, ".hidden", "#!/bin/sh\n", 0o755)
-	writeLifecycleScript(t, LifecycleAfterCreate, "notes.txt", "not executable\n", 0o644)
-	if err := os.Mkdir(filepath.Join(LifecycleScriptsDir(), LifecycleAfterCreate, "subdir"), 0o755); err != nil {
+	writeLifecycleScript(t, LifecyclePostCreate, "20-second", "#!/bin/sh\necho two\n", 0o755)
+	writeLifecycleScript(t, LifecyclePostCreate, "10-first", "#!/bin/sh\necho one\n", 0o700)
+	writeLifecycleScript(t, LifecyclePostCreate, "B-upper", "#!/bin/sh\necho B\n", 0o755)
+	writeLifecycleScript(t, LifecyclePostCreate, ".hidden", "#!/bin/sh\n", 0o755)
+	writeLifecycleScript(t, LifecyclePostCreate, "notes.txt", "not executable\n", 0o644)
+	if err := os.Mkdir(filepath.Join(LifecycleScriptsDir(), LifecyclePostCreate, "subdir"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// A symlink to an executable regular file counts; one to a directory
@@ -93,18 +93,18 @@ func TestRunLifecycleScriptsDiscoveryOrderAndArgv(t *testing.T) {
 	if err := os.WriteFile(target, []byte("#!/bin/sh\necho linked\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(target, filepath.Join(LifecycleScriptsDir(), LifecycleAfterCreate, "30-linked")); err != nil {
+	if err := os.Symlink(target, filepath.Join(LifecycleScriptsDir(), LifecyclePostCreate, "30-linked")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(t.TempDir(), filepath.Join(LifecycleScriptsDir(), LifecycleAfterCreate, "40-dirlink")); err != nil {
+	if err := os.Symlink(t.TempDir(), filepath.Join(LifecycleScriptsDir(), LifecyclePostCreate, "40-dirlink")); err != nil {
 		t.Fatal(err)
 	}
 	// Another lifecycle's scripts must not run.
-	writeLifecycleScript(t, LifecycleAfterStart, "00-other", "#!/bin/sh\n", 0o755)
+	writeLifecycleScript(t, LifecyclePostStart, "00-other", "#!/bin/sh\n", 0o755)
 
 	g := &lifecycleGuest{}
 	var out bytes.Buffer
-	warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecycleAfterCreate, &out)
+	warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecyclePostCreate, &out)
 	if len(warns) != 0 {
 		t.Fatalf("unexpected warnings: %q", warns)
 	}
@@ -117,7 +117,7 @@ func TestRunLifecycleScriptsDiscoveryOrderAndArgv(t *testing.T) {
 	secs := "300"
 	for i, name := range wantNames {
 		want := []string{"sudo", "-H", "-u", "andy", "bash", "-c", lifecycleRunnerScript,
-			"sandbar-lifecycle", name, "vm1", "local", LifecycleAfterCreate, secs}
+			"sandbar-lifecycle", name, "vm1", "local", LifecyclePostCreate, secs}
 		if !reflect.DeepEqual(g.argvs[i], want) {
 			t.Errorf("call %d argv = %q, want %q", i, g.argvs[i], want)
 		}
@@ -125,7 +125,7 @@ func TestRunLifecycleScriptsDiscoveryOrderAndArgv(t *testing.T) {
 	if !strings.Contains(g.stdins[0], "echo one") || !strings.Contains(g.stdins[2], "echo linked") {
 		t.Errorf("script bodies not streamed on stdin: %q", g.stdins)
 	}
-	if !strings.Contains(out.String(), "==> lifecycle after-create: 10-first") {
+	if !strings.Contains(out.String(), "==> lifecycle post-create: 10-first") {
 		t.Errorf("missing per-script header in output: %q", out.String())
 	}
 	if strings.Contains(lifecycleRunnerScript, "10-first") {
@@ -136,7 +136,7 @@ func TestRunLifecycleScriptsDiscoveryOrderAndArgv(t *testing.T) {
 func TestRunLifecycleScriptsMissingDirMakesNoGuestContact(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	g := &lifecycleGuest{}
-	warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecycleAfterReset, io.Discard)
+	warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecyclePostReset, io.Discard)
 	if len(warns) != 0 || len(g.argvs) != 0 {
 		t.Fatalf("missing dir: warnings %q, calls %d; want none", warns, len(g.argvs))
 	}
@@ -149,11 +149,11 @@ func TestRunLifecycleScriptsUnreadableDirIsOneWarning(t *testing.T) {
 	if err := os.MkdirAll(LifecycleScriptsDir(), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(LifecycleScriptsDir(), LifecycleAfterStart), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(LifecycleScriptsDir(), LifecyclePostStart), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	g := &lifecycleGuest{}
-	warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecycleAfterStart, io.Discard)
+	warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecyclePostStart, io.Discard)
 	if len(warns) != 1 || len(g.argvs) != 0 {
 		t.Fatalf("got warnings %q and %d calls; want one warning, no calls", warns, len(g.argvs))
 	}
@@ -183,10 +183,10 @@ func TestRunLifecycleScriptsFailuresWarnAndContinue(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-			writeLifecycleScript(t, LifecycleAfterCreate, "10-fail", "#!/bin/sh\n# FAIL\n", 0o755)
-			writeLifecycleScript(t, LifecycleAfterCreate, "20-ok", "#!/bin/sh\n", 0o755)
+			writeLifecycleScript(t, LifecyclePostCreate, "10-fail", "#!/bin/sh\n# FAIL\n", 0o755)
+			writeLifecycleScript(t, LifecyclePostCreate, "20-ok", "#!/bin/sh\n", 0o755)
 			g := &lifecycleGuest{failSubstr: "FAIL", failErr: tc.err}
-			warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecycleAfterCreate, io.Discard)
+			warns := RunLifecycleScripts(context.Background(), g, "vm1", "andy", "local", LifecyclePostCreate, io.Discard)
 			if len(g.argvs) != 2 {
 				t.Fatalf("ran %d scripts, want 2 (a failure must not stop later scripts)", len(g.argvs))
 			}
@@ -201,7 +201,7 @@ func TestRunLifecycleScriptsFailuresWarnAndContinue(t *testing.T) {
 // `bash -c` would in the guest, with body on stdin.
 func runRunnerScript(t *testing.T, secs, body string) (string, int, time.Duration) {
 	t.Helper()
-	cmd := exec.Command("bash", "-c", lifecycleRunnerScript, "sandbar-lifecycle", "s", "vm1", "local", LifecycleAfterCreate, secs)
+	cmd := exec.Command("bash", "-c", lifecycleRunnerScript, "sandbar-lifecycle", "s", "vm1", "local", LifecyclePostCreate, secs)
 	cmd.Stdin = strings.NewReader(body)
 	// Separate pipes (not *os.File) so a child holding them open would keep
 	// Wait blocked, exactly as it would hold an ssh session open.
@@ -237,7 +237,7 @@ exit 7
 		if code != 7 {
 			t.Errorf("exit code %d, want 7", code)
 		}
-		if !strings.Contains(out, "vm=vm1 profile=local lifecycle=after-create") {
+		if !strings.Contains(out, "vm=vm1 profile=local lifecycle=post-create") {
 			t.Errorf("env not visible: %q", out)
 		}
 		if !strings.Contains(out, "oops") {

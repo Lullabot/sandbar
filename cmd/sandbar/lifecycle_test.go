@@ -41,7 +41,7 @@ func recordLifecycleRuns() (func(context.Context, string, io.Reader, io.Writer, 
 
 // isolateLifecycleState isolates every host directory a create or reset
 // touches, stubs the guest secrets write (it has its own tests), and installs
-// one executable script for each of after-create and after-reset in the
+// one executable script for each of post-create and post-reset in the
 // isolated config dir, where provision.RunLifecycleScripts discovers them.
 func isolateLifecycleState(t *testing.T) {
 	t.Helper()
@@ -54,7 +54,7 @@ func isolateLifecycleState(t *testing.T) {
 	t.Cleanup(func() { guestSecretsApplier = orig })
 
 	root := provision.LifecycleScriptsDir()
-	for _, lc := range []string{provision.LifecycleAfterCreate, provision.LifecycleAfterReset} {
+	for _, lc := range []string{provision.LifecyclePostCreate, provision.LifecyclePostReset} {
 		dir := filepath.Join(root, lc)
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
@@ -82,7 +82,7 @@ func TestCreateRunsAfterCreateScripts(t *testing.T) {
 	if err := runCreateWithBinding(createAgentArgs("lcvm"), bindCreateFake(p)); err != nil {
 		t.Fatal(err)
 	}
-	wantOneRun(t, *runs, "lcvm", "tester", provision.LifecycleAfterCreate)
+	wantOneRun(t, *runs, "lcvm", "tester", provision.LifecyclePostCreate)
 }
 
 // A recreate rebuilds an existing VM, so it is a reset as far as the user's
@@ -107,7 +107,7 @@ func TestRecreateRunsAfterResetScripts(t *testing.T) {
 	if err := runCreateWithBinding(createAgentArgs("lcvm", "--recreate"), bindCreateFake(p)); err != nil {
 		t.Fatal(err)
 	}
-	wantOneRun(t, *runs, "lcvm", "tester", provision.LifecycleAfterReset)
+	wantOneRun(t, *runs, "lcvm", "tester", provision.LifecyclePostReset)
 }
 
 // A build that failed has no VM to customise; running scripts against it would
@@ -154,7 +154,7 @@ func TestResetRunsAfterResetScripts(t *testing.T) {
 	if err := runReset([]string{"web", "--profile", profiles.DefaultLocalName}); err != nil {
 		t.Fatal(err)
 	}
-	wantOneRun(t, *runs, "web", "ada", provision.LifecycleAfterReset)
+	wantOneRun(t, *runs, "web", "ada", provision.LifecyclePostReset)
 }
 
 // A failing script is a warning on a VM that is already usable, never a

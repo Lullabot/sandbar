@@ -61,7 +61,7 @@ func writeLifecycleScript(t *testing.T, lifecycle, name string) {
 
 func TestStartRunsAfterStartScriptsWithVMAndProfile(t *testing.T) {
 	isolateHostState(t)
-	writeLifecycleScript(t, provision.LifecycleAfterStart, "10-hello")
+	writeLifecycleScript(t, provision.LifecyclePostStart, "10-hello")
 	var calls []lifecycleCall
 	p := lifecycleRecorder(&calls, false)
 
@@ -69,7 +69,7 @@ func TestStartRunsAfterStartScriptsWithVMAndProfile(t *testing.T) {
 	if done.err != nil || done.warn != "" {
 		t.Fatalf("done = err %v, warn %q; want a clean start", done.err, done.warn)
 	}
-	want := []lifecycleCall{{script: "10-hello", vm: "claude", profile: "work", lifecycle: "after-start"}}
+	want := []lifecycleCall{{script: "10-hello", vm: "claude", profile: "work", lifecycle: "post-start"}}
 	if len(calls) != 1 || calls[0] != want[0] {
 		t.Fatalf("lifecycle calls = %+v, want %+v", calls, want)
 	}
@@ -77,7 +77,7 @@ func TestStartRunsAfterStartScriptsWithVMAndProfile(t *testing.T) {
 
 func TestRestartRunsAfterStartScripts(t *testing.T) {
 	isolateHostState(t)
-	writeLifecycleScript(t, provision.LifecycleAfterStart, "10-hello")
+	writeLifecycleScript(t, provision.LifecyclePostStart, "10-hello")
 	var calls []lifecycleCall
 	p := lifecycleRecorder(&calls, false)
 
@@ -85,8 +85,8 @@ func TestRestartRunsAfterStartScripts(t *testing.T) {
 	if done.err != nil {
 		t.Fatalf("done.err = %v", done.err)
 	}
-	if len(calls) != 1 || calls[0].lifecycle != "after-start" || calls[0].profile != "work" {
-		t.Fatalf("lifecycle calls = %+v, want one after-start call for profile work", calls)
+	if len(calls) != 1 || calls[0].lifecycle != "post-start" || calls[0].profile != "work" {
+		t.Fatalf("lifecycle calls = %+v, want one post-start call for profile work", calls)
 	}
 }
 
@@ -94,7 +94,7 @@ func TestRestartRunsAfterStartScripts(t *testing.T) {
 // warning reaches the log line through the actionDoneMsg handler.
 func TestStartScriptFailureIsAWarning(t *testing.T) {
 	isolateHostState(t)
-	writeLifecycleScript(t, provision.LifecycleAfterStart, "10-hello")
+	writeLifecycleScript(t, provision.LifecyclePostStart, "10-hello")
 	var calls []lifecycleCall
 	p := lifecycleRecorder(&calls, true)
 
@@ -102,7 +102,7 @@ func TestStartScriptFailureIsAWarning(t *testing.T) {
 	if done.err != nil {
 		t.Fatalf("a failing script must not fail the start, err = %v", done.err)
 	}
-	if !strings.Contains(done.warn, "after-start script 10-hello") {
+	if !strings.Contains(done.warn, "post-start script 10-hello") {
 		t.Fatalf("warn = %q, want it to name the failing script", done.warn)
 	}
 
@@ -131,7 +131,7 @@ func TestStartWithoutScriptsDirMakesNoLifecycleCall(t *testing.T) {
 // A failed start runs no scripts.
 func TestFailedStartRunsNoScripts(t *testing.T) {
 	isolateHostState(t)
-	writeLifecycleScript(t, provision.LifecycleAfterStart, "10-hello")
+	writeLifecycleScript(t, provision.LifecyclePostStart, "10-hello")
 	var calls []lifecycleCall
 	p := lifecycleRecorder(&calls, false)
 	p.StartFunc = func(string) error { return errors.New("boom") }
@@ -162,8 +162,8 @@ func runBatch(cmd tea.Cmd) []tea.Msg {
 	return out
 }
 
-// A successful build runs after-create, and a successful reset runs
-// after-reset, both from the provisionDoneMsg follow-up and both under the
+// A successful build runs post-create, and a successful reset runs
+// post-reset, both from the provisionDoneMsg follow-up and both under the
 // owning member's profile name. A failed build runs nothing.
 func TestProvisionDoneRunsLifecycleForCreateAndReset(t *testing.T) {
 	cases := []struct {
@@ -172,16 +172,16 @@ func TestProvisionDoneRunsLifecycleForCreateAndReset(t *testing.T) {
 		err       error
 		want      string // "" means no script may run
 	}{
-		{name: "create", want: provision.LifecycleAfterCreate},
-		{name: "reset", recreates: true, want: provision.LifecycleAfterReset},
+		{name: "create", want: provision.LifecyclePostCreate},
+		{name: "reset", recreates: true, want: provision.LifecyclePostReset},
 		{name: "failed", err: errors.New("ansible failed")},
 		{name: "cancelled", err: context.Canceled},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			isolateHostState(t)
-			writeLifecycleScript(t, provision.LifecycleAfterCreate, "10-create")
-			writeLifecycleScript(t, provision.LifecycleAfterReset, "10-reset")
+			writeLifecycleScript(t, provision.LifecyclePostCreate, "10-create")
+			writeLifecycleScript(t, provision.LifecyclePostReset, "10-reset")
 			var calls []lifecycleCall
 			p := lifecycleRecorder(&calls, false)
 			m, ok := New(singleFleet(p, registry.LocalScope)).(model)

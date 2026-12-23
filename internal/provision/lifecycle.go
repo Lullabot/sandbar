@@ -17,9 +17,9 @@ import (
 // LifecycleScriptsDir that holds that lifecycle's scripts, and the value of
 // SANDBAR_LIFECYCLE inside the guest.
 const (
-	LifecycleAfterCreate = "after-create"
-	LifecycleAfterReset  = "after-reset"
-	LifecycleAfterStart  = "after-start"
+	LifecyclePostCreate = "post-create"
+	LifecyclePostReset  = "post-reset"
+	LifecyclePostStart  = "post-start"
 )
 
 // defaultLifecycleTimeout bounds one lifecycle script. It is generous because

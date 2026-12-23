@@ -1785,13 +1785,13 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// creates a VM and immediately shells in finds its token already set.
 			//
 			// The user's lifecycle scripts follow in the same command, after the
-			// secrets, so a script can use them: after-reset for a Reset,
-			// after-create otherwise. Only this success branch reaches here, so a
+			// secrets, so a script can use them: post-reset for a Reset,
+			// post-create otherwise. Only this success branch reaches here, so a
 			// failed or cancelled build runs none.
 			user, scopes := m.secretsFor(msg.job.scope, cfg.Name)
-			lifecycle := provision.LifecycleAfterCreate
+			lifecycle := provision.LifecyclePostCreate
 			if job.Recreates {
-				lifecycle = provision.LifecycleAfterReset
+				lifecycle = provision.LifecyclePostReset
 			}
 			applyCmd = settleGuestCmd(m.provFor(msg.job.scope), msg.job.scope, cfg.Name, user, m.profileNameFor(msg.job.scope), lifecycle, scopes)
 		}

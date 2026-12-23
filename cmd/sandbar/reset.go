@@ -318,7 +318,7 @@ func resetParsed(fs *flag.FlagSet, o *resetOptions) error {
 	settleSecrets(ctx, p, scope, cfg, os.Stdout)
 	// A completed --from-backup resume is a finished reset too, so it runs the
 	// same scripts.
-	runLifecycle(ctx, p, cfg, target.Name, provision.LifecycleAfterReset, os.Stdout)
+	runLifecycle(ctx, p, cfg, target.Name, provision.LifecyclePostReset, os.Stdout)
 	return nil
 }
 

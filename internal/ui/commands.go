@@ -291,7 +291,7 @@ var errNoProvider = fmt.Errorf("connection profile could not be constructed")
 // Note: a VM started outside sandbar (a bare `limactl start`) does not get
 // freshly applied secrets — it sources whatever secrets.env was last written
 // by a previous sand-initiated start (or none, if there never was one). Nor
-// does it run the user's after-start scripts, which startCmd runs once the
+// does it run the user's post-start scripts, which startCmd runs once the
 // secrets are in, so a script can rely on them. A script failure joins the
 // warning for the same reason a secrets failure is one: the VM is up.
 // profile is the owning connection profile's name, handed to the scripts as
@@ -301,20 +301,20 @@ func startCmd(p provider.Provider, scope registry.Scope, name, user, profile str
 		if err := p.Start(name); err != nil {
 			return actionDoneMsg{action: "start", name: name, scope: scope, err: err}
 		}
-		return actionDoneMsg{action: "start", name: name, scope: scope, warn: afterStart(p, name, user, profile, scopes)}
+		return actionDoneMsg{action: "start", name: name, scope: scope, warn: postStart(p, name, user, profile, scopes)}
 	}
 }
 
-// afterStart is what follows a successful start or restart: apply secrets,
-// then run the after-start scripts, returning every problem as one warning
+// postStart is what follows a successful start or restart: apply secrets,
+// then run the post-start scripts, returning every problem as one warning
 // string ("" when there were none). It runs inside a tea.Cmd, never on the
 // Update goroutine, because both steps talk to the guest.
-func afterStart(p provider.Provider, name, user, profile string, scopes map[string]map[string]string) string {
+func postStart(p provider.Provider, name, user, profile string, scopes map[string]map[string]string) string {
 	var warns []string
 	if err := provision.ApplySecrets(context.Background(), p, name, user, scopes, io.Discard); err != nil {
 		warns = append(warns, "secrets not applied: "+err.Error())
 	}
-	warns = append(warns, provision.RunLifecycleScripts(context.Background(), p, name, user, profile, provision.LifecycleAfterStart, io.Discard)...)
+	warns = append(warns, provision.RunLifecycleScripts(context.Background(), p, name, user, profile, provision.LifecyclePostStart, io.Discard)...)
 	return strings.Join(warns, "; ")
 }
 
@@ -329,7 +329,7 @@ func stopCmd(p provider.Provider, scope registry.Scope, name string) tea.Cmd {
 // secrets after a successful start — same warn-not-fail semantics as startCmd.
 // This is not redundant with startCmd: restartCmd drives cli.Stop/cli.Start
 // directly rather than re-dispatching startCmd, so it would otherwise skip
-// the apply step and the after-start scripts entirely.
+// the apply step and the post-start scripts entirely.
 func restartCmd(p provider.Provider, scope registry.Scope, name, user, profile string, scopes map[string]map[string]string) tea.Cmd {
 	return func() tea.Msg {
 		if err := p.Stop(name); err != nil {
@@ -338,7 +338,7 @@ func restartCmd(p provider.Provider, scope registry.Scope, name, user, profile s
 		if err := p.Start(name); err != nil {
 			return actionDoneMsg{action: "restart", name: name, scope: scope, err: err}
 		}
-		return actionDoneMsg{action: "restart", name: name, scope: scope, warn: afterStart(p, name, user, profile, scopes)}
+		return actionDoneMsg{action: "restart", name: name, scope: scope, warn: postStart(p, name, user, profile, scopes)}
 	}
 }
 
@@ -380,7 +380,7 @@ func applySecretsCmd(p provider.Provider, scope registry.Scope, name, user strin
 }
 
 // settleGuestCmd is applySecretsCmd followed by the user's lifecycle scripts
-// for a build that just succeeded: lifecycle is after-create or after-reset.
+// for a build that just succeeded: lifecycle is post-create or post-reset.
 // It is the create/reset follow-up, the TUI's counterpart of the CLI's
 // settleSecrets. The two steps run in sequence in one goroutine so a script
 // finds the secrets already written. A secrets failure stays the real error
