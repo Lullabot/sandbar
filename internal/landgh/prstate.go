@@ -16,12 +16,12 @@ type PR struct {
 	Draft  bool
 }
 
-// prListArgs builds the argv for `gh pr list -R <orgRepo> --head <branch>
+// prListArgs builds the argv for `gh pr list -R <host>/<orgRepo> --head <branch>
 // --json ...`. orgRepo and branch are passed straight through as their own
 // slice elements — never concatenated into a shell string — so a branch name
 // containing shell metacharacters reaches gh as inert text, not a command.
-func prListArgs(orgRepo, branch string) []string {
-	return []string{"pr", "list", "-R", orgRepo, "--head", branch, "--json", "number,url,state,isDraft"}
+func prListArgs(repo Repo, branch string) []string {
+	return []string{"pr", "list", "-R", repo.Host + "/" + repo.OrgRepo, "--head", branch, "--json", "number,url,state,isDraft"}
 }
 
 // prListEntry mirrors one element of `gh pr list --json
@@ -34,13 +34,13 @@ type prListEntry struct {
 }
 
 // PRState runs the AUTHORITATIVE branch/PR check on the workstation: `gh pr
-// list -R orgRepo --head branch --json number,url,state,isDraft`. An empty
+// list -R host/orgRepo --head branch --json number,url,state,isDraft`. An empty
 // result means no PR exists for branch (nil, nil) — that is not an error.
-func (c *Client) PRState(ctx context.Context, orgRepo, branch string) (*PR, error) {
-	if err := validateOrgRepo(orgRepo); err != nil {
+func (c *Client) PRState(ctx context.Context, repo Repo, branch string) (*PR, error) {
+	if err := repo.validate(); err != nil {
 		return nil, err
 	}
-	out, err := c.run.Output(ctx, prListArgs(orgRepo, branch)...)
+	out, err := c.run.Output(ctx, prListArgs(repo, branch)...)
 	if err != nil {
 		return nil, fmt.Errorf("landgh: gh pr list: %w", err)
 	}

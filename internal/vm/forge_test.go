@@ -60,3 +60,20 @@ func TestCloneForgeValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestGitHubEnterpriseHost(t *testing.T) {
+	for _, tc := range []struct{ url, forge, want string }{
+		{"https://Acme.ghe.com/org/repo.git", "", "acme.ghe.com"},
+		{"https://ghes.example.com/org/repo", "github", "ghes.example.com"},
+		{"https://ghes.example.com/org/repo", "auto", ""},
+		{"https://ghes.example.com:8443/org/repo", "github", ""},
+		{"https://git.example.com/org/repo", "gitlab", ""},
+		{"https://github.com/org/repo", "github", ""},
+		{"", "", ""},
+		{"", "github", ""},
+	} {
+		if got := (CreateConfig{CloneURL: tc.url, CloneForge: tc.forge}).GitHubEnterpriseHost(); got != tc.want {
+			t.Errorf("GitHubEnterpriseHost(%q, %q) = %q, want %q", tc.url, tc.forge, got, tc.want)
+		}
+	}
+}

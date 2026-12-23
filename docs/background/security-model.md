@@ -153,6 +153,8 @@ guest; opening the draft PR is a *separate* action that runs the
 token never touches PR creation, and the workstation's `gh` never touches
 the guest.
 
+The host decides where that `gh` connects. `gh` sends an enterprise token to any host it doesn't recognize, and a checkout's remote is the guest's to change, so Landing uses `gh` only with `github.com` and the GitHub Enterprise host in the repository URL you created the VM with. A remote naming any other host gets no pull request action.
+
 **What this provably does and does not do:** Landing controls what PR
 metadata reaches your host and records that action in its own ledger — it
 does not, and cannot, stop the guest from using its own push token to push a

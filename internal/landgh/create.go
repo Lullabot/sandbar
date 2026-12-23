@@ -39,25 +39,27 @@ import (
 //  3. Create: `gh api --method POST repos/<orgRepo>/pulls -f head=<branch>
 //     -f base=<default> -f title=<title> -f body=<body> -F draft=true`.
 //
+// Every call also carries `--hostname <host>` (see Repo).
+//
 // Every value — orgRepo, branch, the resolved base, and the derived
 // title/body — reaches gh as its own argv element via Runner.Output, never
 // through a shell string, so an attacker-controlled branch name or commit
 // message can only ever become PR text.
-func (c *Client) CreateDraftPR(ctx context.Context, orgRepo, branch string) (*PR, error) {
-	if err := validateOrgRepo(orgRepo); err != nil {
+func (c *Client) CreateDraftPR(ctx context.Context, repo Repo, branch string) (*PR, error) {
+	if err := repo.validate(); err != nil {
 		return nil, err
 	}
-	base, err := c.resolveDefaultBranch(ctx, orgRepo)
+	base, err := c.resolveDefaultBranch(ctx, repo)
 	if err != nil {
 		return nil, err
 	}
 
-	title, body, err := c.resolveTitleBody(ctx, orgRepo, branch)
+	title, body, err := c.resolveTitleBody(ctx, repo, branch)
 	if err != nil {
 		return nil, err
 	}
 
-	out, err := c.run.Output(ctx, createDraftPRArgs(orgRepo, branch, base, title, body)...)
+	out, err := c.run.Output(ctx, createDraftPRArgs(repo, branch, base, title, body)...)
 	if err != nil {
 		return nil, fmt.Errorf("landgh: gh api create pull request: %w", err)
 	}
@@ -73,37 +75,38 @@ func (c *Client) CreateDraftPR(ctx context.Context, orgRepo, branch string) (*PR
 	return &PR{Number: resp.Number, URL: resp.HTMLURL, State: resp.State, Draft: resp.Draft}, nil
 }
 
-// defaultBranchArgs builds the argv for `gh api repos/<orgRepo> --jq
-// .default_branch`. orgRepo is concatenated into the API path as ONE argv
+// defaultBranchArgs builds the argv for `gh api --hostname <host>
+// repos/<orgRepo> --jq .default_branch`. orgRepo is concatenated into the API path
+// as ONE argv
 // element (still no shell), never split into separate arguments a shell
 // could reinterpret.
-func defaultBranchArgs(orgRepo string) []string {
-	return []string{"api", "repos/" + orgRepo, "--jq", ".default_branch"}
+func defaultBranchArgs(repo Repo) []string {
+	return []string{"api", "--hostname", repo.Host, "repos/" + repo.OrgRepo, "--jq", ".default_branch"}
 }
 
-func (c *Client) resolveDefaultBranch(ctx context.Context, orgRepo string) (string, error) {
-	out, err := c.run.Output(ctx, defaultBranchArgs(orgRepo)...)
+func (c *Client) resolveDefaultBranch(ctx context.Context, repo Repo) (string, error) {
+	out, err := c.run.Output(ctx, defaultBranchArgs(repo)...)
 	if err != nil {
 		return "", fmt.Errorf("landgh: resolve default branch: %w", err)
 	}
 	base := strings.TrimSpace(string(out))
 	if base == "" {
-		return "", fmt.Errorf("landgh: resolve default branch: gh returned an empty default_branch for %q", orgRepo)
+		return "", fmt.Errorf("landgh: resolve default branch: gh returned an empty default_branch for %q", repo.OrgRepo)
 	}
 	return base, nil
 }
 
-// headCommitMessageArgs builds the argv for `gh api
-// repos/<orgRepo>/commits/<branch> --jq .commit.message`. Both orgRepo and
+// headCommitMessageArgs builds the argv for `gh api --hostname
+// <host> repos/<orgRepo>/commits/<branch> --jq .commit.message`. Both orgRepo and
 // branch reach gh as text inside a single argv element — never
 // shell-interpreted — so a branch name containing shell metacharacters
 // cannot escape it.
-func headCommitMessageArgs(orgRepo, branch string) []string {
-	return []string{"api", "repos/" + orgRepo + "/commits/" + branch, "--jq", ".commit.message"}
+func headCommitMessageArgs(repo Repo, branch string) []string {
+	return []string{"api", "--hostname", repo.Host, "repos/" + repo.OrgRepo + "/commits/" + branch, "--jq", ".commit.message"}
 }
 
-func (c *Client) resolveTitleBody(ctx context.Context, orgRepo, branch string) (title, body string, err error) {
-	out, runErr := c.run.Output(ctx, headCommitMessageArgs(orgRepo, branch)...)
+func (c *Client) resolveTitleBody(ctx context.Context, repo Repo, branch string) (title, body string, err error) {
+	out, runErr := c.run.Output(ctx, headCommitMessageArgs(repo, branch)...)
 	if runErr != nil {
 		return "", "", fmt.Errorf("landgh: resolve head commit message: %w", runErr)
 	}
@@ -132,14 +135,14 @@ func splitCommitMessage(msg string) (title, body string) {
 	return msg, ""
 }
 
-// createDraftPRArgs builds the argv for `gh api --method POST
+// createDraftPRArgs builds the argv for `gh api --hostname <host> --method POST
 // repos/<orgRepo>/pulls -f head=<branch> -f base=<base> -f title=<title> -f
 // body=<body> -F draft=true`. Every value — including attacker-influenced
 // branch/title/body — is its own argv element; there is no shell to
 // interpolate into, so it can only ever become field data in the POST body.
-func createDraftPRArgs(orgRepo, head, base, title, body string) []string {
+func createDraftPRArgs(repo Repo, head, base, title, body string) []string {
 	return []string{
-		"api", "--method", "POST", "repos/" + orgRepo + "/pulls",
+		"api", "--hostname", repo.Host, "--method", "POST", "repos/" + repo.OrgRepo + "/pulls",
 		"-f", "head=" + head,
 		"-f", "base=" + base,
 		"-f", "title=" + title,

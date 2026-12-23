@@ -731,6 +731,9 @@ scripted, it exits non-zero with the URL on stderr so automation can react.
 --web never needs gh: it opens a constructed GitHub URL, which redirects to
 an existing PR for the branch on its own.
 
+--pr and --web work for checkouts from github.com, and from the GitHub
+Enterprise host of the repository URL NAME was created with.
+
 --review needs no pushed branch, no remote and no gh at all: it runs a review
 server inside the VM against PATH, opens it in a browser on this machine, and
 blocks until you finish the review — which writes review.xml into PATH inside
@@ -765,7 +768,7 @@ listing, and are mutually exclusive. `--clean` modifies `--review`: it
 discards any review already saved in that checkout before starting, and is
 refused (rather than ignored) alongside any other action.
 
-`--pr` and `--web` refuse a checkout that isn't pushed or has no recognized remote. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
+`--pr` and `--web` refuse a checkout that isn't pushed, has no recognized remote, or is on any other host; the listing shows *other host* for those. `sandbar land` doesn't commit or push. For what each action does, see [Push your work and open a pull request](../using-sandbar/landing.md#use-the-command-line) and [Review changes in a browser](../using-sandbar/review.md).
 
 For finishing, resuming and applying a review, see [Review changes in a browser](../using-sandbar/review.md).
 

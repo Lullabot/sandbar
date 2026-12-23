@@ -39,10 +39,10 @@ func TestGuestRemoteCannotRedirectGh(t *testing.T) {
 	for _, orgRepo := range []string{"evil.example/acme/widgets", "https://evil.example/acme/widgets", "evil.example:8443/acme/widgets", ""} {
 		run := &fakeRunner{}
 		c := &Client{run: run}
-		if _, err := c.PRState(context.Background(), orgRepo, "main"); err == nil {
+		if _, err := c.PRState(context.Background(), Repo{GitHubHost, orgRepo}, "main"); err == nil {
 			t.Errorf("PRState(%q) accepted a redirected repository", orgRepo)
 		}
-		if _, err := c.CreateDraftPR(context.Background(), orgRepo, "main"); err == nil {
+		if _, err := c.CreateDraftPR(context.Background(), Repo{GitHubHost, orgRepo}, "main"); err == nil {
 			t.Errorf("CreateDraftPR(%q) accepted a redirected repository", orgRepo)
 		}
 		if len(run.calls) != 0 {
