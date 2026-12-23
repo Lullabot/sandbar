@@ -31,6 +31,14 @@ archives:
         dst: .
         strip_parent: true
 
+# PR builds (.github/workflows/pr-binaries.yml) run GoReleaser in snapshot
+# mode and pass the version to stamp, pr-<number>-<short sha>, so a tester's
+# `sandbar version` names the pull request. A tag-driven release never reads
+# this section.
+snapshot:
+  version_template: >-
+    {{ if index .Env "SANDBAR_SNAPSHOT_VERSION" }}{{ .Env.SANDBAR_SNAPSHOT_VERSION }}{{ else }}{{ incpatch .Version }}-SNAPSHOT-{{ .ShortCommit }}{{ end }}
+
 # release-please owns the tag and the GitHub Release (with the generated
 # changelog as its notes); GoReleaser runs after it in the same workflow and
 # only builds the binaries + Homebrew formula, so keep the existing release

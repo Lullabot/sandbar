@@ -344,8 +344,8 @@ func TestLimaVersionAdvisories(t *testing.T) {
 		if got := len(adv) > 0; got != tc.want {
 			t.Errorf("%q: advisory = %v, want %v", tc.out, adv, tc.want)
 		}
-		if tc.want && (!strings.Contains(adv[0], "https://github.com/lima-vm/lima/pull/5742") || !strings.Contains(adv[0], "recovers automatically")) {
-			t.Errorf("advisory %q lacks the issue link or the reassurance", adv[0])
+		if tc.want && (!strings.Contains(adv[0], "https://github.com/lima-vm/lima/pull/5742") || !strings.Contains(adv[0], "recovers automatically") || !strings.Contains(adv[0], "Lima 2.3.1 or later")) {
+			t.Errorf("advisory %q lacks the issue link, the reassurance or the upgrade", adv[0])
 		}
 	}
 }

@@ -60,12 +60,12 @@ jobs:
       # GITHUB_TOKEN deliberately do NOT trigger other workflows, so a
       # GITHUB_TOKEN-opened PR would never run the test workflow. The token is
       # minted per-run and expires in ~1h. Reuses the org's release-please App.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
           app-id: ${{ vars.RELEASE_PLEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_PRIVATE_KEY }}
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -91,7 +91,7 @@ jobs:
       # `brews:` publisher can push the formula there. Replaces a long-lived PAT:
       # the dedicated App is installed only on homebrew-sandbar with
       # contents:write, so this workflow's cross-repo reach is exactly that.
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: tap-token
         with:
           app-id: ${{ vars.HOMEBREW_TAP_APP_ID }}

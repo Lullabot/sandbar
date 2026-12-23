@@ -44,6 +44,9 @@ import (
 // through a shell string, so an attacker-controlled branch name or commit
 // message can only ever become PR text.
 func (c *Client) CreateDraftPR(ctx context.Context, orgRepo, branch string) (*PR, error) {
+	if err := validateOrgRepo(orgRepo); err != nil {
+		return nil, err
+	}
 	base, err := c.resolveDefaultBranch(ctx, orgRepo)
 	if err != nil {
 		return nil, err

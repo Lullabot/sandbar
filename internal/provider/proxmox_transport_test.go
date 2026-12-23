@@ -6,7 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -399,5 +402,32 @@ func TestProxmoxGuestTransportDeniesForwarding(t *testing.T) {
 	fwd := p.ForwardArgv(v, 8080, 3000)
 	if !has(fwd, "ForwardAgent=no") || !has(fwd, "ForwardX11=no") || has(fwd, "ClearAllForwardings=yes") {
 		t.Errorf("forward argv %v: want ForwardAgent=no, ForwardX11=no and no ClearAllForwardings", fwd)
+	}
+}
+
+// TestProxmoxRunArgvLoadsTheGuestsGlobalSecrets runs the command the guest's
+// sshd would be handed. The token exists only where ApplySecrets puts it, behind
+// ~/.profile, so a shell that does not read that file leaves Landing's `git push`
+// with no credential, asking for a username.
+func TestProxmoxRunArgvLoadsTheGuestsGlobalSecrets(t *testing.T) {
+	_, p := withGuest(t)
+	home, work := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(home, ".profile"), []byte("export GH_TOKEN=from-profile\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	argv := p.RunArgv(vm.VM{Name: "web"}, work, `printf '%s %s' "$GH_TOKEN" "$PWD"`)
+	dest := slices.Index(argv, "dev@192.168.1.50")
+	if dest < 0 {
+		t.Fatalf("no guest destination in %v", argv)
+	}
+	// ssh joins the remaining elements with spaces for the remote shell.
+	cmd := exec.Command("sh", "-c", strings.Join(argv[dest+1:], " "))
+	cmd.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH")}
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("guest command: %v", err)
+	}
+	if want := "from-profile " + work; string(out) != want {
+		t.Errorf("guest command printed %q, want %q", out, want)
 	}
 }

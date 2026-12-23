@@ -96,3 +96,5 @@ things by hand — none of this is created by CI:
 
 See `.github/workflows/release-please.yml` for exactly where each
 credential is consumed.
+
+One more setting doesn't block a release, but a maintainer sets it by hand: mark the `pr-binaries` check as required in the `main` branch protection or ruleset. Do it only after the check has reported on a pull request and on a merge-queue run. A required check that doesn't report on the merge queue makes the queue wait for it, and no PR can merge. See [Test a pull request's build](development.md#test-a-pull-requests-build) for what the check builds.
