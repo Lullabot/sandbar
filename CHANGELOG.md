@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.1](https://github.com/Lullabot/sandbar/compare/v0.22.0...v0.22.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/charmbracelet/x/exp/teatest/v2 digest to fa93e24 ([#486](https://github.com/Lullabot/sandbar/issues/486)) ([389605e](https://github.com/Lullabot/sandbar/commit/389605ea5ea052fa8f4e0c8a2bed1f0664b37106))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.2 ([#487](https://github.com/Lullabot/sandbar/issues/487)) ([ea5d573](https://github.com/Lullabot/sandbar/commit/ea5d5737a55852df37dd8828bc8df2671ad7cedd))
+
 ## [0.22.0](https://github.com/Lullabot/sandbar/compare/v0.21.1...v0.22.0) (2026-12-23)
 
 
