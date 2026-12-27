@@ -47,7 +47,7 @@ env:
   # v2.3.1 is the first release with the fix,
   # https://github.com/lima-vm/lima/pull/5742. Renovate offers newer releases
   # (renovate.json skips v2.3.0 and asks for review instead of automerging).
-  LIMA_VERSION: v2.3.1
+  LIMA_VERSION: v2.3.2
 
 jobs:
   lint:
