@@ -2094,8 +2094,7 @@
 <code>pkg/…</code> packages are internal and change between releases, and importing
 them would pull Lima's whole dependency tree into <code>sandbar</code> and pin it to a
 single Lima version. <code>internal/lima</code> instead wraps the <code>limactl</code> CLI itself,
-using its structured output (<code>--format json</code> for <code>list</code>, <code>--format
-'{{ .Field }}'</code> templates for single values) as the supported, documented
+using its structured output (<code>--format json</code> for <code>list</code>, <code>--format '{{ .Field }}'</code> templates for single values) as the supported, documented
 integration surface. Because <code>limactl</code> logs to <strong>stderr</strong>
 (<code>time=… level=… msg=…</code> lines) and writes its JSON/template output to
 <strong>stdout</strong>, the runner captures the two streams separately — only stdout is

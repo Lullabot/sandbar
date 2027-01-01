@@ -2032,8 +2032,7 @@ finalize costs the slowest installer rather than all of them in turn. OpenCode
 and Pi share one <code>npm install</code>, because two npm processes writing one prefix
 are not safe. Running after the configuration roles is deliberate: nothing
 Ansible manages edits <code>~/.bashrc</code> or an agent's settings while an installer
-runs, and Claude Code's create-only settings are seeded before <code>claude
-install</code> can create them. Each wait gives up after <code>agent_install_timeout</code>
+runs, and Claude Code's create-only settings are seeded before <code>claude install</code> can create them. Each wait gives up after <code>agent_install_timeout</code>
 seconds (900 by default) rather than blocking forever.</p>
 <p><code>agent-context</code> runs after the selected agent roles, during <code>full</code> or
 <code>finalize</code> only when at least one of Claude Code, Codex, Pi, or OpenCode is

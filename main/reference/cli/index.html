@@ -3303,8 +3303,7 @@ which one you mean like this:</p>
 <ol>
 <li><strong><code>--profile &lt;name&gt;</code></strong> given explicitly — used directly. An unknown or
    disabled profile name is a hard error.</li>
-<li>With no <code>--profile</code>: if only one connection profile is enabled, <code>sandbar
-   shell</code> uses it directly (this is also what a single-profile setup — the
+<li>With no <code>--profile</code>: if only one connection profile is enabled, <code>sandbar shell</code> uses it directly (this is also what a single-profile setup — the
    out-of-the-box default — always does, so nothing changes if you never
    create a second profile).</li>
 <li>With more than one enabled profile: <code>sandbar shell</code> looks up which enabled
@@ -3381,8 +3380,7 @@ key uses — see <a href="../../using-sandbar/landing/">Push your work and open 
 <a id="__codelineno-10-37" name="__codelineno-10-37" href="#__codelineno-10-37"></a>instances, or 'sandbar create' to make one). If NAME is managed under more than
 <a id="__codelineno-10-38" name="__codelineno-10-38" href="#__codelineno-10-38"></a>one connection profile, --profile picks which one to act on.
 </code></pre></div>
-<p>With no <code>PATH</code> or flags, <code>sandbar land NAME</code> prints a table (<code>PATH KIND BRANCH
-PUSH PR</code>) of every checkout the sweep found, including a count of the commits
+<p>With no <code>PATH</code> or flags, <code>sandbar land NAME</code> prints a table (<code>PATH KIND BRANCH PUSH PR</code>) of every checkout the sweep found, including a count of the commits
 that exist nowhere but the VM for an unpushed branch (<code>unpushed (+3)</code>) and the
 PR's number/state when one exists (<code>#42 open (draft)</code>).</p>
 <p>A branch whose commits are all published somewhere, but which no longer

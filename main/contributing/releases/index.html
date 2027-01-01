@@ -1913,8 +1913,7 @@ jobs, <code>release-please</code> then <code>goreleaser</code>:</p>
 <li><strong>release-please</strong> watches every push to <code>main</code> and maintains a
    standing release PR that collects the changelog from
    <a href="https://www.conventionalcommits.org">Conventional Commit</a> messages.
-   Its configuration (<code>release-please-config.json</code>) sets <code>release-type:
-   go</code>, <code>bump-minor-pre-major: true</code>, and — the part that matters for the
+   Its configuration (<code>release-please-config.json</code>) sets <code>release-type: go</code>, <code>bump-minor-pre-major: true</code>, and — the part that matters for the
    next step — <code>draft: true</code> and <code>force-tag-creation: true</code>. Merging the
    release PR creates the <code>vX.Y.Z</code> tag and a <strong>draft</strong> GitHub Release
    rather than a published one.</li>

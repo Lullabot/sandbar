@@ -2090,8 +2090,7 @@ see a feature-masked CPU.</p>
 <p><strong>Fix:</strong> <code>sandbar</code> now creates its Proxmox VMs with the CPU type set to <code>host</code>
 (full host-CPU passthrough), which exposes the real instruction set and is the
 fix the upstream issue confirms. You get this automatically once the base is
-rebuilt on a current <code>sandbar</code> — delete the base and recreate, or <code>sandbar create
---rebuild</code>. If you provision VMs outside <code>sandbar</code>, set their CPU type to <code>host</code>
+rebuilt on a current <code>sandbar</code> — delete the base and recreate, or <code>sandbar create --rebuild</code>. If you provision VMs outside <code>sandbar</code>, set their CPU type to <code>host</code>
 (or any model exposing SSE4.2/POPCNT/AVX2, e.g. <code>x86-64-v2-AES</code>) rather than
 leaving the <code>kvm64</code> default. A quick check on a guest: <code>lscpu | grep -i sse4_2</code>
 — if it prints nothing, that VM has the feature-masked CPU that triggers the
@@ -2110,8 +2109,7 @@ The task banner on screen is simply the last one printed before the channel went
 away; it is not the task that failed.</p>
 <p>Whether <code>ssh</code> printed anything of its own is a useful first split. <code>sandbar</code> merges
 ssh's stderr into the same stream as the guest's output, and ssh reports a
-connection it <em>noticed</em> failing (<code>connect to host … failed</code>, <code>client_loop: send
-disconnect: Broken pipe</code>, <code>Connection reset by peer</code>) even at the quiet log level
+connection it <em>noticed</em> failing (<code>connect to host … failed</code>, <code>client_loop: send disconnect: Broken pipe</code>, <code>Connection reset by peer</code>) even at the quiet log level
 <code>sandbar</code> uses. A 255 with one of those lines is a connection that broke. A 255 with
 no ssh message at all points instead at the remote command being killed by a
 signal, which OpenSSH reports as 255 and says nothing about.</p>
