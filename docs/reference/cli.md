@@ -1,6 +1,6 @@
 # CLI Reference
 
-There are nine entry points:
+There are eleven entry points:
 
 - [`sandbar`](#sandbar) — no arguments — launches the interactive TUI.
 - [`sandbar create`](#sandbar-create) — headless, non-interactive VM provisioning.
@@ -12,6 +12,7 @@ There are nine entry points:
   templates.
 - [`sandbar shell NAME`](#sandbar-shell-name) — attach to a running VM's persistent
   tmux session.
+- [`sandbar code NAME`](#sandbar-code-name) — open VS Code in this machine's browser, connected to a running VM.
 - [`sandbar paste-image NAME`](#sandbar-paste-image-name) — stage an image from the
   host clipboard on a running VM's guest clipboard.
 - [`sandbar land NAME`](#sandbar-land-name) — list a VM's git checkouts, or open a
@@ -24,7 +25,7 @@ There are nine entry points:
 Any other first argument is an unknown subcommand and exits `2`.
 
 The CLI commands also have TUI actions: `n` creates a VM, `R` resets it,
-`S` opens a shell, `l` opens Landing, and `v` pastes an image from the board.
+`S` opens a shell, `c` opens VS Code, `l` opens Landing, and `v` pastes an image from the board.
 The Landing pane also offers publishing to drupal.org. The CLI and TUI share
 the checks and operations behind these actions.
 
@@ -674,6 +675,36 @@ which one you mean like this:
    (the same name exists on two profiles) is an error asking you to pass
    `--profile` to disambiguate, and lists the profile names it's ambiguous
    between.
+
+## `sandbar code NAME`
+
+Open VS Code in this machine's browser, connected to `NAME`. This is the same operation as the TUI's `c` key. See [Edit files in VS Code in your browser](../using-sandbar/vscode.md).
+
+```
+Usage: sandbar code NAME [--profile <name>]
+
+Open VS Code in this machine's browser, editing files inside NAME.
+
+The command keeps running for as long as the editor is open. Press Ctrl-C to
+stop the editor in the VM, and a second time to exit without waiting for it to
+stop. The address it prints contains a key to the editor and its terminal, so
+do not share it.
+
+The first run asks you to accept Microsoft's license terms. The first run for
+each VM also downloads VS Code into it, which can take several minutes.
+
+The named VM must already exist and be running (see 'sandbar' to list instances,
+or 'sandbar create' to make one). If NAME is managed under more than one
+connection profile, --profile picks which one to target.
+```
+
+`NAME` is required (exactly one positional argument); `--profile` may appear before or after `NAME`. `sandbar code` refuses a VM that does not exist or is not running.
+
+The license question needs a terminal. Without one, and with no stored yes, the command exits non-zero before it changes anything in the VM. There is no flag to accept the license. Answering no installs nothing and exits `0`.
+
+Once VS Code is ready, `ctrl+c` makes the command wait for the VM to stop VS Code, then exit `0`. It exits non-zero if you press `ctrl+c` earlier, or if the session fails or ends by itself.
+
+`NAME` is matched to a connection profile as described under [Cross-profile resolution for `sandbar shell`](#cross-profile-resolution-for-sandbar-shell).
 
 ## `sandbar paste-image NAME`
 

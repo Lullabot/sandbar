@@ -39,9 +39,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
-	"os/exec"
 	"path"
 	"regexp"
 	"strconv"
@@ -50,6 +48,7 @@ import (
 	"time"
 
 	"github.com/lullabot/sandbar/internal/checkouts"
+	"github.com/lullabot/sandbar/internal/portforward"
 	"github.com/lullabot/sandbar/internal/vm"
 )
 
@@ -123,11 +122,6 @@ const (
 	// probeTimeout bounds ONE readiness attempt, so a forward that accepts a
 	// connection and then stalls cannot consume the whole budget in one go.
 	probeTimeout = 2 * time.Second
-	// forwardWaitDelay bounds how long a killed forwarder may hold its pipes
-	// before they are closed out from under it — the same hazard, and the
-	// same remedy, as internal/sshx.WaitDelay (an ssh child can outlive the
-	// process that spawned it and keep the pipes open forever).
-	forwardWaitDelay = 2 * time.Second
 	// diffBaseTimeout bounds the base lookup, the FIRST thing Run does and
 	// the only guest round trip that happens before any output reaches the
 	// user. Generous enough for a cold ssh handshake, a revision walk and a
@@ -1008,7 +1002,7 @@ func (s *Session) pickPort() (int, error) {
 	if s.PickPort != nil {
 		return s.PickPort()
 	}
-	return freePort()
+	return portforward.FreePort()
 }
 
 func (s *Session) probe(ctx context.Context, addr, capability string) error {
@@ -1022,7 +1016,9 @@ func (s *Session) startForward(ctx context.Context, argv []string, out io.Writer
 	if s.StartForward != nil {
 		return s.StartForward(ctx, argv, out)
 	}
-	return startForwardChild(ctx, argv, out)
+	// The guest command's exit, not the forwarder's, is what ends a review.
+	stop, _, err := portforward.Start(ctx, argv, out)
+	return stop, err
 }
 
 func (s *Session) readyTimeout() time.Duration {
@@ -1037,22 +1033,6 @@ func (s *Session) pollInterval() time.Duration {
 		return s.PollInterval
 	}
 	return defaultPollInterval
-}
-
-// freePort asks the kernel for an unused loopback port and immediately gives
-// it back, for use as the near end of an ssh -L. The gap between letting go
-// and ssh binding it is a real (if tiny) race, and a loss surfaces as the
-// forwarder failing to start rather than as silent misbehaviour.
-//
-// This is only ever the WORKSTATION's end. The guest's port is upstream's to
-// choose, and nothing here can influence it.
-func freePort() (int, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer l.Close()
-	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
 // probePath is the route the readiness probe asks for: upstream's smallest
@@ -1126,37 +1106,6 @@ func probeHTTP(ctx context.Context, addr, capability string) error {
 			"server — most likely another process holds this port", addr, probePath)
 	}
 	return nil
-}
-
-// startForwardChild runs argv as a long-lived child and returns a stop
-// function that kills it AND waits for it to be reaped, so a caller's
-// `defer stop()` genuinely means "no forwarder outlives this call". A plain
-// kill would leave a zombie and, worse, would return before the workstation
-// port was released.
-func startForwardChild(ctx context.Context, argv []string, out io.Writer) (func(), error) {
-	if len(argv) == 0 {
-		return nil, errors.New("no forwarder command to run")
-	}
-	// A child context, not ctx itself: the forward must also be killable on
-	// the success path, where ctx is still very much alive.
-	cctx, cancel := context.WithCancel(ctx)
-	cmd := exec.CommandContext(cctx, argv[0], argv[1:]...)
-	cmd.Stdout = out
-	cmd.Stderr = out
-	cmd.WaitDelay = forwardWaitDelay
-	if err := cmd.Start(); err != nil {
-		cancel()
-		return nil, err
-	}
-	reaped := make(chan struct{})
-	go func() {
-		defer close(reaped)
-		_ = cmd.Wait()
-	}()
-	return func() {
-		cancel()
-		<-reaped
-	}, nil
 }
 
 // --- small helpers ---

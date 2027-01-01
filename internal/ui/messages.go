@@ -33,6 +33,12 @@ type message struct {
 	// render site keys its "⚠ " + warnStyle treatment on this flag, so it must
 	// travel with the entry rather than be inferred from its text.
 	warn bool
+
+	// link is a URL drawn after text, or "". It is kept apart because it is
+	// longer than most panes are wide: each row it wraps onto is an OSC 8
+	// hyperlink to the WHOLE address, so it can be opened or copied from a
+	// terminal too narrow to show it in one piece.
+	link string
 }
 
 // maxMessages bounds the ring. sandbar can run for hours in one session (or
@@ -53,28 +59,24 @@ const maxMessages = 50
 // built from guest text is made safe whether or not its call site remembered;
 // without it a guest could plant a link, hide or recolour the warning beside
 // it, or (with a newline) forge a whole log entry.
-func (m *model) logMsg(text string) {
-	if text == "" {
-		return
-	}
-	text = guesttext.Line(text)
-	m.messages = append(m.messages, message{at: time.Now(), text: text})
-	if over := len(m.messages) - maxMessages; over > 0 {
-		m.messages = m.messages[over:]
-	}
-}
+func (m *model) logMsg(text string) { m.logLink(text, "", false) }
 
 // logWarn is logMsg's warning twin: the entry it appends renders with a "⚠ "
 // marker and the repo's one warnStyle amber, everywhere messages render (the
 // docked strip and the single-line activity view — see messagesStripView and
 // activityLineView below). text == "" is the same deliberate no-op logMsg's
 // own doc comment explains — nothing to report is simply not appending.
-func (m *model) logWarn(text string) {
+func (m *model) logWarn(text string) { m.logLink(text, "", true) }
+
+// logLink is the one place that appends: a line, optionally followed by a URL
+// the workstation built itself (see message.link).
+func (m *model) logLink(text, link string, warn bool) {
 	if text == "" {
 		return
 	}
-	text = guesttext.Line(text) // see logMsg
-	m.messages = append(m.messages, message{at: time.Now(), text: text, warn: true})
+	m.messages = append(m.messages, message{
+		at: time.Now(), text: guesttext.Line(text), warn: warn, link: guesttext.Line(link),
+	})
 	if over := len(m.messages) - maxMessages; over > 0 {
 		m.messages = m.messages[over:]
 	}
@@ -175,7 +177,13 @@ func (m model) activityLineView() string {
 		}
 		if text := m.lastMessage(); text != "" {
 			warn := m.lastMessageWarn()
-			return m.clipLine(messageStyleFor(warn).Render(warnPrefix(text, warn)))
+			text = warnPrefix(text, warn)
+			if link := m.messages[len(m.messages)-1].link; link != "" {
+				// One row for both, so the text yields half of it: a link clipped
+				// away entirely cannot be opened.
+				text = ansi.Truncate(text, m.layout.ContentWidth/2, "…") + " " + osc8Link(link, link)
+			}
+			return m.clipLine(messageStyleFor(warn).Render(text))
 		}
 		return ""
 	}
@@ -267,6 +275,13 @@ func (m model) messageLines(n, width int) []string {
 		segs := strings.Split(ansi.Wrap(warnPrefix(msg.text, msg.warn), width, ""), "\n")
 		for j := range segs {
 			segs[j] = style.Render(segs[j])
+		}
+		if msg.link != "" {
+			// On rows of its own, and never broken at a hyphen as Wrap would, so
+			// a wide enough pane shows it whole.
+			for _, part := range strings.Split(ansi.Hardwrap(msg.link, width, true), "\n") {
+				segs = append(segs, style.Render(osc8Link(part, msg.link)))
+			}
 		}
 		blocks = append(blocks, segs)
 		total += len(segs)

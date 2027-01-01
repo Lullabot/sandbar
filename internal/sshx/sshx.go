@@ -620,7 +620,7 @@ func (c *Conn) SCPArgv(recursive bool, from, to string) []string {
 // ExitOnForwardFailure=yes turns a failed LOCAL bind from a warning into a
 // fatal error, and that is a correctness requirement here rather than a
 // preference. The caller picks hostPort by binding and immediately releasing it
-// (landreview.freePort), so anything else on the workstation can claim it in
+// (portforward.FreePort), so anything else on the workstation can claim it in
 // the gap. ssh's default is to print "bind: Address already in use" and carry
 // on serving the connection with no forward attached — at which point the
 // caller's readiness probe then talks to whatever unrelated service holds that

@@ -136,7 +136,10 @@ func (m model) launchSnapshot() (tea.Model, tea.Cmd) {
 	cfg.BaseName = templateInstance
 
 	outcome := new(provision.SnapshotResult)
+	editors := m.editors
 	run := func(ctx context.Context, out io.Writer) error {
+		// A snapshot stops a running source to clone it.
+		defer editors.hold(scope, source)()
 		res, err := prov.SnapshotTemplate(ctx, source, templateInstance, out)
 		*outcome = res
 		return err

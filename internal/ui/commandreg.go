@@ -170,7 +170,7 @@ var vmCommands = []vmCommand{
 		action: func(m *model, v boardVM) tea.Cmd {
 			m.confirm = &confirmState{
 				prompt:  fmt.Sprintf("Shut down %q?", v.Name),
-				run:     stopCmd(m.provFor(v.scope), v.scope, v.Name),
+				run:     m.editors.holding(stopCmd(m.provFor(v.scope), v.scope, v.Name), v.scope, v.Name),
 				working: "stopping " + v.Name + "…",
 				scope:   v.scope,
 				vmName:  v.Name,
@@ -186,7 +186,7 @@ var vmCommands = []vmCommand{
 			user, scopes := m.secretsFor(v.scope, v.Name)
 			m.confirm = &confirmState{
 				prompt:  fmt.Sprintf("Restart %q?", v.Name),
-				run:     restartCmd(m.provFor(v.scope), v.scope, v.Name, user, scopes),
+				run:     m.editors.holding(restartCmd(m.provFor(v.scope), v.scope, v.Name, user, scopes), v.scope, v.Name),
 				working: "restarting " + v.Name + "…",
 				scope:   v.scope,
 				vmName:  v.Name,
@@ -329,6 +329,15 @@ var vmCommands = []vmCommand{
 		},
 	},
 	{
+		id:      "code",
+		binding: key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "vs code")),
+		about: "Open VS Code in your browser, connected to this VM. The first use downloads it into the guest. " +
+			"It stays open until you quit sandbar or stop the VM; press c again to reopen the browser.",
+		// Not while a build or a reset owns the VM, as for the shell above.
+		enabledFor: func(m model, v boardVM) bool { return notBuilding(m, v) && v.Status == limaRunning },
+		action:     func(m *model, v boardVM) tea.Cmd { return m.openEditor(v) },
+	},
+	{
 		id:      "snapshot",
 		binding: key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "snapshot→template")),
 		about: "Capture this VM into a reusable golden template: prompts for a name, then stops it " +
@@ -368,7 +377,7 @@ var vmCommands = []vmCommand{
 			// under another.
 			m.confirm = &confirmState{
 				prompt:  deleteGuardPrompt(name, vc, found, running, time.Now()),
-				run:     deleteCmd(m.provFor(v.scope), v.scope, name),
+				run:     m.editors.holding(deleteCmd(m.provFor(v.scope), v.scope, name), v.scope, name),
 				working: "deleting " + name + "…",
 				scope:   v.scope,
 				vmName:  name,

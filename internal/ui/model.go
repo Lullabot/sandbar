@@ -78,6 +78,12 @@ type confirmState struct {
 	run     tea.Cmd // dispatched (via beginAction) when the user presses Confirm
 	working string  // status shown (with the live spinner) while run is in flight; "" leaves the status line untouched
 
+	// details are extra rows under the prompt, for a question the user cannot
+	// answer from one clipped line (the license links, editor.go). At most two
+	// fit the footer band, and only the board draws them. Unlike prompt they
+	// are drawn as given, so they may hold links but never guest text.
+	details []string
+
 	// checking marks a confirmation whose prompt is still being refined by an
 	// in-flight read — today only the delete guard's freshness check
 	// (deleteguard.go). Confirm is REFUSED while it is set, so a user cannot
@@ -277,6 +283,12 @@ type model struct {
 	// outlives the landingPane value that started it — see activeReview's doc
 	// in landing.go for the orphaned guest processes that placement prevents.
 	review activeReview
+
+	// editors holds the live VS Code sessions (editor.go), and editorRun is the
+	// seam over running one. A POINTER for the reason jobs is; it is shared with
+	// the sessions' and lifecycle commands' goroutines, and locks for them.
+	editors   *editorRegistry
+	editorRun editorRunFunc
 
 	// landing is the Landing pane's own state (landing.go): the focused VM
 	// identity it was opened for, its grouped/flattened rows, the resolved
@@ -680,6 +692,8 @@ func New(fleet provider.Fleet) tea.Model {
 		ghActions:        landgh.New(),
 		drupalOrgActions: newDrupalOrgActions(),
 		reviewRun:        defaultReviewRun,
+		editors:          newEditorRegistry(),
+		editorRun:        defaultEditorRun,
 		keys:             newKeyMap(),
 		help:             help.New(),
 		releaseChecker:   checker,
@@ -1162,6 +1176,12 @@ func (m model) dispatch(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// (landing.go). Folding it in advances the flow to its confirmation —
 		// nothing further to dispatch.
 		return m, m.handleLandingFork(msg)
+
+	case editorEventMsg:
+		return m, m.handleEditorEvent(msg)
+
+	case editorLicensedMsg:
+		return m, m.handleEditorLicensed(msg)
 
 	case landReviewURLMsg:
 		// The review UI's URL, reported while the session is still running

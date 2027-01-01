@@ -247,6 +247,54 @@ recursively, so a small project can pull in a very large one. `rtl_433` is 5 MB
 and its test-data submodule is 1.2 GB — a multi-minute clone, all of it under a
 single silent task banner.
 
+## VS Code shows a 403 page
+
+**Symptom:** the browser shows a 403 error instead of VS Code, when you open the page or reload it.
+
+**Why:** the browser didn't send this session's token. Either the URL was opened without its `?tkn=…` ending, or the token cookie was replaced. The cookie belongs to the host name, not the port, so another session under the same name replaces it. That happens when you change the address to `127.0.0.1`, or run `c` and `sandbar code` for the same VM at the same time.
+
+**Fix:** open the whole URL sandbar printed, or press `c` on the tile again. Keep the `….localhost` name, and use one session at a time for each VM.
+
+If sandbar itself reports `the server rejected this session's token (403 Forbidden)`, open VS Code again to start a new session on a new port.
+
+## VS Code: the editor never answered
+
+**Symptom:** VS Code doesn't open, and after about 30 seconds sandbar reports `the editor never answered at 127.0.0.1:PORT`.
+
+**Why:** nothing usable answered on the port. For a VM on your machine, the message also names the port, because Lima forwards it to the same number on your workstation. If another program there already uses that number, Lima can't forward it.
+
+**Fix:** open VS Code again. The server picks a new port each time.
+
+## VS Code: the first download takes too long
+
+**Symptom:** sandbar keeps showing `downloading the VS Code server in NAME; this can take several minutes…`, or gives up with `the editor was not ready within 10m0s`.
+
+**Why:** the connection is slow, or the VM's `/tmp` is full. The server is downloaded through `/tmp`, and when that fills up, the server keeps reporting that it is still downloading. sandbar can't tell the two apart, so it waits the full 10 minutes. `/tmp` can fill up while the disk still has space: in a sandbar VM it is held in memory, and limited to half of the VM's memory.
+
+**Fix:** open a shell in the VM and check both:
+
+```console
+$ df -h /tmp /var/lib
+```
+
+If `/tmp` is nearly full, delete files you don't need from it. If `/var/lib` is, free disk space in the VM. Then open VS Code again. If both have space, the connection is the likely cause, so try again on a faster one.
+
+## VS Code: pages stall in a VM with little memory
+
+**Symptom:** VS Code opens, but loading or reloading a page hangs for 20 seconds or more. Requests that hang aren't refused, so there's no 403.
+
+**Why:** the VM is out of memory. VS Code keeps a process of about 100 MB for each page you've opened, and it stays for a while after you close or reload the page. We saw these stalls in VMs with 1.5 GB of memory after several reloads. They stopped when the VMs had 2.3 GB.
+
+**Fix:** end the session and open VS Code again, which stops those processes. If it keeps happening, give the VM more memory. sandbar's default is 8 GB.
+
+## VS Code: the browser can't find the address
+
+**Symptom:** sandbar reports that VS Code is ready, but the browser says it can't find the server at a name ending in `.localhost`.
+
+**Why:** the browser has to resolve `*.localhost` names to your own machine. Chromium does. sandbar hasn't been tested with Safari or Firefox.
+
+**Fix:** open the URL in Chromium or a browser based on it, such as Chrome.
+
 ## Out of disk on the Lima volume
 
 Each VM clone is grown to its configured `--disk` size, and that space has
