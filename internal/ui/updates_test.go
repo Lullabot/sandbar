@@ -8,6 +8,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
+	"github.com/lullabot/sandbar/internal/profiles"
 	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/registry"
@@ -42,7 +43,7 @@ func TestRefreshAndTileShowIndependentUpdates(t *testing.T) {
 	p := updateTestProvider{Provider: &providerfake.Provider{ListFunc: func() ([]vm.VM, error) {
 		return []vm.VM{{Name: "dev", Status: "Stopped"}}, nil
 	}}, markers: map[string]provider.Provenance{"dev": marker}, base: "new-base", setup: "new-setup"}
-	msg := refreshCmd(registry.LocalScope, p, nil, false)().(vmsLoadedMsg)
+	msg := refreshCmd(registry.LocalScope, profiles.Profile{}, p, nil, false)().(vmsLoadedMsg)
 	if got := msg.updates["dev"]; got.Base != provider.UpdateAvailable || got.Setup != provider.UpdateAvailable {
 		t.Fatalf("refresh update status = %+v", got)
 	}

@@ -23,6 +23,7 @@ import (
 	"github.com/lullabot/sandbar/internal/lima"
 	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/provision"
+	"github.com/lullabot/sandbar/internal/sshconfig"
 	"github.com/lullabot/sandbar/internal/vm"
 )
 
@@ -328,4 +329,24 @@ func (f *Provider) HostFiles() lima.HostFiles {
 		return f.HostFilesFunc()
 	}
 	return lima.LocalFiles()
+}
+
+// WithSSHEndpoint is a Provider that also satisfies the optional
+// provider.SSHEndpointer. It is a separate type, not a field on Provider,
+// because that capability is detected by type assertion: a plain Provider
+// must keep answering "not supported", so a consumer test that is not about
+// the managed ssh config never writes one. An unset SSHEndpointFunc reports
+// no endpoint (ok=false), as a backend does for a stopped VM.
+type WithSSHEndpoint struct {
+	*Provider
+	SSHEndpointFunc func(ctx context.Context, v vm.VM) (sshconfig.Endpoint, bool, error)
+}
+
+var _ provider.SSHEndpointer = (*WithSSHEndpoint)(nil)
+
+func (f *WithSSHEndpoint) SSHEndpoint(ctx context.Context, v vm.VM) (sshconfig.Endpoint, bool, error) {
+	if f.SSHEndpointFunc != nil {
+		return f.SSHEndpointFunc(ctx, v)
+	}
+	return sshconfig.Endpoint{}, false, nil
 }

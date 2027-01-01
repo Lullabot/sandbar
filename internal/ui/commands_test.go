@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/lullabot/sandbar/internal/lima"
+	"github.com/lullabot/sandbar/internal/profiles"
 	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/providerfake"
 	"github.com/lullabot/sandbar/internal/provision"
@@ -445,7 +446,7 @@ func TestRefreshCmdSamplesMemAvailAndDiskTotal(t *testing.T) {
 	}
 	hf := fakeMeminfoFiles{HostFiles: lima.LocalFiles(), data: []byte(sampleMeminfo)}
 
-	msg := refreshCmd(registry.LocalScope, prov, hf, false)().(vmsLoadedMsg)
+	msg := refreshCmd(registry.LocalScope, profiles.Profile{}, prov, hf, false)().(vmsLoadedMsg)
 	if msg.hostDiskTotal != 500<<30 {
 		t.Fatalf("hostDiskTotal = %d, want %d (from the provider's HostResources)", msg.hostDiskTotal, 500<<30)
 	}
@@ -464,7 +465,7 @@ func TestRefreshCmdNoMemAvailReadingLeavesFieldZero(t *testing.T) {
 	}
 	hf := fakeMeminfoFiles{HostFiles: lima.LocalFiles(), err: fmt.Errorf("no /proc on this host")}
 
-	msg := refreshCmd(registry.LocalScope, prov, hf, false)().(vmsLoadedMsg)
+	msg := refreshCmd(registry.LocalScope, profiles.Profile{}, prov, hf, false)().(vmsLoadedMsg)
 	if msg.hostMemAvail != 0 {
 		t.Fatalf("hostMemAvail = %d, want 0 when the host has no /proc/meminfo", msg.hostMemAvail)
 	}
@@ -492,7 +493,7 @@ func TestRefreshCmdDoesNotClobberProviderPopulatedDiskUsed(t *testing.T) {
 		},
 	}
 
-	msg := refreshCmd(registry.LocalScope, prov, lima.LocalFiles(), false)().(vmsLoadedMsg)
+	msg := refreshCmd(registry.LocalScope, profiles.Profile{}, prov, lima.LocalFiles(), false)().(vmsLoadedMsg)
 	if len(msg.vms) != 1 {
 		t.Fatalf("vms = %v; want exactly one", msg.vms)
 	}
@@ -530,7 +531,7 @@ func TestRefreshCmdKeepsProviderPopulatedTimes(t *testing.T) {
 		},
 	}
 
-	msg := refreshCmd(registry.LocalScope, prov, lima.LocalFiles(), false)().(vmsLoadedMsg)
+	msg := refreshCmd(registry.LocalScope, profiles.Profile{}, prov, lima.LocalFiles(), false)().(vmsLoadedMsg)
 	if len(msg.vms) != 3 {
 		t.Fatalf("vms = %v; want three", msg.vms)
 	}

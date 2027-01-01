@@ -416,6 +416,10 @@ Flags:
 	if err := doHeadlessCreate(ctx, reg, providerProvisioner{p}, cloneCfg, scope, *recreate, *rebuild, *templateFlag, os.Stdout, provenancer); err != nil {
 		return err
 	}
+	// The VM is up: give it (or, for a --recreate, its rebuilt self, with a
+	// new port or host-key pin) its entry in the managed ssh config. The same
+	// helper the reset path uses; a failure is a warning, never the exit status.
+	warnSSHConfig(manage.UpdateSSHConfig(ctx, p, profile.ID, profile.Name, cfg.Name))
 
 	// Seed --clone-token as the VM's GH_TOKEN secret and write its stored
 	// secrets into the guest — the same follow-up the TUI performs on a

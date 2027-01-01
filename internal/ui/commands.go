@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/lullabot/sandbar/internal/lima"
+	"github.com/lullabot/sandbar/internal/manage"
 	"github.com/lullabot/sandbar/internal/paste"
+	"github.com/lullabot/sandbar/internal/profiles"
 	"github.com/lullabot/sandbar/internal/provider"
 	"github.com/lullabot/sandbar/internal/provision"
 	"github.com/lullabot/sandbar/internal/registry"
@@ -86,6 +88,13 @@ type (
 		// refresh (provider.Noticer), such as a VM's SSH host key being recorded
 		// on its first connection. Each arrives once, so each is logged.
 		notices []string
+		// sshReconciled says this refresh rewrote the member's entries in the
+		// managed ssh config, and sshWarnings is what that reported (rejected
+		// endpoints, a failed write). The write happens in refreshCmd, never
+		// in Update; the handler only reports, once per distinct message (see
+		// fleetMember.sshWarned).
+		sshReconciled bool
+		sshWarnings   []string
 	}
 	// actionDoneMsg reports a lifecycle action (start/stop/restart/delete). name
 	// is the affected instance, so the model can update the managed registry.
@@ -153,7 +162,11 @@ type (
 // When preflight is true it runs the backend's Preflight FIRST (startup, and an
 // errored member's self-heal retry) so a wedged handshake surfaces as an error
 // binding rather than a blocked list; a member already connected skips it.
-func refreshCmd(sc registry.Scope, prov provider.Provider, hf lima.HostFiles, preflight bool) tea.Cmd {
+//
+// prof is the member's connection profile. A successful listing also rewrites
+// that profile's entries in the managed ssh config (manage.ReconcileSSHConfig)
+// here, off the Update goroutine; see reconcileSSHConfig below.
+func refreshCmd(sc registry.Scope, prof profiles.Profile, prov provider.Provider, hf lima.HostFiles, preflight bool) tea.Cmd {
 	// Captured HERE — synchronously, on the caller's own goroutine — rather
 	// than read again inside the closure below, which runs on its OWN
 	// goroutine once Bubble Tea (or a test's teaLoop) executes the returned
@@ -240,7 +253,8 @@ func refreshCmd(sc registry.Scope, prov provider.Provider, hf lima.HostFiles, pr
 		// marker.
 		var provenance map[string]provider.Provenance
 		var provenanceErr error
-		if pv, ok := prov.(provider.Provenancer); ok {
+		pv, isProvenancer := prov.(provider.Provenancer)
+		if isProvenancer {
 			// Bounded, like every other call this refresh makes: the member
 			// allows one refresh in flight at a time (requestRefresh), so a
 			// provenance read that never returned would freeze its board.
@@ -265,8 +279,23 @@ func refreshCmd(sc registry.Scope, prov provider.Provider, hf lima.HostFiles, pr
 				updates[v.Name] = provider.UpdateStatus{Base: provider.UpdateUnknown, Setup: provider.UpdateUnknown}
 			}
 		}
+		// The managed ssh config, for THIS profile only. Each condition is a
+		// reason this refresh does not know which VMs are managed and running,
+		// and a reconcile replaces the profile's entries wholesale, so writing
+		// from an unknown would delete entries for VMs that are fine:
+		//   - the listing failed (including lima#5236's clone window, where the
+		//     board keeps its previous fleet), so absence means nothing;
+		//   - there is no marker facility, or the marker read failed, so every
+		//     VM would look unmanaged.
+		// In each case the profile's entries are left exactly as they were.
+		var sshReconciled bool
+		var sshWarnings []string
+		if err == nil && isProvenancer && provenanceErr == nil {
+			sshReconciled, sshWarnings = reconcileSSHConfig(prof, prov, vms, provenance)
+		}
 		return vmsLoadedMsg{
 			scope: sc, vms: vms, err: err,
+			sshReconciled: sshReconciled, sshWarnings: sshWarnings,
 			hostMem: mem, hostDiskFree: disk, hostCPUs: res.CPUs, hostUser: prov.HostUser(),
 			hostMemAvail: memAvail, hostDiskTotal: diskTotal,
 			provenance: provenance, provenanceErr: provenanceErr, updates: updates,
@@ -277,6 +306,32 @@ func refreshCmd(sc registry.Scope, prov provider.Provider, hf lima.HostFiles, pr
 
 // provenanceTimeout bounds the batched provenance read inside a refresh.
 const provenanceTimeout = 30 * time.Second
+
+// sshEndpointTimeout bounds all of one refresh's ssh endpoint lookups
+// together, for the same reason provenanceTimeout bounds the marker read: one
+// refresh is in flight per member, so a lookup that never returned would
+// freeze that member's board.
+const sshEndpointTimeout = 20 * time.Second
+
+// reconcileSSHConfig rewrites prof's entries in the managed ssh config from a
+// SUCCESSFUL listing: one entry per running VM carrying a marker. It runs on
+// the refresh's own goroutine. The lookups are marked provider.AsPoll, because
+// this repeats every few seconds for as long as the board is open: a backend
+// may refuse a lookup it already knows will fail (the Proxmox guest-agent
+// backoff) rather than paying for it on every tick. reconciled is false for a
+// backend that cannot describe a workstation ssh endpoint at all.
+func reconcileSSHConfig(prof profiles.Profile, prov provider.Provider, vms []vm.VM, provenance map[string]provider.Provenance) (reconciled bool, warnings []string) {
+	if _, ok := prov.(provider.SSHEndpointer); !ok {
+		return false, nil
+	}
+	ctx, cancel := context.WithTimeout(provider.AsPoll(context.Background()), sshEndpointTimeout)
+	defer cancel()
+	managed := func(name string) bool {
+		_, ok := provenance[name]
+		return ok
+	}
+	return true, manage.ReconcileSSHConfig(ctx, prov, prof.ID, prof.Name, vms, managed)
+}
 
 // errNoProvider is what an error binding's member reports as its list error: its
 // provider failed to construct, so there is nothing to list. It is surfaced as

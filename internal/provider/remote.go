@@ -1,11 +1,13 @@
 package provider
 
 import (
+	"context"
 	"os"
 
 	"github.com/lullabot/sandbar/internal/guestsh"
 	"github.com/lullabot/sandbar/internal/lima"
 	"github.com/lullabot/sandbar/internal/provision"
+	"github.com/lullabot/sandbar/internal/sshconfig"
 	"github.com/lullabot/sandbar/internal/vm"
 )
 
@@ -34,6 +36,15 @@ var _ Provider = (*remoteLimaProvider)(nil)
 // p.hostFiles — the SSHHost this constructor wires in below — so the marker
 // lands on the remote host automatically.
 var _ Provenancer = (*remoteLimaProvider)(nil)
+
+// SSHEndpoint always reports no entry. Without this override the embedded
+// local implementation would read the remote instance's ssh.config and
+// publish a 127.0.0.1 port that is a loopback forward on the REMOTE host,
+// unreachable from the workstation. Even reached through a jump, the guest
+// accepts only Lima's key, and that key lives on the remote host, not here.
+func (p *remoteLimaProvider) SSHEndpoint(context.Context, vm.VM) (sshconfig.Endpoint, bool, error) {
+	return sshconfig.Endpoint{}, false, nil
+}
 
 // AttachArgv returns the ssh-wrapped attach argv (`ssh -t <host> limactl shell
 // --workdir H NAME bash -c <expr>`), resolving the guest home from the REMOTE

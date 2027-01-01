@@ -147,6 +147,12 @@ type fleetMember struct {
 	// latch keeps a flapping remote from repeating the same warning.
 	advisoriesWarned bool
 
+	// sshWarned is the last set of managed-ssh-config warnings logged for
+	// this member (joined), so a rejected endpoint or a failing write that
+	// persists across every 5s refresh is said once, and said again only when
+	// what is wrong changes. Cleared by a reconcile that reports nothing.
+	sshWarned string
+
 	// healing is the set of VM names in this member with an abandoned-marker
 	// repair IN FLIGHT (see healAbandonedMarkers, model.go). This handler runs on
 	// every refresh while the repair is a host round trip, so without it a single

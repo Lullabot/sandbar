@@ -1135,7 +1135,7 @@ func (m model) updateProfiles(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.profileConfirmDeleteID = ""
 			m.deleteProfile(id)
 			m.clampProfileCursor()
-			return m, nil
+			return m, m.pruneSSHConfigCmd()
 		case key.Matches(msg, m.keys.Cancel): // n / esc
 			m.profileConfirmDeleteID = ""
 			return m, nil
@@ -1179,7 +1179,7 @@ func (m model) updateProfiles(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		if p.Enabled {
 			m.disableProfile(p.ID)
-			return m, nil
+			return m, m.pruneSSHConfigCmd()
 		}
 		return m, m.enableProfile(p.ID)
 

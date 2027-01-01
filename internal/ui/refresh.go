@@ -121,7 +121,7 @@ func (m *model) requestRefresh(i int, preflight, queue bool) tea.Cmd {
 	}
 	seq := refreshIDs.Add(1)
 	mem.refreshSeq, mem.refreshSince = seq, time.Now()
-	return stampRefresh(refreshCmd(mem.scope, mem.prov, mem.hostFiles, preflight), seq)
+	return stampRefresh(refreshCmd(mem.scope, mem.profile, mem.prov, mem.hostFiles, preflight), seq)
 }
 
 // refreshLanded closes the in-flight refresh a vmsLoadedMsg reports, and starts
