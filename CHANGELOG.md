@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.22.1](https://github.com/Lullabot/sandbar/compare/v0.22.0...v0.22.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update github.com/charmbracelet/x/exp/teatest/v2 digest to fa93e24 ([#486](https://github.com/Lullabot/sandbar/issues/486)) ([389605e](https://github.com/Lullabot/sandbar/commit/389605ea5ea052fa8f4e0c8a2bed1f0664b37106))
+* **deps:** update module charm.land/bubbletea/v2 to v2.4.2 ([#492](https://github.com/Lullabot/sandbar/issues/492)) ([87339e9](https://github.com/Lullabot/sandbar/commit/87339e9fa2429a9b6e1e43db32bd4c68bb724d2b))
+* **deps:** update module charm.land/lipgloss/v2 to v2.1.2 ([#493](https://github.com/Lullabot/sandbar/issues/493)) ([e8c6c02](https://github.com/Lullabot/sandbar/commit/e8c6c02715a0c571224b233af3a3fa6d5b6a6724))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.2 ([#487](https://github.com/Lullabot/sandbar/issues/487)) ([ea5d573](https://github.com/Lullabot/sandbar/commit/ea5d5737a55852df37dd8828bc8df2671ad7cedd))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.3 ([#491](https://github.com/Lullabot/sandbar/issues/491)) ([9988620](https://github.com/Lullabot/sandbar/commit/9988620fe8feaa805a59ab1794f7c04d8ee8b9c6))
+* **deps:** update module github.com/charmbracelet/x/ansi to v0.12.4 ([#494](https://github.com/Lullabot/sandbar/issues/494)) ([225c561](https://github.com/Lullabot/sandbar/commit/225c561bbbe635fc283f4a828921abf76e30e068))
+
 ## [0.22.0](https://github.com/Lullabot/sandbar/compare/v0.21.1...v0.22.0) (2026-12-23)
 
 
