@@ -160,7 +160,7 @@ var vmCommands = []vmCommand{
 		action: func(m *model, v boardVM) tea.Cmd {
 			m.logMsg("starting " + v.Name + "…")
 			user, scopes := m.secretsFor(v.scope, v.Name)
-			return m.beginAction(startCmd(m.provFor(v.scope), v.scope, v.Name, user, scopes))
+			return m.beginAction(startCmd(m.provFor(v.scope), v.scope, v.Name, user, m.profileNameFor(v.scope), scopes))
 		},
 	},
 	{
@@ -186,7 +186,7 @@ var vmCommands = []vmCommand{
 			user, scopes := m.secretsFor(v.scope, v.Name)
 			m.confirm = &confirmState{
 				prompt:  fmt.Sprintf("Restart %q?", v.Name),
-				run:     restartCmd(m.provFor(v.scope), v.scope, v.Name, user, scopes),
+				run:     restartCmd(m.provFor(v.scope), v.scope, v.Name, user, m.profileNameFor(v.scope), scopes),
 				working: "restarting " + v.Name + "…",
 				scope:   v.scope,
 				vmName:  v.Name,

@@ -425,6 +425,15 @@ Flags:
 	// VM had before. See settleSecrets.
 	settleSecrets(ctx, p, scope, cfg, os.Stdout)
 
+	// Then the user's own lifecycle scripts, after the secrets so a script can
+	// use them. A --recreate rebuilds a VM that already existed, so it runs
+	// the post-reset scripts, as the TUI does for a recreating build.
+	lifecycle := provision.LifecyclePostCreate
+	if *recreate {
+		lifecycle = provision.LifecyclePostReset
+	}
+	runLifecycle(ctx, p, cfg, profile.Name, lifecycle, os.Stdout)
+
 	// Record the profile as last-used only on a successful create — by ID, so
 	// a later rename of the profile does not lose the pointer (see
 	// Store.SetLastUsed). Best-effort: a failure to persist it must not turn a

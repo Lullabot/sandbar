@@ -246,7 +246,7 @@ func resetParsed(fs *flag.FlagSet, o *resetOptions) error {
 		}
 		return fmt.Errorf("sandbar reset: %w", err)
 	}
-	p, scope, err := providerForProfile(target)
+	p, scope, err := resetProviderFor(target)
 	if err != nil {
 		return fmt.Errorf("sandbar reset: %w", err)
 	}
@@ -316,8 +316,17 @@ func resetParsed(fs *flag.FlagSet, o *resetOptions) error {
 	// --recreate` never took, which left a reset VM silently without the secrets
 	// the old one had until someone started it from the TUI. See settleSecrets.
 	settleSecrets(ctx, p, scope, cfg, os.Stdout)
+	// A completed --from-backup resume is a finished reset too, so it runs the
+	// same scripts.
+	runLifecycle(ctx, p, cfg, target.Name, provision.LifecyclePostReset, os.Stdout)
 	return nil
 }
+
+// resetProviderFor is providerForProfile behind a package-level var, the seam
+// pattern of listForProfile and guestSecretsApplier, so a test can drive the
+// whole `sandbar reset` command, flags to follow-up steps, against a fake
+// backend instead of a real Lima or Proxmox host.
+var resetProviderFor = providerForProfile
 
 // resumeProfile is the connection profile a `--from-backup` resume rebuilds on
 // when the user did not name one: the profile the backup's manifest recorded.
